@@ -38,3 +38,14 @@ Color palette: vivid cobalt blue and electric lime green.
 Text (verbatim): if any branding is visible, only "PLAY/SHIFT" in small clean typography.
 Constraints: original objects. No interface, no screens, no website mockup, no browser frame, no watermark.
 
+Mode: built-in image_gen edit, one edit only.
+Source: C:/Users/Asus/Documents/ChatGPT/nasyrtech-assets/vora-audio.png
+Output: C:/Users/Asus/Documents/ChatGPT/nasyrtech-assets/vora-audio-blue.png
+
+Use case: precise-object-edit
+Asset type: premium product campaign photo palette update.
+Input image: the provided VORA image is the exact edit target.
+Primary request: Replace ALL hot-pink and magenta colors in the image with rich electric/cobalt blue, with luminous azure highlights consistent with blue light strands against a dark hero background.
+Edit scope: recolor the entire backdrop, floor/studio surfaces, and VORA packaging from pink/magenta to saturated cobalt/electric blue. Recolor any pink reflected light on the headphones and rock into subtle blue reflected light.
+Preserve exactly: the landscape 3:2 composition and framing; the black over-ear headphones and their placement, proportions, fine leather texture and product details; the packaging shape, location, original clean black "VORA" branding and typography; the dark rock; all object geometry; convincing hard studio lighting and sharp premium photographic quality.
+Constraints: single faithful palette edit of the supplied image. No new objects, no layout or branding changes. Keep the headphones black. No pink, magenta, or purple anywhere. Preserve crisp shadows and natural blue studio reflections.

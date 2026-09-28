@@ -1,35 +1,63 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-28T06:39:32.453Z",
+  "generatedAt": "2026-09-28T06:57:25.437Z",
   "title": "Design System: NasyrTech",
   "extensions": {
     "colorMeta": {
-      "pink": {
+      "accent": {
         "role": "primary",
-        "displayName": "Editorial Magenta",
+        "displayName": "Editorial Blue",
         "tonalRamp": [
-          "oklch(15% 0.25 351)",
-          "oklch(26% 0.25 351)",
-          "oklch(37% 0.25 351)",
-          "oklch(49% 0.25 351)",
-          "oklch(61% 0.25 351)",
-          "oklch(73% 0.25 351)",
-          "oklch(85% 0.25 351)",
-          "oklch(95% 0.25 351)"
+          "oklch(15% 0.19 254)",
+          "oklch(26% 0.19 254)",
+          "oklch(37% 0.19 254)",
+          "oklch(49% 0.19 254)",
+          "oklch(61% 0.19 254)",
+          "oklch(73% 0.19 254)",
+          "oklch(85% 0.19 254)",
+          "oklch(95% 0.19 254)"
         ]
       },
-      "pink-control": {
+      "accent-control": {
         "role": "primary",
-        "displayName": "Control Magenta",
+        "displayName": "Control Blue",
         "tonalRamp": [
-          "oklch(15% 0.22 351)",
-          "oklch(26% 0.22 351)",
-          "oklch(37% 0.22 351)",
-          "oklch(49% 0.22 351)",
-          "oklch(61% 0.22 351)",
-          "oklch(73% 0.22 351)",
-          "oklch(85% 0.22 351)",
-          "oklch(95% 0.22 351)"
+          "oklch(15% 0.2 257)",
+          "oklch(26% 0.2 257)",
+          "oklch(37% 0.2 257)",
+          "oklch(49% 0.2 257)",
+          "oklch(61% 0.2 257)",
+          "oklch(73% 0.2 257)",
+          "oklch(85% 0.2 257)",
+          "oklch(95% 0.2 257)"
+        ]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Film Blue",
+        "tonalRamp": [
+          "oklch(15% 0.09 241)",
+          "oklch(26% 0.09 241)",
+          "oklch(37% 0.09 241)",
+          "oklch(49% 0.09 241)",
+          "oklch(61% 0.09 241)",
+          "oklch(73% 0.09 241)",
+          "oklch(85% 0.09 241)",
+          "oklch(95% 0.09 241)"
+        ]
+      },
+      "showcase-emphasis": {
+        "role": "primary",
+        "displayName": "Showcase Highlight",
+        "tonalRamp": [
+          "oklch(15% 0.05 237)",
+          "oklch(26% 0.05 237)",
+          "oklch(37% 0.05 237)",
+          "oklch(49% 0.05 237)",
+          "oklch(61% 0.05 237)",
+          "oklch(73% 0.05 237)",
+          "oklch(85% 0.05 237)",
+          "oklch(95% 0.05 237)"
         ]
       },
       "paper": {
@@ -49,20 +77,6 @@
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "tonalRamp": [
-          "oklch(15% 0 0)",
-          "oklch(26% 0 0)",
-          "oklch(37% 0 0)",
-          "oklch(49% 0 0)",
-          "oklch(61% 0 0)",
-          "oklch(73% 0 0)",
-          "oklch(85% 0 0)",
-          "oklch(95% 0 0)"
-        ]
-      },
-      "showcase-ink": {
-        "role": "neutral",
-        "displayName": "Showcase Ink",
         "tonalRamp": [
           "oklch(15% 0 0)",
           "oklch(26% 0 0)",
@@ -198,13 +212,13 @@
       },
       {
         "name": "sculpture",
-        "value": "drop-shadow(20px 35px 20px #73004135)",
-        "purpose": "CSS filter that grounds the reflective sculpture."
+        "value": "drop-shadow(20px 35px 20px #00327335)",
+        "purpose": "Soft blue CSS filter grounding the chrome sculpture, paired with blue hemisphere and rim lights."
       },
       {
         "name": "film-title",
-        "value": "0 3px 35px #0005",
-        "purpose": "Text shadow separating the display headline from footage."
+        "value": "0 2px 4px #0008, 0 8px 35px #0008",
+        "purpose": "Layered text shadow separating fully opaque display words from the film beneath a localized dark veil."
       }
     ],
     "motion": [
@@ -214,9 +228,34 @@
         "purpose": "CSS underline, arrow and transform easing."
       },
       {
-        "name": "entrance",
-        "value": "power3.out; 0.95–1.2s",
-        "purpose": "GSAP headline and section reveals."
+        "name": "hero-words",
+        "value": "y: 30px; rotation: 1.8deg; duration: 1.35s; stagger: 0.11s; ease: power3.out",
+        "purpose": "GSAP word-by-word rise and rotation at full opacity; origin is 50% 100%."
+      },
+      {
+        "name": "hero-support",
+        "value": "y: 20px; duration: 1s; stagger: 0.12s; starts at 0.45s; ease: power3.out",
+        "purpose": "Supporting copy and the action rise without fading."
+      },
+      {
+        "name": "hero-underline",
+        "value": "scaleX: 0 to 1; duration: 1.1s; starts at 0.75s; ease: expo.out",
+        "purpose": "Light-blue underline draws from its left origin."
+      },
+      {
+        "name": "section-words",
+        "value": "y: 22px; rotation: 1.2deg; duration: 0.95s; stagger: 0.06s; ease: power3.out; trigger: IntersectionObserver at 93% viewport; once",
+        "purpose": "Scroll-entering words remain opaque; origin is 0% 100%."
+      },
+      {
+        "name": "supporting-copy",
+        "value": "y: 16px; duration: 0.8s; ease: power3.out; trigger: IntersectionObserver at 93% viewport; once",
+        "purpose": "Paragraph movement without opacity animation."
+      },
+      {
+        "name": "section-reveal",
+        "value": "y: 18px; duration: 0.95s; ease: power3.out; trigger: IntersectionObserver at 93% viewport; once",
+        "purpose": "Subtle section transforms without fades."
       },
       {
         "name": "control",
@@ -268,9 +307,9 @@
       "name": "Solid Pill",
       "kind": "button",
       "refersTo": "button-dark",
-      "description": "Primary editorial action with an outward arrow and contrast-safe magenta hover.",
+      "description": "Primary editorial action with an outward arrow and contrast-safe blue hover.",
       "html": "<button class=\"ds-solid\">Create my project brief <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></button>",
-      "css": ".ds-solid{display:inline-flex;align-items:center;justify-content:center;gap:24px;border:1px solid var(--ink,#151515);border-radius:50px;padding:17px 24px;min-height:52px;font-family:\"Archivo Variable\", sans-serif;font-size:14px;cursor:pointer;transition:background .25s,color .25s;background:var(--ink,#151515);color:#fff}.ds-solid:hover{background:var(--pink-control,#c40072);border-color:var(--pink-control,#c40072);color:#fff}.ds-solid:focus-visible{outline:3px solid var(--pink,#ed008c);outline-offset:5px}.ds-solid svg{transition:transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-solid:hover svg{transform:translate(3px,-3px)}"
+      "css": ".ds-solid{display:inline-flex;align-items:center;justify-content:center;gap:24px;border:1px solid var(--ink,#151515);border-radius:50px;padding:17px 24px;min-height:52px;font-family:\"Archivo Variable\", sans-serif;font-size:14px;cursor:pointer;transition:background .25s,color .25s;background:var(--ink,#151515);color:#fff}.ds-solid:hover{background:var(--accent-control,#0069d9);border-color:var(--accent-control,#0069d9);color:#fff}.ds-solid:focus-visible{outline:3px solid var(--accent,#0875e1);outline-offset:5px}.ds-solid svg{transition:transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-solid:hover svg{transform:translate(3px,-3px)}"
     },
     {
       "name": "Outlined Pill",
@@ -278,15 +317,15 @@
       "refersTo": "button-outline",
       "description": "Secondary editorial action with the same shape and state language as the solid pill.",
       "html": "<button class=\"ds-outline\">More about the studio <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></button>",
-      "css": ".ds-outline{display:inline-flex;align-items:center;justify-content:center;gap:24px;border:1px solid var(--ink,#151515);border-radius:50px;padding:17px 24px;min-height:52px;font-family:\"Archivo Variable\", sans-serif;font-size:14px;cursor:pointer;transition:background .25s,color .25s;background:transparent;color:var(--ink,#151515)}.ds-outline:hover{background:var(--pink-control,#c40072);border-color:var(--pink-control,#c40072);color:#fff}.ds-outline:focus-visible{outline:3px solid var(--pink,#ed008c);outline-offset:5px}.ds-outline svg{transition:transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-outline:hover svg{transform:translate(3px,-3px)}"
+      "css": ".ds-outline{display:inline-flex;align-items:center;justify-content:center;gap:24px;border:1px solid var(--ink,#151515);border-radius:50px;padding:17px 24px;min-height:52px;font-family:\"Archivo Variable\", sans-serif;font-size:14px;cursor:pointer;transition:background .25s,color .25s;background:transparent;color:var(--ink,#151515)}.ds-outline:hover{background:var(--accent-control,#0069d9);border-color:var(--accent-control,#0069d9);color:#fff}.ds-outline:focus-visible{outline:3px solid var(--accent,#0875e1);outline-offset:5px}.ds-outline svg{transition:transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-outline:hover svg{transform:translate(3px,-3px)}"
     },
     {
       "name": "Showcase Glass Pill",
       "kind": "button",
       "refersTo": "button-glass",
-      "description": "A nearly opaque white action on the magenta showcase.",
+      "description": "A nearly opaque white action on the blue showcase.",
       "html": "<div class=\"ds-showcase-context\"><button class=\"ds-glass\">Explore our work <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></button></div>",
-      "css": ".ds-showcase-context{background:var(--pink,#ed008c);padding:32px}.ds-glass{display:inline-flex;gap:20px;align-items:center;background:#ffffffdf;color:#080808;border:1px solid #ffffff80;border-radius:50px;padding:17px 24px;backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 #fff;font-family:\"Archivo Variable\", sans-serif;font-size:12px;cursor:pointer;transition:background .3s}.ds-glass:hover{background:#fff}.ds-glass:focus-visible{outline:3px solid var(--pink,#ed008c);outline-offset:5px}@media(prefers-reduced-transparency:reduce){.ds-glass{background:#fff;backdrop-filter:none}}"
+      "css": ".ds-showcase-context{background:var(--accent-control,#0069d9);padding:32px}.ds-glass{display:inline-flex;gap:20px;align-items:center;background:#ffffffdf;color:var(--ink,#151515);border:1px solid #ffffff80;border-radius:50px;padding:17px 24px;backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 #fff;font-family:\"Archivo Variable\", sans-serif;font-size:12px;cursor:pointer;transition:background .3s}.ds-glass:hover{background:#fff}.ds-glass:focus-visible{outline:3px solid var(--accent,#0875e1);outline-offset:5px}@media(prefers-reduced-transparency:reduce){.ds-glass{background:#fff;backdrop-filter:none}}"
     },
     {
       "name": "Cinematic Glass Pill",
@@ -294,15 +333,15 @@
       "refersTo": "button-cinematic",
       "description": "The film action has warm/cool reflected light, a masked border and a solid reduced-transparency fallback.",
       "html": "<div class=\"ds-film-context\"><button class=\"ds-film-action\">Make something great <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></button></div>",
-      "css": ".ds-film-context{background:#03060c;padding:40px}.ds-film-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:26px;padding:19px 30px;min-height:58px;border:0;border-radius:999px;color:#fff;font-family:\"Archivo Variable\", sans-serif;font-size:16px;cursor:pointer;background:linear-gradient(180deg,#060c1600 45%,#060c1647),linear-gradient(90deg,#ffe2b22b,#b0ceee08 55%,#96c4f417),linear-gradient(90deg,#ffffff3d,#ffffff0a);backdrop-filter:blur(24px) saturate(.55);box-shadow:0 -2px 20px #ffe0b01f,0 0 34px #a8ccfc14,inset 0 1px #fffbf273;transition:background .3s,transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-film-action:before{content:\"\";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(180deg,#fffcf6db,#fffcf633 45%,transparent 78%),linear-gradient(90deg,#ffe4b6d9,#e2e6ea08 32%,#d6e2f005 62%,#bae0f7db);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}.ds-film-action:hover{background:#b6006bcc;transform:translateY(-3px)}.ds-film-action:focus-visible{outline:3px solid var(--pink,#ed008c);outline-offset:5px}.ds-film-action svg{transition:transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-film-action:hover svg{transform:translate(3px,-3px)}@media(prefers-reduced-transparency:reduce){.ds-film-action{background:#202630;backdrop-filter:none}}@media(prefers-reduced-motion:reduce){.ds-film-action,.ds-film-action svg{transition:none}}"
+      "css": ".ds-film-context{background:#03060c;padding:40px}.ds-film-action{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:26px;padding:19px 30px;min-height:58px;border:0;border-radius:999px;color:#fff;font-family:\"Archivo Variable\", sans-serif;font-size:16px;cursor:pointer;background:linear-gradient(180deg,#060c1600 45%,#060c1647),linear-gradient(90deg,#ffe2b22b,#b0ceee08 55%,#96c4f417),linear-gradient(90deg,#ffffff3d,#ffffff0a);backdrop-filter:blur(24px) saturate(.55);box-shadow:0 -2px 20px #ffe0b01f,0 0 34px #a8ccfc14,inset 0 1px #fffbf273;transition:background .3s,transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-film-action:before{content:\"\";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(180deg,#fffcf6db,#fffcf633 45%,transparent 78%),linear-gradient(90deg,#ffe4b6d9,#e2e6ea08 32%,#d6e2f005 62%,#bae0f7db);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}.ds-film-action:hover{background:#0057b8e6;transform:translateY(-3px)}.ds-film-action:focus-visible{outline:3px solid var(--accent,#0875e1);outline-offset:5px}.ds-film-action svg{transition:transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-film-action:hover svg{transform:translate(3px,-3px)}@media(prefers-reduced-transparency:reduce){.ds-film-action{background:#202630;backdrop-filter:none}}@media(prefers-reduced-motion:reduce){.ds-film-action,.ds-film-action svg{transition:none}}"
     },
     {
       "name": "Underlined Field",
       "kind": "input",
       "refersTo": "input",
-      "description": "Visible labels and a single rule; focus adds a magenta edge.",
+      "description": "Visible labels and a single rule; focus adds a blue edge.",
       "html": "<label class=\"ds-field\">Your name<input class=\"ds-field-input\" autocomplete=\"name\" placeholder=\"Alex Morgan\" /></label>",
-      "css": ".ds-field{display:block;color:var(--ink,#151515);font-family:\"Archivo Variable\", sans-serif;font-size:13px;max-width:420px}.ds-field-input{display:block;width:100%;font:inherit;font-size:16px;background:transparent;border:0;border-bottom:1px solid #b7b7b2;border-radius:0;padding:16px 0;color:var(--ink,#151515);caret-color:var(--pink,#ed008c);transition:border-color .25s}.ds-field-input::placeholder{color:#757570;opacity:1}.ds-field-input:focus,.ds-field-input:focus-visible{outline:0;border-bottom-color:var(--pink,#ed008c);box-shadow:0 1px 0 var(--pink,#ed008c)}"
+      "css": ".ds-field{display:block;color:var(--ink,#151515);font-family:\"Archivo Variable\", sans-serif;font-size:13px;max-width:420px}.ds-field-input{display:block;width:100%;font:inherit;font-size:16px;background:transparent;border:0;border-bottom:1px solid #b7b7b2;border-radius:0;padding:16px 0;color:var(--ink,#151515);caret-color:var(--accent,#0875e1);transition:border-color .25s}.ds-field-input::placeholder{color:#757570;opacity:1}.ds-field-input:focus,.ds-field-input:focus-visible{outline:0;border-bottom-color:var(--accent,#0875e1);box-shadow:0 1px 0 var(--accent,#0875e1)}"
     },
     {
       "name": "Selectable Choice",
@@ -310,14 +349,14 @@
       "refersTo": "choice",
       "description": "A native checkbox with a visible selected pill and keyboard focus.",
       "html": "<label class=\"ds-choice\"><input class=\"ds-choice-input\" type=\"checkbox\" /><span class=\"ds-choice-label\">Branding<svg class=\"ds-choice-plus\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg><svg class=\"ds-choice-check\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"m5 12 4 4L19 6\"/></svg></span></label>",
-      "css": ".ds-choice{position:relative;display:inline-block;font-family:\"Archivo Variable\", sans-serif;color:var(--ink,#151515)}.ds-choice-input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.ds-choice-label{border:1px solid #c4c4bf;border-radius:40px;padding:10px 14px;min-height:40px;display:flex;align-items:center;gap:11px;font-size:12px;transition:background .2s,color .2s,border-color .2s}.ds-choice:hover .ds-choice-label{border-color:var(--ink,#151515)}.ds-choice-input:checked+.ds-choice-label{background:var(--ink,#151515);color:#fff;border-color:var(--ink,#151515)}.ds-choice-input:focus-visible+.ds-choice-label{outline:3px solid var(--pink,#ed008c);outline-offset:3px}.ds-choice-check{display:none}.ds-choice-input:checked+.ds-choice-label .ds-choice-check{display:block}.ds-choice-input:checked+.ds-choice-label .ds-choice-plus{display:none}@media(max-width:520px){.ds-choice-label{padding:12px 13px;min-height:44px;gap:8px}}"
+      "css": ".ds-choice{position:relative;display:inline-block;font-family:\"Archivo Variable\", sans-serif;color:var(--ink,#151515)}.ds-choice-input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.ds-choice-label{border:1px solid #c4c4bf;border-radius:40px;padding:10px 14px;min-height:40px;display:flex;align-items:center;gap:11px;font-size:12px;transition:background .2s,color .2s,border-color .2s}.ds-choice:hover .ds-choice-label{border-color:var(--ink,#151515)}.ds-choice-input:checked+.ds-choice-label{background:var(--ink,#151515);color:#fff;border-color:var(--ink,#151515)}.ds-choice-input:focus-visible+.ds-choice-label{outline:3px solid var(--accent,#0875e1);outline-offset:3px}.ds-choice-check{display:none}.ds-choice-input:checked+.ds-choice-label .ds-choice-check{display:block}.ds-choice-input:checked+.ds-choice-label .ds-choice-plus{display:none}@media(max-width:520px){.ds-choice-label{padding:12px 13px;min-height:44px;gap:8px}}"
     },
     {
       "name": "Film Navigation",
       "kind": "nav",
       "description": "White links over the dark media surface, with an animated underline and glass contact action.",
       "html": "<nav class=\"ds-nav\" aria-label=\"Preview navigation\"><a class=\"ds-nav-link\" href=\"#about\">The studio</a><a class=\"ds-nav-link\" href=\"#work\">Our work</a><a class=\"ds-nav-contact\" href=\"#contact\"><span class=\"ds-dot\"></span>Let's talk <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></a></nav>",
-      "css": ".ds-nav{display:flex;align-items:center;gap:32px;background:#03060c;color:#fff;padding:24px;font-family:\"Archivo Variable\", sans-serif;font-size:14px}.ds-nav a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.ds-nav-link{position:relative}.ds-nav-link:after{content:\"\";position:absolute;bottom:-5px;left:0;right:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-nav-link:hover:after{transform:scaleX(1)}.ds-nav a:focus-visible{outline:3px solid var(--pink,#ed008c);outline-offset:5px}.ds-nav-contact{gap:10px;padding:12px 19px;border:1px solid #ffffff55;border-radius:50px;background:#ffffff08;backdrop-filter:blur(12px)}.ds-nav-contact svg{transition:transform .3s}.ds-nav-contact:hover svg{transform:translate(3px,-3px)}.ds-dot{background:var(--pink,#ed008c);width:7px;height:7px;border-radius:50%}@media(prefers-reduced-transparency:reduce){.ds-nav-contact{background:#161b24;backdrop-filter:none}}"
+      "css": ".ds-nav{display:flex;align-items:center;gap:32px;background:#03060c;color:#fff;padding:24px;font-family:\"Archivo Variable\", sans-serif;font-size:14px}.ds-nav a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.ds-nav-link{position:relative}.ds-nav-link:after{content:\"\";position:absolute;bottom:-5px;left:0;right:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-nav-link:hover:after{transform:scaleX(1)}.ds-nav a:focus-visible{outline:3px solid var(--accent,#0875e1);outline-offset:5px}.ds-nav-contact{gap:10px;padding:12px 19px;border:1px solid #ffffff55;border-radius:50px;background:#ffffff08;backdrop-filter:blur(12px)}.ds-nav-contact svg{transition:transform .3s}.ds-nav-contact:hover svg{transform:translate(3px,-3px)}.ds-dot{background:var(--accent-light,#85ceff);width:7px;height:7px;border-radius:50%}@media(prefers-reduced-transparency:reduce){.ds-nav-contact{background:#161b24;backdrop-filter:none}}"
     },
     {
       "name": "Editorial Project Card",
@@ -325,7 +364,7 @@
       "refersTo": "project-card",
       "description": "Sharp media frame shown in its neutral loading state, followed by an unboxed title and concept attribution.",
       "html": "<button class=\"ds-project\"><span class=\"ds-project-media\"><span class=\"ds-project-view\">View concept <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></span></span><span class=\"ds-project-meta\"><span><span class=\"ds-project-title\">Project concept</span><span class=\"ds-project-description\">Brand direction · Concept study</span></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></span></button>",
-      "css": ".ds-project{display:block;width:100%;max-width:500px;text-align:left;padding:0;min-width:0;border:0;background:transparent;color:var(--ink,#151515);font-family:\"Archivo Variable\", sans-serif;cursor:pointer}.ds-project-media{display:block;aspect-ratio:1.2;position:relative;overflow:hidden;background:#e9e9e7}.ds-project-view{position:absolute;left:50%;top:50%;transform:translate(-50%,-35%);opacity:0;display:flex;align-items:center;white-space:nowrap;gap:18px;padding:17px 22px;background:var(--paper,#fcfcfa);border-radius:35px;font-size:14px;transition:opacity .25s,transform .4s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-project:hover .ds-project-view,.ds-project:focus-visible .ds-project-view{opacity:1;transform:translate(-50%,-50%)}.ds-project:focus-visible{outline:3px solid var(--pink,#ed008c);outline-offset:5px}.ds-project-meta{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding:22px 0 0}.ds-project-title{display:block;font-size:27px;font-weight:550;margin:0 0 7px;letter-spacing:-.025em}.ds-project-description{display:block;font-size:14px;color:var(--muted,#62625e);line-height:1.5}.ds-project-meta>svg{transition:transform .3s}.ds-project:hover .ds-project-meta>svg{transform:rotate(45deg)}@media(hover:none){.ds-project-view{display:none}}"
+      "css": ".ds-project{display:block;width:100%;max-width:500px;text-align:left;padding:0;min-width:0;border:0;background:transparent;color:var(--ink,#151515);font-family:\"Archivo Variable\", sans-serif;cursor:pointer}.ds-project-media{display:block;aspect-ratio:1.2;position:relative;overflow:hidden;background:#e9e9e7}.ds-project-view{position:absolute;left:50%;top:50%;transform:translate(-50%,-35%);opacity:0;display:flex;align-items:center;white-space:nowrap;gap:18px;padding:17px 22px;background:var(--paper,#fcfcfa);border-radius:35px;font-size:14px;transition:opacity .25s,transform .4s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-project:hover .ds-project-view,.ds-project:focus-visible .ds-project-view{opacity:1;transform:translate(-50%,-50%)}.ds-project:focus-visible{outline:3px solid var(--accent,#0875e1);outline-offset:5px}.ds-project-meta{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding:22px 0 0}.ds-project-title{display:block;font-size:27px;font-weight:550;margin:0 0 7px;letter-spacing:-.025em}.ds-project-description{display:block;font-size:14px;color:var(--muted,#62625e);line-height:1.5}.ds-project-meta>svg{transition:transform .3s}.ds-project:hover .ds-project-meta>svg{transform:rotate(45deg)}@media(hover:none){.ds-project-view{display:none}}"
     },
     {
       "name": "Service Tag",
@@ -337,18 +376,18 @@
   ],
   "narrative": {
     "northStar": "Cinematic Editorial",
-    "overview": "NasyrTech combines a spacious white, black and vivid magenta agency identity with a dark, immersive film surface. Oversized Archivo lettering, sharp photographic crops and open editorial layouts carry the identity across both environments. The user-selected Buzz direction remains visible in scale, palette and movement; the supplied cinematic hero adds a distinct material treatment without changing the type family or scrollable page.\n\nMotion is ambient or tied to ordinary document scrolling. Reflective geometry and film create atmosphere while headings, navigation and actions remain readable and usable with motion paused.",
+    "overview": "NasyrTech combines a spacious white, black and vivid blue agency identity with a dark, immersive film surface. Oversized Archivo lettering, sharp photographic crops and open editorial layouts carry the identity across both environments. The user-selected Buzz direction remains visible in scale, editorial layout and movement, with the subsequently requested blue palette; the supplied cinematic hero adds a distinct material treatment without changing the type family or scrollable page.\n\nMotion is ambient or tied to ordinary document scrolling. Words rise and rotate into place at full opacity; the hero emphasis receives a drawn light-blue underline. Reflective geometry and film create atmosphere while headings, navigation and actions remain readable and usable with motion paused.",
     "keyCharacteristics": [
       "Large neutral grotesk typography with compact heading tracking.",
-      "Paper, ink and magenta fields with restrained rules and chrome.",
+      "Paper, ink and blue fields with restrained rules and chrome.",
       "Sharp media, pill controls and a limited glass treatment over motion.",
       "Asymmetric editorial grids that reflow into a clear mobile sequence.",
       "Explicit motion controls, keyboard states and static media fallbacks."
     ],
     "rules": [
       {
-        "name": "The Two Magentas Rule",
-        "body": "Use editorial magenta for identity and large emphasis; use control magenta when a filled control carries small white content.",
+        "name": "The Blue Roles Rule",
+        "body": "Use editorial blue for identity and large emphasis, control blue for the showcase and small white control content, and pale blues for highlights on dark or blue fields.",
         "section": "colors"
       },
       {
@@ -363,8 +402,8 @@
       }
     ],
     "dos": [
-      "**Do** carry the same Archivo family, heading rhythm and magenta identity across light and cinematic surfaces.",
-      "**Do** use control magenta for small white content on filled interactive controls.",
+      "**Do** carry the same Archivo family, heading rhythm and blue identity across light and cinematic surfaces.",
+      "**Do** use control blue for small white content on filled interactive controls.",
       "**Do** keep metadata after headings and distinguish concept work from commissioned work.",
       "**Do** preserve visible focus, motion controls, media fallbacks and responsive reading order.",
       "**Do** describe the inquiry action as a local brief download while no receiving email is configured."
@@ -373,6 +412,7 @@
       "**Don't** tighten heading tracking below -0.04em.",
       "**Don't** add decorative eyebrows or evidence-like badges to compensate for weak hierarchy.",
       "**Don't** apply the cinematic glass treatment or shadows to every editorial container.",
+      "**Don't** fade essential heading or supporting copy during entrance motion; animate transforms while preserving readability.",
       "**Don't** make essential copy depend on animation, WebGL, video playback or hover.",
       "**Don't** introduce client, award or submission-success claims unsupported by the product."
     ]

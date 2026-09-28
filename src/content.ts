@@ -4,11 +4,11 @@ export const projects = [
     description: "Turning up the volume on a new identity.",
     type: "Brand identity & art direction",
     image: "/images/vora-audio.webp",
-    alt: "Black VORA headphones and pink packaging on a vivid pink studio backdrop",
+    alt: "Black VORA headphones and blue packaging on a vivid blue studio backdrop",
     tags: ["Brand strategy", "Identity", "Art direction"],
     body: [
       "A self-initiated concept for an audio brand with something to say. VORA explores how a confident identity can make everyday technology feel personal.",
-      "The direction brings oversized typography, a saturated pink palette, and precise product imagery into one recognisable system. It is designed to travel from packaging and merchandise to a digital storefront.",
+      "The direction brings oversized typography, a saturated blue palette, and precise product imagery into one recognisable system. It is designed to travel from packaging and merchandise to a digital storefront.",
       "Scope explored: positioning, wordmark, packaging direction, art direction, and an e-commerce visual language. This is a concept study, not a commissioned client project.",
     ],
   },

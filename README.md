@@ -15,7 +15,8 @@ The production output is `dist`. Sites deployment identity and static-directory 
 
 ## Experience
 
-- Cinematic remote-video hero with a glass CTA, oversized NasyrTech typography, scroll-tilted showcase, pointer-reactive sculpture, image parallax and scroll-lit studio statement.
+- Cinematic remote-video hero with a glass CTA, fully opaque word entrances and a blue underline draw. Scroll-triggered word and paragraph movement extends through the site, alongside a tilted showcase, pointer-reactive sculpture, image parallax and scroll-lit studio statement.
+- Unified blue accents: #0875e1 for display accents, #0069d9 for controls and the showcase, and #85ceff over the dark hero. Portfolio artwork and sculpture lighting follow the blue direction.
 - Three original portfolio concepts with project detail dialogs.
 - Six service accordions, studio/process sections and three original editorial articles.
 - Responsive navigation and native dialogs, explicit motion control and system reduced-motion support.

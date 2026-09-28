@@ -11,7 +11,7 @@ Digital-agency website selling branding (logos, printables, merchandise), websit
 ## Brand Commitments
 NasyrTech. The user explicitly selected Buzz Interactive as the visual and interaction reference, including oversized typography, portfolio imagery, scroll animation and a full agency experience. GSAP and Three.js are explicitly requested.
 
-The user subsequently supplied a cinematic dark video-hero prompt and asked for it to be adapted to NasyrTech's typography, spacing, font sizes and style. The hero uses their exact remote video/poster URLs, white Archivo display lettering, magenta punctuation and a glass CTA. The rest of the agency website remains a scrollable editorial experience.
+The user subsequently supplied a cinematic dark video-hero prompt and asked for it to be adapted to NasyrTech's typography, spacing, font sizes and style. The hero uses their exact remote video/poster URLs, white Archivo display lettering, light-blue punctuation and a glass CTA. The latest direction replaces every pink accent with blue throughout the site, including project artwork and 3D lighting. Fully opaque hero words animate through movement, with an underline draw; section headings and supporting copy respond to scroll. The rest of the agency website remains a scrollable editorial experience.
 
 ## Stack
 React, TypeScript, Vite, GSAP and Three.js. Engineering adaptation of the observed Webflow/GSAP/Lenis reference for a portable source handoff.

@@ -43,11 +43,11 @@ export default function Sculpture({ motion }: { motion: boolean }) {
     scene.environment = env.texture;
     room.dispose();
     generator.dispose();
-    scene.add(new HemisphereLight(0xffffff, 0xb00063, 2));
+    scene.add(new HemisphereLight(0xffffff, 0x103e78, 2));
     const key = new DirectionalLight(0xffffff, 4);
     key.position.set(-3, 5, 4);
     scene.add(key);
-    const rim = new DirectionalLight(0xffb9dc, 5);
+    const rim = new DirectionalLight(0x8dceff, 5);
     rim.position.set(4, -2, 2);
     scene.add(rim);
     const geometry = new TorusKnotGeometry(1.18, 0.4, 180, 32, 2, 3);

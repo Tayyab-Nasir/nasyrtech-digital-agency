@@ -27,6 +27,20 @@ const navItems = [
   ["Ideas", "ideas"],
 ];
 
+function AnimatedWords({ text }: { text: string }) {
+  const words = text.split(" ");
+  return (
+    <span className="word-group">
+      {words.map((word, index) => (
+        <span className="word-unit" key={`${word}-${index}`}>
+          <span className="word-motion">{word}</span>
+          {index < words.length - 1 ? " " : ""}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export default function App() {
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -69,21 +83,94 @@ export default function App() {
   useEffect(() => {
     if (!motion) return;
     let removePointerListeners = () => {};
+    let textObserver: IntersectionObserver;
     const context = gsap.context(() => {
-      gsap.from(".hero-line", {
-        y: 55,
-        opacity: 0.25,
-        duration: 1.2,
-        stagger: 0.14,
-        ease: "power3.out",
+      // Keep display copy readable even when a background tab pauses its timeline.
+      gsap.set(".hero-line, .hero-caption", { opacity: 1 });
+      const heroEntrance = gsap.timeline({ defaults: { ease: "power3.out" } });
+      heroEntrance.fromTo(
+        ".hero-word",
+        { y: 30, rotation: 1.8, transformOrigin: "50% 100%" },
+        {
+          y: 0,
+          rotation: 0,
+          duration: 1.35,
+          stagger: 0.11,
+          clearProps: "transform,transformOrigin",
+        },
+      );
+      heroEntrance.fromTo(
+        ".hero-caption p, .cinematic-cta",
+        { y: 20 },
+        {
+          y: 0,
+          duration: 1,
+          stagger: 0.12,
+          clearProps: "transform",
+        },
+        0.45,
+      );
+      heroEntrance.fromTo(
+        ".hero-underline",
+        { scaleX: 0 },
+        {
+          scaleX: 1,
+          duration: 1.1,
+          ease: "expo.out",
+        },
+        0.75,
+      );
+      const textEntrances = new Map<Element, () => void>();
+      textObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const animate = textEntrances.get(entry.target);
+            if (animate) context.add(animate);
+            textObserver.unobserve(entry.target);
+            textEntrances.delete(entry.target);
+          });
+        },
+        { rootMargin: "0px 0px -7% 0px", threshold: 0 },
+      );
+      const onTextEnter = (element: Element, animate: () => void) => {
+        textEntrances.set(element, animate);
+        textObserver.observe(element);
+      };
+      gsap.utils.toArray<HTMLElement>(".word-group").forEach((group) => {
+        onTextEnter(group, () => {
+          gsap.fromTo(
+            group.querySelectorAll(".word-motion"),
+            { y: 22, rotation: 1.2, transformOrigin: "0% 100%" },
+            {
+              y: 0,
+              rotation: 0,
+              duration: 0.95,
+              stagger: 0.06,
+              ease: "power3.out",
+              clearProps: "transform,transformOrigin",
+            },
+          );
+        });
       });
-      gsap.from(".hero-caption", {
-        y: 20,
-        opacity: 0,
-        delay: 0.35,
-        duration: 1,
-        ease: "power3.out",
-      });
+      gsap.utils
+        .toArray<HTMLElement>(
+          ".about-bottom p, .principles p, .process-steps p, .section-intro p",
+        )
+        .forEach((paragraph) => {
+          onTextEnter(paragraph, () => {
+            gsap.fromTo(
+              paragraph,
+              { y: 16 },
+              {
+                y: 0,
+                duration: 0.8,
+                ease: "power3.out",
+                clearProps: "transform",
+              },
+            );
+          });
+        });
       const match = gsap.matchMedia();
       match.add("(min-width: 800px)", () => {
         gsap.fromTo(
@@ -120,17 +207,22 @@ export default function App() {
         );
       });
       gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) =>
-        gsap.from(el, {
-          y: 35,
-          opacity: 0.3,
-          duration: 0.95,
-          ease: "power3.out",
-          scrollTrigger: { trigger: el, start: "top 94%", once: true },
+        onTextEnter(el, () => {
+          gsap.fromTo(
+            el,
+            { y: 18 },
+            {
+              y: 0,
+              duration: 0.95,
+              ease: "power3.out",
+              clearProps: "transform",
+            },
+          );
         }),
       );
       gsap.fromTo(
         ".manifesto-word",
-        { color: "#b9b9b5" },
+        { color: "#5c6b7c" },
         {
           color: "#151515",
           stagger: 0.1,
@@ -170,6 +262,7 @@ export default function App() {
     }, root);
     return () => {
       removePointerListeners();
+      textObserver?.disconnect();
       context.revert();
     };
   }, [motion]);
@@ -233,7 +326,7 @@ export default function App() {
           ))}
         </nav>
         <a className="nav-cta" href="#contact">
-          <span className="pink-dot" /> Let's talk <ArrowUpRight size={18} />
+          <span className="accent-dot" /> Let's talk <ArrowUpRight size={18} />
         </a>
         <button
           className="menu-trigger icon-button"
@@ -249,9 +342,17 @@ export default function App() {
           <div className="hero-veil" aria-hidden="true" />
           <div className="cinematic-content">
             <h1 id="hero-title">
-              <span className="hero-line">Big ideas.</span>
               <span className="hero-line">
-                Built to matter<span className="period">.</span>
+                <span className="hero-word">Big</span>{" "}
+                <span className="hero-word">ideas.</span>
+              </span>
+              <span className="hero-line">
+                <span className="hero-word">Built</span>{" "}
+                <span className="hero-word">to</span>{" "}
+                <span className="hero-word hero-emphasis">
+                  matter<span className="period">.</span>
+                  <span className="hero-underline" aria-hidden="true" />
+                </span>
               </span>
             </h1>
             <div className="hero-caption">
@@ -290,7 +391,11 @@ export default function App() {
             </div>
           </div>
         </section>
-        <section className="showcase-section" id="showcase" aria-label="Creative showcase">
+        <section
+          className="showcase-section"
+          id="showcase"
+          aria-label="Creative showcase"
+        >
           <div className="showcase-wrap" ref={stage}>
             <div className="showcase">
               <div className="showcase-top">
@@ -304,9 +409,12 @@ export default function App() {
                 )}
               </div>
               <h2>
-                Good is expected.
+                <AnimatedWords text="Good is expected." />
                 <br />
-                Make it <em>matter.</em>
+                <AnimatedWords text="Make it" />{" "}
+                <em>
+                  <AnimatedWords text="matter." />
+                </em>
               </h2>
               <div className="showcase-bottom">
                 <span>
@@ -361,9 +469,12 @@ export default function App() {
         >
           <div className="section-heading reveal">
             <h2 id="work-heading">
-              A little taste
+              <AnimatedWords text="A little taste" />
               <br />
-              of <span className="soft-word">what’s possible.</span>
+              <AnimatedWords text="of" />{" "}
+              <span className="soft-word">
+                <AnimatedWords text="what’s possible." />
+              </span>
             </h2>
             <div className="section-intro">
               <p>
@@ -425,9 +536,11 @@ export default function App() {
         >
           <div className="services-intro reveal">
             <h2 id="services-heading">
-              Big picture.
+              <AnimatedWords text="Big picture." />
               <br />
-              <span className="soft-word">Every little detail.</span>
+              <span className="soft-word">
+                <AnimatedWords text="Every little detail." />
+              </span>
             </h2>
             <p>
               From the first sketch to the final launch.
@@ -443,7 +556,9 @@ export default function App() {
                 onToggle={() => ScrollTrigger.refresh()}
               >
                 <summary>
-                  <span className="service-title">{service.title}</span>
+                  <span className="service-title">
+                    <AnimatedWords text={service.title} />
+                  </span>
                   <span className="service-summary">{service.preview}</span>
                   <span className="service-toggle">
                     <Plus size={23} className="plus" />
@@ -532,9 +647,12 @@ export default function App() {
         <section className="process-band" aria-labelledby="process-heading">
           <div className="section process-inner">
             <h2 id="process-heading">
-              From “what if”
+              <AnimatedWords text="From “what if”" />
               <br />
-              to <span>“it’s live.”</span>
+              <AnimatedWords text="to" />{" "}
+              <span>
+                <AnimatedWords text="“it’s live.”" />
+              </span>
             </h2>
             <div className="process-steps">
               {[
@@ -575,9 +693,11 @@ export default function App() {
         >
           <div className="section-heading">
             <h2 id="ideas-heading">
-              A few things
+              <AnimatedWords text="A few things" />
               <br />
-              <span className="soft-word">on our minds.</span>
+              <span className="soft-word">
+                <AnimatedWords text="on our minds." />
+              </span>
             </h2>
             <p>
               Perspectives on making
@@ -592,7 +712,9 @@ export default function App() {
                 className="article"
                 onClick={() => setDialogContent(article)}
               >
-                <h3>{article.title}</h3>
+                <h3>
+                  <AnimatedWords text={article.title} />
+                </h3>
                 <span>{article.tag}</span>
                 <ArrowUpRight size={26} />
               </button>
@@ -606,9 +728,12 @@ export default function App() {
         >
           <div className="contact-heading">
             <h2 id="contact-heading">
-              Have a good idea?
+              <AnimatedWords text="Have a good idea?" />
               <br />
-              Let’s make it <span>great.</span>
+              <AnimatedWords text="Let’s make it" />{" "}
+              <span>
+                <AnimatedWords text="great." />
+              </span>
             </h2>
             <ArrowUpRight className="contact-arrow" weight="light" />
           </div>

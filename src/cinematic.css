@@ -21,6 +21,9 @@
 .site-header .wordmark {
   align-items: flex-start;
 }
+.site-header .accent-dot {
+  background: var(--accent-light);
+}
 .site-header .menu-trigger {
   flex: 0 0 44px;
   width: 44px;
@@ -30,7 +33,7 @@
   color: white;
 }
 .site-header .menu-trigger:hover {
-  background: var(--pink-control);
+  background: var(--accent-control);
 }
 .cinematic-hero {
   position: relative;
@@ -65,8 +68,9 @@
   background:
     radial-gradient(
       ellipse at 50% 47%,
-      #03060c66 0%,
-      #03060c20 65%,
+      #03060cb3 0%,
+      #03060c80 50%,
+      #03060c20 75%,
       transparent 100%
     ),
     linear-gradient(
@@ -87,7 +91,35 @@
   font-weight: 500;
   letter-spacing: -0.04em;
   text-wrap: balance;
-  text-shadow: 0 3px 35px #0005;
+  text-shadow:
+    0 2px 4px #0008,
+    0 8px 35px #0008;
+  color: white;
+}
+.cinematic-hero h1,
+.cinematic-hero .hero-line,
+.cinematic-hero .hero-caption,
+.hero-word {
+  opacity: 1 !important;
+}
+.hero-word {
+  display: inline-block;
+}
+.hero-emphasis {
+  position: relative;
+}
+.cinematic-hero .period {
+  color: var(--accent-light);
+}
+.hero-underline {
+  position: absolute;
+  left: 0.02em;
+  right: 0.05em;
+  bottom: -0.075em;
+  height: clamp(2px, 0.025em, 4px);
+  background: var(--accent-light);
+  transform-origin: left;
+  pointer-events: none;
 }
 .cinematic-hero .hero-caption {
   display: flex;
@@ -147,7 +179,7 @@
   mask-composite: exclude;
 }
 .cinematic-cta:hover {
-  background: #b6006bcc;
+  background: #0057b8e6;
   transform: translateY(-3px);
 }
 .cinematic-cta svg {
@@ -169,7 +201,7 @@
   color: #e7ecf2;
 }
 .hero-services span {
-  color: #ff55b7;
+  color: #85ceff;
 }
 .hero-bottom-line {
   display: grid;
@@ -322,8 +354,9 @@ html:has([data-motion="off"]) {
     background:
       radial-gradient(
         ellipse at 50% 44%,
-        #03060c8c,
-        #03060c40 65%,
+        #03060cb3,
+        #03060c80 55%,
+        #03060c20 80%,
         transparent
       ),
       linear-gradient(

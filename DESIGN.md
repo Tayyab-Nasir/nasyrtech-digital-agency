@@ -2,11 +2,12 @@
 name: NasyrTech
 description: Cinematic motion and oversized editorial typography for a creative technology agency.
 colors:
-  pink: "#ed008c"
-  pink-control: "#c40072"
+  accent: "#0875e1"
+  accent-control: "#0069d9"
+  accent-light: "#85ceff"
+  showcase-emphasis: "#bfe7ff"
   paper: "#fcfcfa"
   ink: "#151515"
-  showcase-ink: "#080808"
   muted: "#62625e"
   line: "#deded9"
   soft-ink: "#777772"
@@ -75,11 +76,11 @@ components:
     rounded: "{rounded.pill}"
     padding: "17px 24px"
   button-hover:
-    backgroundColor: "{colors.pink-control}"
+    backgroundColor: "{colors.accent-control}"
     textColor: "{colors.white}"
   button-glass:
     backgroundColor: "#ffffffdf"
-    textColor: "{colors.showcase-ink}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
     padding: "17px 24px"
   button-cinematic:
@@ -114,37 +115,38 @@ components:
 
 **Creative North Star: "Cinematic Editorial"**
 
-NasyrTech combines a spacious white, black and vivid magenta agency identity with a dark, immersive film surface. Oversized Archivo lettering, sharp photographic crops and open editorial layouts carry the identity across both environments. The user-selected Buzz direction remains visible in scale, palette and movement; the supplied cinematic hero adds a distinct material treatment without changing the type family or scrollable page.
+NasyrTech combines a spacious white, black and vivid blue agency identity with a dark, immersive film surface. Oversized Archivo lettering, sharp photographic crops and open editorial layouts carry the identity across both environments. The user-selected Buzz direction remains visible in scale, editorial layout and movement, with the subsequently requested blue palette; the supplied cinematic hero adds a distinct material treatment without changing the type family or scrollable page.
 
-Motion is ambient or tied to ordinary document scrolling. Reflective geometry and film create atmosphere while headings, navigation and actions remain readable and usable with motion paused.
+Motion is ambient or tied to ordinary document scrolling. Words rise and rotate into place at full opacity; the hero emphasis receives a drawn light-blue underline. Reflective geometry and film create atmosphere while headings, navigation and actions remain readable and usable with motion paused.
 
 **Key Characteristics:**
 
 - Large neutral grotesk typography with compact heading tracking.
-- Paper, ink and magenta fields with restrained rules and chrome.
+- Paper, ink and blue fields with restrained rules and chrome.
 - Sharp media, pill controls and a limited glass treatment over motion.
 - Asymmetric editorial grids that reflow into a clear mobile sequence.
 - Explicit motion controls, keyboard states and static media fallbacks.
 
 ## Colors
 
-The palette uses bright editorial magenta against warm near-white paper and dense ink; the film surface adds a near-black field and white type.
+The palette uses vivid editorial blue against warm near-white paper and dense ink; the darker blue showcase and near-black film surface carry white type.
 
 ### Primary
 
-- **Editorial Magenta** (`pink`): expansive showcase fields, large emphasis, punctuation, SVG accents and focus indicators.
-- **Control Magenta** (`pink-control`): hover fills behind small white control text and icons, plus text selection.
+- **Editorial Blue** (`accent`): large emphasis, punctuation, SVG accents and focus indicators.
+- **Control Blue** (`accent-control`): the showcase field, hover fills behind small white control content and text selection.
+- **Film Blue** (`accent-light`): hero punctuation, underline, service separators and the navigation accent over dark film.
+- **Showcase Highlight** (`showcase-emphasis`): pale-blue emphasis within the white showcase headline.
 
 ### Neutral
 
 - **Paper** (`paper`) and **Ink** (`ink`): the default canvas, typography, selected choices and solid actions.
-- **Showcase Ink** (`showcase-ink`): small readable copy and controls on the magenta field.
 - **Muted Ink** (`muted`): supporting copy and metadata. **Soft Ink** (`soft-ink`) is reserved for large heading fragments.
 - **Rule** (`line`): fine separators and light borders.
-- **White** (`white`) and **Film Background** (`film-background`): the cinematic surface. Veils and text shadows support legibility over the supplied footage.
+- **White** (`white`) and **Film Background** (`film-background`): the cinematic surface. A stronger localized veil and layered text shadows support legibility over the supplied footage; hero text remains fully opaque.
 - **Process Paper** (`process-background`): a quiet tonal band within the editorial page.
 
-**The Two Magentas Rule.** Use editorial magenta for identity and large emphasis; use control magenta when a filled control carries small white content.
+**The Blue Roles Rule.** Use editorial blue for identity and large emphasis, control blue for the showcase and small white control content, and pale blues for highlights on dark or blue fields.
 
 ## Typography
 
@@ -180,10 +182,10 @@ Most surfaces are flat: whitespace, tonal fields, fine rules and media scale est
 
 - **Cinematic glass:** subtle warm/cool outer light and an inset upper highlight, paired with blur and a masked luminous border.
 - **Showcase glass:** a single inset white edge over a nearly opaque white pill.
-- **Sculpture:** a soft rendered drop shadow grounds the chrome object.
+- **Sculpture:** a soft blue drop shadow grounds the chrome object; cool-blue hemisphere and rim lights carry the current palette into its reflections.
 - **Dialog backdrop:** translucent ink and background blur separate the modal from the document.
 
-Exact shadow, backdrop and motion values live in the sidecar.
+Exact shadow and motion values live in the sidecar.
 
 **The Media Depth Rule.** Keep editorial content flat; reserve glass, reflected light and dimensional treatment for the media context that gives them meaning.
 
@@ -195,9 +197,9 @@ Photographs and editorial containers have sharp corners. Pills identify actions,
 
 ### Buttons
 
-Solid ink and outlined pills share 14px text, a 52px minimum height and the recorded padding. Hover uses control magenta with white content; the arrow translates slightly outward. Keyboard focus uses a three-pixel editorial-magenta outline with a five-pixel offset.
+Solid ink and outlined pills share 14px text, a 52px minimum height and the recorded padding. Hover uses control blue with white content; the arrow translates slightly outward. Keyboard focus uses a three-pixel editorial-blue outline with a five-pixel offset.
 
-The showcase action uses nearly opaque white glass and dark text. The cinematic action uses layered warm/cool transparency, a bright border and a three-pixel hover lift. Its reduced-transparency state is a solid dark fill. Glass is a contextual variant, not the default button material.
+The showcase uses white copy with pale-blue heading emphasis. Its action uses nearly opaque white glass and ink text. The cinematic action uses layered warm/cool transparency, a bright border and a three-pixel hover lift. Its reduced-transparency state is a solid dark fill. Glass is a contextual variant, not the default button material.
 
 ### Chips
 
@@ -209,7 +211,7 @@ Project cards consist of a sharp image, optional category pills and an unboxed c
 
 ### Inputs / Fields
 
-Fields are transparent, square and underlined. Focus changes the underline to magenta and adds a one-pixel focus edge. Textareas remain vertically resizable. Labels stay visible above entries; placeholder text is supplemental. Errors and successful brief creation use explicit text feedback.
+Fields are transparent, square and underlined. Focus changes the underline to blue and adds a one-pixel focus edge. Textareas remain vertically resizable. Labels stay visible above entries; placeholder text is supplemental. Errors and successful brief creation use explicit text feedback.
 
 ### Navigation
 
@@ -217,16 +219,16 @@ The header overlays film in white. Desktop links use a fine animated underline; 
 
 ### Cinematic and Sculptural Media
 
-Keep the exact user-supplied remote video and poster as remote assets. The poster remains when video playback is unavailable; no meaningful content depends on the media. The reflective sculpture is decorative and lazy-loaded near its section.
+Keep the exact user-supplied remote video and poster as remote assets. The poster remains when video playback is unavailable; no meaningful content depends on the media. The reflective sculpture is decorative and lazy-loaded near its section, with cool-blue lighting. Generated concept imagery follows the blue direction, including the cobalt VORA artwork.
 
-The global motion setting controls film, sculpture, marquee, entrance and scroll animations. Respect reduced motion and pause offscreen or hidden-tab media. Cursor decoration is limited to fine pointers and omitted on small layouts. Normal document scrolling remains available.
+The global motion setting controls film, sculpture, marquee, entrance and scroll animations. Hero words rise by 30px and rotate from 1.8 degrees; section words use smaller 22px/1.2-degree movement. The hero underline draws from the left. Text entrances use transforms without opacity fades, and the hero headline and caption explicitly retain full opacity. Respect reduced motion and pause offscreen or hidden-tab media. Cursor decoration is limited to fine pointers and omitted on small layouts. Normal document scrolling remains available.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** carry the same Archivo family, heading rhythm and magenta identity across light and cinematic surfaces.
-- **Do** use control magenta for small white content on filled interactive controls.
+- **Do** carry the same Archivo family, heading rhythm and blue identity across light and cinematic surfaces.
+- **Do** use control blue for small white content on filled interactive controls.
 - **Do** keep metadata after headings and distinguish concept work from commissioned work.
 - **Do** preserve visible focus, motion controls, media fallbacks and responsive reading order.
 - **Do** describe the inquiry action as a local brief download while no receiving email is configured.
@@ -236,5 +238,6 @@ The global motion setting controls film, sculpture, marquee, entrance and scroll
 - **Don't** tighten heading tracking below -0.04em.
 - **Don't** add decorative eyebrows or evidence-like badges to compensate for weak hierarchy.
 - **Don't** apply the cinematic glass treatment or shadows to every editorial container.
+- **Don't** fade essential heading or supporting copy during entrance motion; animate transforms while preserving readability.
 - **Don't** make essential copy depend on animation, WebGL, video playback or hover.
 - **Don't** introduce client, award or submission-success claims unsupported by the product.
