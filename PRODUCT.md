@@ -1,0 +1,23 @@
+# NasyrTech
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+web
+
+## Product Purpose
+Digital-agency website selling branding (logos, printables, merchandise), websites, applications, marketing, animation and games.
+
+## Brand Commitments
+NasyrTech. The user explicitly selected Buzz Interactive as the visual and interaction reference, including oversized typography, portfolio imagery, scroll animation and a full agency experience. GSAP and Three.js are explicitly requested.
+
+The user subsequently supplied a cinematic dark video-hero prompt and asked for it to be adapted to NasyrTech's typography, spacing, font sizes and style. The hero uses their exact remote video/poster URLs, white Archivo display lettering, magenta punctuation and a glass CTA. The rest of the agency website remains a scrollable editorial experience.
+
+## Stack
+React, TypeScript, Vite, GSAP and Three.js. Engineering adaptation of the observed Webflow/GSAP/Lenis reference for a portable source handoff.
+
+## Evidence on Hand
+The agency name and service range are supplied. No client list, completed projects, testimonials, business address or receiving email has been supplied. Portfolio work is labelled as concept studies. No unverified client or award claims.
+
+## Open Decisions
+The user confirmed that email is not set up yet. The inquiry form validates and downloads a project brief locally; it never claims to send. Add a verified receiving address and a delivery integration before enabling direct inquiries.
