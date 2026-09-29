@@ -205,7 +205,7 @@ export default function CapabilityReel() {
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
-              <a className="reel-cta" href="#contact" data-cursor="↗">
+              <a className="reel-cta" href="/contact/" data-cursor="↗">
                 Let’s make it happen <ArrowUpRight size={23} />
               </a>
             </div>

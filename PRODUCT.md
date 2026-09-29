@@ -56,3 +56,8 @@ Seven service families: Branding & design; Websites & e-commerce; Web & mobile a
 ## Hero and opening sequence — latest direction, 2026-09-29
 
 The user explicitly removed the entire “Good is expected. Make it matter.” second section, including its wave grid. The hero now flows directly into the opposing ticker lanes and then the capability reel. “Explore the possibilities” targets that reel. The supplied logo introduction runs on every page load, including a reload in the same tab; skip, Escape and footer replay remain. The four hero discipline labels—Branding, Digital, Motion and AI—use the existing accessible letter-roll motion after the intro exits. Motion-off keeps them readable without animation. This direction supersedes the prior once-per-tab and wave-section decisions above.
+
+
+## Inner pages — current direction, 2026-09-29
+
+Extend the established homepage into About, Services, Portfolio, Case Studies and Contact. Seven service pages cover all 80 confirmed offerings; four concept-detail pages explain original exploration without claiming commissioned clients or fabricated outcomes. Native navigation and card links use these routes. The portfolio supports discipline filtering. Service project links carry their category into the Contact brief. Contact remains local download-only until email delivery is supplied. Preserve the repeated logo intro, royal blue, Archivo, generous spacing, image motion, rolling text, responsive menu and shared footer. React/Vite produces 17 complete HTML routes and a 404 page; existing Site audience is preserved. This supersedes earlier project-dialog descriptions.

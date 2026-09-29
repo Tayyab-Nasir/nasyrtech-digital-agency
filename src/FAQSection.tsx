@@ -13,7 +13,7 @@ export const faqs = [
   { question: "What does your design and development process look like?", answer: "Our process has four stages: Discover, Create, Build, and Evolve. We begin with your goals and audience, explore a creative direction, develop and test the experience, then identify improvements after launch. Deliverables, feedback rounds, and timing are agreed for each project." },
   { question: "Can you help with marketing, animation, and interactive experiences?", answer: "Yes. Our offer includes SEO, social media management, Google Ads, paid social campaigns, email marketing, cold outreach, go-to-market strategy and lead generation. Creative production covers 2D and whiteboard explainers, 3D product animation, SaaS videos, motion graphics, promotional videos, UGC ad creative, AI avatars and games. The right format depends on the story you want to tell and what you want your audience to do next." },
   { question: "What AI and automation services can you build for my business?", answer: "We offer custom AI solutions, chatbots, AI voice agents, workflow automation, WhatsApp bots, inventory automation and e-commerce automation. We start by identifying the task, systems and data involved, then define the integrations, human review points and testing needed for your use case." },
-  { question: "How do I start a project with NasyrTech?", answer: "Use the project brief below to describe your idea, select services, and add a budget range. For now, the form downloads a brief to your device; it does not send an inquiry. Direct contact and our social-profile links will be added when they are ready." },
+  { question: "How do I start a project with NasyrTech?", answer: "Use the project brief on our Contact page to describe your idea, select services, and add a budget range. For now, the form downloads a brief to your device; it does not send an inquiry. Direct contact and our social-profile links will be added when they are ready." },
 ];
 
 export default function FAQSection() {
@@ -26,7 +26,7 @@ export default function FAQSection() {
     <div className="faq-intro">
       <h2 id="faq-heading"><AnimatedWords text="Good questions."/><br/><span className="soft-word"><AnimatedWords text="Clear answers."/></span></h2>
       <p>About our creative agency, the work we do,<br className="desktop-break"/> and how your next project takes shape.</p>
-      <PhysicsLink className="pill-button" href="#contact">Plan your project <ArrowUpRight size={18}/></PhysicsLink>
+      <PhysicsLink className="pill-button" href="/contact/">Plan your project <ArrowUpRight size={18}/></PhysicsLink>
     </div>
     <div className="faq-list">{faqs.map((item, index) => <article className={`faq-item ${open === index ? "is-open" : ""}`} key={item.question}>
       <h3><button id={`faq-question-${index}`} aria-expanded={open === index} aria-controls={`faq-answer-${index}`} onClick={() => setOpen(open === index ? null : index)}><span>{item.question}</span><motion.span className="faq-toggle" animate={{ rotate: open === index ? 45 : 0 }} transition={{ duration: enabled ? .25 : 0 }}><Plus size={20}/></motion.span></button></h3>

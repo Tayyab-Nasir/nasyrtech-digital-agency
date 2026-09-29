@@ -1,584 +1,104 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import {
-  ArrowDown,
-  ArrowUpRight,
-  Asterisk,
-  Check,
-  DownloadSimple,
-  Pause,
-  Play,
-  List,
-  Plus,
-  X,
-} from "@phosphor-icons/react";
+import { ArrowUpRight, List, X } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { projects, services } from "./content";
-import {
-  AnimatedWords,
-  RollingLink,
-  HeroBackdrop,
-  initialMotion,
-  MotionExperience,
-  ReadingProgress,
-  rememberMotion,
-  TypewriterWord,
-} from "./MotionExperience";
-import CapabilityReel, { CreativeTicker } from "./CapabilityReel";
+import { projects } from "./content";
+import { RollingLink, initialMotion, MotionExperience, ReadingProgress, rememberMotion } from "./MotionExperience";
 import { BrandLogo, BrandIntro, shouldShowIntro } from "./BrandLogo";
-import CaseStudies from "./CaseStudies";
-import ScrollSignature from "./ScrollSignature";
-import ServicesGallery from "./ServicesGallery";
-import ProcessSection from "./ProcessSection";
 import StudioFooter from "./StudioFooter";
-import FAQSection from "./FAQSection";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
+import HomePage from "./HomePage";
+import InnerPages from "./InnerPages";
+import { navigation, origin, projectPath, resolvePage } from "./routes";
 
 gsap.registerPlugin(ScrollTrigger);
-const navItems = [
-  ["The studio", "about"],
-  ["Our work", "work"],
-  ["What we do", "services"],
-  ["FAQs", "faq"],
-];
-const heroServiceLabels = ["Branding", "Digital", "Motion", "AI"];
 
-export default function App() {
+export default function App({ path = typeof window === "undefined" ? "/" : window.location.pathname }: { path?: string }) {
+  const page = resolvePage(path);
+  const isHome = page.kind === "home";
   const root = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
-  const [dialogContent, setDialogContent] = useState<{
-    title: string;
-    image?: string;
-    tag?: string;
-    body: string[];
-  } | null>(null);
   const [motion, setMotion] = useState(initialMotion);
   const [intro, setIntro] = useState(shouldShowIntro);
-  const toggleMotion = () =>
-    setMotion((value) => {
-      rememberMotion(!value);
-      return !value;
-    });
-  const [briefReady, setBriefReady] = useState(false);
-  const [selectedServices, setSelectedServices] = useState<string[]>([]);
-  const [formError, setFormError] = useState("");
+  const toggleMotion = () => setMotion(value => { rememberMotion(!value); return !value; });
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setMotion(initialMotion());
     preference.addEventListener("change", update);
-    return () => {
-      preference.removeEventListener("change", update);
-    };
+    return () => preference.removeEventListener("change", update);
   }, []);
 
   useEffect(() => {
-    if (!motion) return;
-    let observer: IntersectionObserver;
-    const context = gsap.context(() => {
-      gsap.fromTo(
-        ".hero-line",
-        { y: 38, rotation: 2 },
-        {
-          y: 0,
-          rotation: 0,
-          duration: 1.1,
-          stagger: 0.12,
-          ease: "power3.out",
-          clearProps: "transform",
-        },
-      );
-      gsap.fromTo(
-        ".hero-caption p",
-        { y: 24 },
-        { y: 0, duration: 1.2, ease: "power3.out", clearProps: "transform" },
-      );
-      gsap.fromTo(
-        ".hero-underline",
-        { scaleX: 0 },
-        { scaleX: 1, duration: 1.2, ease: "expo.out", delay: 0.4 },
-      );
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            context.add(() => {
-              gsap.fromTo(
-                entry.target,
-                { y: 38 },
-                {
-                  y: 0,
-                  duration: 1,
-                  ease: "power3.out",
-                  clearProps: "transform",
-                },
-              );
-            });
-            observer.unobserve(entry.target);
-          });
-        },
-        { rootMargin: "0px 0px -8% 0px" },
-      );
-      gsap.utils
-        .toArray<HTMLElement>(
-          ".about-bottom p, .principles, .section-intro p, .contact-copy p",
-        )
-        .forEach((el) => observer.observe(el));
-      gsap.fromTo(
-        ".manifesto-word",
-        { color: "#8190ad" },
-        {
-          color: "#151515",
-          stagger: 0.1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: ".manifesto",
-            start: "top 78%",
-            end: "bottom 45%",
-            scrub: 0.4,
-          },
-        },
-      );
-    }, root);
-    document.fonts.ready.then(() => ScrollTrigger.refresh());
-    return () => {
-      observer?.disconnect();
-      context.revert();
-    };
-  }, [motion]);
+    document.title = page.title;
+    const setMeta = (selector: string, content: string) => document.querySelector(selector)?.setAttribute("content", content);
+    setMeta('meta[name="description"]', page.description);
+    setMeta('meta[property="og:title"]', page.title);
+    setMeta('meta[property="og:description"]', page.description);
+    setMeta('meta[property="og:url"]', origin + page.path);
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", origin + page.path);
+  }, [page.path, page.title, page.description]);
 
   useEffect(() => {
-    if (dialogContent && dialog.current && !dialog.current.open)
-      dialog.current.showModal();
-  }, [dialogContent]);
-  function closeDialog() {
-    dialog.current?.close();
-    setDialogContent(null);
-  }
-  function showProject(index: number) {
-    const p = projects[index];
-    setDialogContent({
-      title: p.name,
-      tag: p.type + " · Concept study",
-      image: p.image,
-      body: p.body,
-    });
-  }
-  function downloadBrief(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedServices.length) {
-      setFormError(
-        "Choose at least one service so your brief has a clear starting point.",
-      );
-      return;
-    }
-    const form = new FormData(event.currentTarget);
-    const text = `NASYRTECH — PROJECT BRIEF\n\nName: ${form.get("name")}\nEmail: ${form.get("email")}\nCompany: ${form.get("company") || "Not specified"}\nServices: ${selectedServices.join(", ")}\nBudget: ${form.get("budget")}\n\nProject overview:\n${form.get("message")}\n\nThis brief was prepared locally. It has not been submitted to NasyrTech.`;
-    const url = URL.createObjectURL(
-      new Blob([text], { type: "text/plain;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "nasyrtech-project-brief.txt";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setFormError("");
-    setBriefReady(true);
-  }
-  const statement =
-    "We make brands impossible to scroll past. And experiences worth staying for.";
+    if (intro) return;
+    // Restore deep links after the intro releases the inert page and scroll lock.
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "instant" }));
+  }, [intro]);
 
-  return (
-    <MotionExperience enabled={motion} suspended={intro}>
-      {intro && <BrandIntro onComplete={() => setIntro(false)} />}
-      <div ref={root} data-motion={motion ? "on" : "off"} inert={intro} aria-hidden={intro || undefined}>
-        <ReadingProgress />
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
-        <header className="site-header" id="top">
-          <a className="wordmark" href="#top" aria-label="NasyrTech home">
-            <BrandLogo animated />
-          </a>
-          <nav aria-label="Main navigation">
-            {navItems.map(([label, id]) => (
-              <RollingLink key={id} className="text-link" href={`#${id}`}>{label}</RollingLink>
-            ))}
-          </nav>
-          <PhysicsLink className="nav-cta" href="#contact">
-            <span className="accent-dot" /> Let's talk{" "}
-            <ArrowUpRight size={18} />
-          </PhysicsLink>
-          <PhysicsButton
-            className="menu-trigger icon-button"
-            aria-label="Open navigation"
-            aria-haspopup="dialog"
-            aria-controls="site-menu"
-            onClick={() => menu.current?.showModal()}
-          >
-            <List size={23} />
-          </PhysicsButton>
-        </header>
-        <main id="main">
-          <section className="hero cinematic-hero" aria-labelledby="hero-title">
-            <HeroBackdrop />
-            <div className="hero-veil" aria-hidden="true" />
-            <div className="cinematic-content">
-              <h1
-                id="hero-title"
-                aria-label="Big ideas. Built to matter, inspire, connect and perform."
-              >
-                <span className="hero-line">
-                  <AnimatedWords text="Big ideas."/>
-                </span>
-                <span className="hero-line">
-                  <AnimatedWords text="Built to"/> <TypewriterWord />
-                </span>
-              </h1>
-              <div className="hero-caption">
-                <p>
-                  Branding, development, marketing and AI.{" "}
-                  <br />
-                  Designed to connect. Built to work.
-                </p>
-                <PhysicsLink className="cinematic-cta" href="#contact">
-                  Make something great <ArrowUpRight size={21} />
-                </PhysicsLink>
-              </div>
-            </div>
-            <div className="hero-base">
-              <p className="hero-services">
-                {heroServiceLabels.map((label, index) => (
-                  <span className="hero-service-pair" key={label}>
-                    {index > 0 && <span className="hero-service-dot" aria-hidden="true">·</span>}
-                    <AnimatedWords text={label} play={!intro} />
-                  </span>
-                ))}
-              </p>
-              <div className="hero-bottom-line">
-                <span>Independent minds. Extraordinary possibilities.</span>
-                <PhysicsLink href="#possibilities" className="hero-discover">
-                  Explore the possibilities <ArrowDown size={18} />
-                </PhysicsLink>
-                <PhysicsButton
-                  className="hero-motion"
-                  onClick={toggleMotion}
-                  aria-label={motion ? "Pause motion" : "Enable motion"}
-                >
-                  {motion ? (
-                    <Pause size={14} weight="fill" />
-                  ) : (
-                    <Play size={14} weight="fill" />
-                  )}
-                  <span>{motion ? "Pause motion" : "Enable motion"}</span>
-                </PhysicsButton>
-              </div>
-            </div>
-          </section>
-          <CreativeTicker />
-          <CapabilityReel />
-          <CaseStudies onOpen={showProject} />
-          <ServicesGallery onChoose={title => setSelectedServices(value => value.includes(title) ? value : [...value,title])}/>
-          <section
-            className="section about"
-            id="about"
-            aria-labelledby="about-heading"
-          >
-            <div className="about-label">
-              <Asterisk size={44} weight="bold" />
-            </div>
-            <h2 className="manifesto" id="about-heading">
-              {statement.split(" ").map((word, i) => (
-                <span className="manifesto-word" key={i}>
-                  <AnimatedWords text={word}/>{" "}
-                </span>
-              ))}
-            </h2>
-            <div className="about-bottom">
-              <p>
-                We’re NasyrTech. A meeting of curious minds, thoughtful design,
-                and serious technical craft. We connect the way your brand looks
-                with the way it works — across design, development, marketing and AI automation.
-              </p>
-              <div>
-                <p>
-                  One collaborative team. From the identity on your packaging to
-                  the app in your customer’s pocket, we make the whole
-                  experience feel like you.
-                </p>
-                <PhysicsLink className="pill-button" href="#contact">
-                  Meet your next creative partner <ArrowUpRight size={18} />
-                </PhysicsLink>
-              </div>
-            </div>
-            <div className="principles">
-              <div>
-                <h3><AnimatedWords text="Made for you."/></h3>
-                <p>
-                  Your goals shape the work. Every decision starts with
-                  understanding your business.
-                </p>
-              </div>
-              <div>
-                <h3><AnimatedWords text="Built to work."/></h3>
-                <p>
-                  Creative ambition meets useful, accessible experiences, on
-                  every screen.
-                </p>
-              </div>
-              <div>
-                <h3><AnimatedWords text="Better, together."/></h3>
-                <p>
-                  Clear conversations. Shared ideas. A collaborative process
-                  from start to finish.
-                </p>
-              </div>
-            </div>
-          </section>
-          <ScrollSignature />
-          <ProcessSection/>
-          <FAQSection/>
-          <section
-            className="section contact"
-            id="contact"
-            aria-labelledby="contact-heading"
-          >
-            <div className="contact-heading">
-              <h2 id="contact-heading">
-                <AnimatedWords text="Have a good idea?" />
-                <br />
-                <AnimatedWords text="Let’s make it" />{" "}
-                <span>
-                  <AnimatedWords text="great." />
-                </span>
-              </h2>
-              <ArrowUpRight className="contact-arrow" weight="light" />
-            </div>
-            <div className="contact-grid">
-              <div className="contact-copy">
-                <p>
-                  Tell us what you’re imagining.
-                  <br />
-                  We’ll help you figure out what’s next.
-                </p>
-                <div className="contact-mark" aria-hidden="true">
-                  <Asterisk size={120} weight="bold" />
-                </div>
-                <p className="form-notice">
-                  We’re getting ready to connect.
-                  <br />
-                  For now, create a project brief to keep.
-                  <br />
-                  Nothing is sent or stored.
-                </p>
-              </div>
-              <form
-                onSubmit={downloadBrief}
-                onChange={() => setBriefReady(false)}
-              >
-                <div className="field-grid">
-                  <label>
-                    Your name
-                    <input
-                      name="name"
-                      autoComplete="name"
-                      placeholder="Alex Morgan"
-                      required
-                      maxLength={100}
-                    />
-                  </label>
-                  <label>
-                    Email address
-                    <input
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="alex@company.com"
-                      required
-                      maxLength={254}
-                    />
-                  </label>
-                  <label className="full">
-                    Company <span>(optional)</span>
-                    <input
-                      name="company"
-                      autoComplete="organization"
-                      placeholder="Your company or next big thing"
-                      maxLength={150}
-                    />
-                  </label>
-                </div>
-                <fieldset>
-                  <legend>What can we help with?</legend>
-                  <div className="choice-list">
-                    {services.map((service) => (
-                      <label className="choice" key={service.title}>
-                        <input
-                          type="checkbox"
-                          name="services"
-                          value={service.title}
-                          checked={selectedServices.includes(service.title)}
-                          onChange={(e) => {
-                            setSelectedServices((v) =>
-                              e.target.checked
-                                ? [...v, service.title]
-                                : v.filter((s) => s !== service.title),
-                            );
-                            setFormError("");
-                          }}
-                        />
-                        <span>
-                          {service.title}
-                          <Plus size={14} />
-                          <Check className="checked-icon" size={14} />
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <fieldset>
-                  <legend>Your budget</legend>
-                  <div className="choice-list">
-                    {[
-                      "Under $2,000",
-                      "$2,000–$5,000",
-                      "$5,000–$10,000",
-                      "$10,000+",
-                      "Let’s discuss",
-                    ].map((budget, i) => (
-                      <label className="choice" key={budget}>
-                        <input
-                          type="radio"
-                          name="budget"
-                          value={budget}
-                          required
-                          defaultChecked={i === 4}
-                        />
-                        <span>{budget}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="message-field">
-                  A little about your project
-                  <textarea
-                    name="message"
-                    rows={3}
-                    placeholder="The idea, the challenge, the dream. We’re all ears."
-                    required
-                    minLength={10}
-                    maxLength={5000}
-                  />
-                </label>
-                {formError && (
-                  <p className="form-error" role="alert">
-                    {formError}
-                  </p>
-                )}
-                <div className="form-submit">
-                  <PhysicsButton type="submit" className="pill-button dark">
-                    {briefReady
-                      ? "Download brief again"
-                      : "Create my project brief"}
-                    <DownloadSimple size={19} />
-                  </PhysicsButton>
-                  <span>
-                    Saved to your device.
-                    <br />
-                    No submission required.
-                  </span>
-                </div>
-                <p className="form-status" role="status">
-                  {briefReady
-                    ? "Your project brief is ready. Download started; nothing has been sent."
-                    : ""}
-                </p>
-              </form>
-            </div>
-          </section>
-        </main>
-        <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onExplore={() => showProject(Math.floor(Math.random()*projects.length))} onPrivacy={() => setDialogContent({
-                    title: "Your privacy",
-                    tag: "Website information",
-                    body: [
-                      "This preview does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The logo introduction appears when the site loads and can also be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.",
-                      "The portfolio images are original concept artwork. The project studies illustrate creative directions and do not represent commissioned client work.",
-                      "The hero and footer films are served from the remote CloudFront URLs supplied for this site. Service photography is licensed from Unsplash and served locally. Loading it makes ordinary media requests to that provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.",
-                    ],
-                  })}/>
-        <dialog
-          className="detail-dialog"
-          ref={dialog}
-          aria-labelledby="dialog-title"
-          onCancel={closeDialog}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeDialog();
-          }}
-          onClose={() => setDialogContent(null)}
-        >
-          <div className="dialog-inner">
-            <PhysicsButton
-              autoFocus
-              className="dialog-close icon-button"
-              onClick={closeDialog}
-              aria-label="Close details"
-            >
-              <X size={23} />
-            </PhysicsButton>
-            {dialogContent && (
-              <>
-                <h2 id="dialog-title">{dialogContent.title}</h2>
-                <span className="dialog-tag">{dialogContent.tag}</span>
-                {dialogContent.image && (
-                  <img
-                    src={dialogContent.image}
-                    width="1200"
-                    height="800"
-                    alt={`${dialogContent.title} concept artwork`}
-                  />
-                )}
-                <div className="dialog-body">
-                  {dialogContent.body.map((paragraph, i) => (
-                    <p key={i}>{paragraph}</p>
-                  ))}
-                </div>
-                {dialogContent.image && (
-                  <PhysicsLink
-                    className="pill-button dark"
-                    href="#contact"
-                    onClick={closeDialog}
-                  >
-                    Create something like this <ArrowUpRight size={18} />
-                  </PhysicsLink>
-                )}
-              </>
-            )}
+  useEffect(() => {
+    if (!motion || intro) return;
+    let observer: IntersectionObserver;
+    const context = gsap.context(() => {
+      if (isHome) {
+        gsap.fromTo(".hero-line", { y: 38, rotation: 2 }, { y: 0, rotation: 0, duration: 1.1, stagger: .12, ease: "power3.out", clearProps: "transform" });
+        gsap.fromTo(".hero-caption p", { y: 24 }, { y: 0, duration: 1.2, ease: "power3.out", clearProps: "transform" });
+        gsap.fromTo(".hero-underline", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out", delay: .4 });
+      }
+      observer = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        context.add(() => gsap.fromTo(entry.target, { y: 28 }, { y: 0, duration: .9, ease: "power3.out", clearProps: "transform" }));
+        observer.unobserve(entry.target);
+      }), { rootMargin: "0px 0px -8% 0px" });
+      gsap.utils.toArray<HTMLElement>(".about-bottom p, .principles, .section-intro p, .contact-copy p, .inner-lede, .case-narrative p").forEach(el => observer.observe(el));
+      if (root.current?.querySelector(".manifesto")) gsap.fromTo(".manifesto-word", { color: "#8190ad" }, { color: "#151515", stagger: .1, ease: "none", scrollTrigger: { trigger: ".manifesto", start: "top 78%", end: "bottom 45%", scrub: .4 } });
+    }, root);
+    document.fonts.ready.then(() => ScrollTrigger.refresh());
+    return () => { observer?.disconnect(); context.revert(); };
+  }, [motion, intro, isHome]);
+
+  return <MotionExperience enabled={motion} suspended={intro}>
+    {intro && <BrandIntro onComplete={() => setIntro(false)} />}
+    <div ref={root} className={isHome ? undefined : "inner-shell"} data-motion={motion ? "on" : "off"} inert={intro} aria-hidden={intro || undefined}>
+      <ReadingProgress />
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="site-header" id="top">
+        <a className="wordmark" href="/" aria-label="NasyrTech home"><BrandLogo tone={isHome ? "original" : "blue"} animated /></a>
+        <nav aria-label="Main navigation">{navigation.map(item => <RollingLink key={item.href} className="text-link" href={item.href} aria-current={page.path.startsWith(item.href) ? "page" : undefined}>{item.label}</RollingLink>)}</nav>
+        <PhysicsLink className="nav-cta" href="/contact/"><span className="accent-dot" /> Let's talk <ArrowUpRight size={18} /></PhysicsLink>
+        <PhysicsButton className="menu-trigger icon-button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="site-menu" onClick={() => menu.current?.showModal()}><List size={23} /></PhysicsButton>
+      </header>
+      <main id="main">
+        {isHome ? <HomePage intro={intro} motion={motion} toggleMotion={toggleMotion} /> : <InnerPages page={page} ready={!intro} />}
+      </main>
+      <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onExplore={() => window.location.assign(projectPath(Math.floor(Math.random() * projects.length)))} onPrivacy={() => dialog.current?.showModal()} />
+      <dialog className="detail-dialog" ref={dialog} aria-labelledby="privacy-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+        <div className="dialog-inner">
+          <PhysicsButton autoFocus className="dialog-close icon-button" onClick={() => dialog.current?.close()} aria-label="Close details"><X size={23} /></PhysicsButton>
+          <h2 id="privacy-title">Your privacy</h2><span className="dialog-tag">Website information</span>
+          <div className="dialog-body">
+            <p>This website does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The logo introduction appears when the site loads and can be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.</p>
+            <p>The portfolio images are original concept artwork. The case studies illustrate creative directions and do not represent commissioned client work.</p>
+            <p>The hero and footer films are served from the remote CloudFront URLs supplied for this site. Service photography is licensed from Unsplash and served locally. Loading the films makes ordinary media requests to their provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
           </div>
-        </dialog>
-        <dialog id="site-menu" className="menu-dialog" ref={menu} aria-label="Navigation">
-          <div className="menu-header">
-            <span className="wordmark">
-              <BrandLogo tone="blue" animated />
-            </span>
-            <PhysicsButton
-              className="icon-button"
-              autoFocus
-              onClick={() => menu.current?.close()}
-              aria-label="Close navigation"
-            >
-              <X size={28} />
-            </PhysicsButton>
-          </div>
-          <nav>
-            {[...navItems, ["Let’s talk", "contact"]].map(([label, id]) => (
-              <RollingLink key={id} href={`#${id}`} onClick={() => menu.current?.close()}>{label}</RollingLink>
-            ))}
-          </nav>
-          <p>Ideas made extraordinary.</p>
-        </dialog>
-      </div>
-    </MotionExperience>
-  );
+        </div>
+      </dialog>
+      <dialog id="site-menu" className="menu-dialog" ref={menu} aria-label="Navigation">
+        <div className="menu-header"><a className="wordmark" href="/" aria-label="NasyrTech home"><BrandLogo tone="blue" animated /></a><PhysicsButton className="icon-button" autoFocus onClick={() => menu.current?.close()} aria-label="Close navigation"><X size={28} /></PhysicsButton></div>
+        <nav aria-label="All pages">{[{label:"Home",href:"/"},...navigation,{label:"Contact us",href:"/contact/"}].map(item => <RollingLink key={item.href} href={item.href} aria-current={page.path === item.href ? "page" : undefined} onClick={() => menu.current?.close()}>{item.label}</RollingLink>)}</nav>
+        <p>Ideas made extraordinary.</p>
+      </dialog>
+    </div>
+  </MotionExperience>;
 }

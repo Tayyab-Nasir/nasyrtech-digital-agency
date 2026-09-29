@@ -1,32 +1,51 @@
 import { createServer } from "vite";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 
-// One HTML representation for people and crawlers. The existing React entry
-// progressively replaces this complete, readable snapshot with interactive UI.
+// Build real, readable documents for every route. Native links keep direct
+// navigation, refresh, browser history and no-JavaScript navigation intact.
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", ssr: { noExternal: ["gsap"] } });
+const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 try {
-  const { render, services } = await server.ssrLoadModule("/src/entry-server.tsx");
-  const html = render();
-  if (!html.includes("service-copy-ai-automation") || html.includes('inert=""')) {
-    // Inert closed image panes/FAQ regions are fine; the root must remain readable.
-    if (/^<div[^>]*inert=/.test(html)) throw new Error("Static page root must not be inert.");
-    if (!html.includes("service-copy-ai-automation")) throw new Error("AI service content missing.");
-  }
-  const origin = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
-  const schema = {
+  const { render, services, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
+  const template = await readFile("dist/index.html", "utf8");
+  if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
+  const organization = {
     "@context": "https://schema.org", "@type": "Organization", "@id": `${origin}/#organization`,
     name: "NasyrTech", url: `${origin}/`, logo: `${origin}/images/nasyrtech-logo.png`,
     description: "Creative digital agency for branding, websites, apps, games, animation, marketing and custom AI automation.",
     hasOfferCatalog: { "@type": "OfferCatalog", name: "NasyrTech services", itemListElement: services.map(service => ({
-      "@type": "OfferCatalog", name: service.title, itemListElement: service.items.map(name => ({
+      "@type": "OfferCatalog", name: service.title, url: `${origin}/services/${service.id}/`, itemListElement: service.items.map(name => ({
         "@type": "Offer", itemOffered: { "@type": "Service", name, provider: { "@id": `${origin}/#organization` } }
       }))
     })) }
   };
-  const template = await readFile("dist/index.html", "utf8");
-  if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
-  const result = template.replace('<div id="root"></div>', `<div id="root">${html}</div>`)
-    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g,"\\u003c")}</script>`);
-  await writeFile("dist/index.html", result);
-  console.log(`Pre-rendered homepage: ${services.length} service categories, ${services.reduce((n,s)=>n+s.items.length,0)} offerings; ${Buffer.byteLength(result)} bytes.`);
+  for (const page of [...pages, resolvePage("/404/")]) {
+    const html = render(page.path);
+    if (!html.includes("<h1") || /^<div[^>]*inert=/.test(html)) throw new Error(`Unreadable route: ${page.path}`);
+    const schema = page.kind === "home" ? organization : {
+      "@context": "https://schema.org",
+      "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services"].includes(page.kind) ? "CollectionPage" : "WebPage",
+      "@id": origin + page.path, url: origin + page.path, name: page.title, description: page.description,
+      isPartOf: { "@type": "WebSite", "@id": `${origin}/#website`, name: "NasyrTech", url: `${origin}/` },
+      ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
+      ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: "Concept study" } } : {}),
+    };
+    let result = template
+      .replace('<div id="root"></div>', () => `<div id="root">${html}</div>`)
+      .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escape(page.title)}</title>`)
+      .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/>/, () => `<meta name="description" content="${escape(page.description)}" />`)
+      .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/, () => `<link rel="canonical" href="${origin + page.path}" />`)
+      .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g,"\\u003c")}</script>`);
+    for (const [key,value] of Object.entries({ title:page.title, description:page.description, url:origin+page.path, image:origin+(page.image || "/images/vora-audio.webp"), "image:alt":page.imageAlt || "NasyrTech VORA audio concept: black headphones and blue packaging" })) {
+      result = result.replace(new RegExp(`<meta\\s+property="og:${key}"\\s+content="[^"]*"\\s*\\/>`), () => `<meta property="og:${key}" content="${escape(value)}" />`);
+    }
+    if (page.kind === "not-found") result = result.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
+    const out = page.kind === "not-found" ? "dist/404.html" : page.path === "/" ? "dist/index.html" : `dist${page.path}index.html`;
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, result);
+  }
+  await writeFile("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page=>`  <url><loc>${origin+page.path}</loc></url>`).join("\n")}\n</urlset>\n`);
+  await writeFile("dist/route-manifest.json", JSON.stringify(pages.map(({path,title,kind})=>({path,title,kind})),null,2));
+  console.log(`Pre-rendered ${pages.length} pages and a 404 document; ${services.length} service categories, ${services.reduce((n,s)=>n+s.items.length,0)} offerings.`);
 } finally { await server.close(); }

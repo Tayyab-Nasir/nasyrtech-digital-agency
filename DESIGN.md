@@ -26,6 +26,12 @@ colors:
   footer-link: "#303642"
   footer-script: "#646974"
 typography:
+  inner-display:
+    fontFamily: '"Archivo Variable", sans-serif'
+    fontSize: "clamp(60px, 7.2vw, 112px)"
+    fontWeight: 500
+    lineHeight: 1.05
+    letterSpacing: "-0.04em"
   display:
     fontFamily: '"Archivo Variable", sans-serif'
     fontSize: "clamp(80px, 8.4vw, 136px)"
@@ -308,6 +314,8 @@ The footer's **Film Fallback Blue** (`footer-film`) fills the rounded media card
 
 **The Heading Floor Rule.** Heading tracking never tightens beyond -0.04em. Large scale supplies the force; letter collisions do not.
 
+The inner-display role carries index and detail page headings, with muted second lines and the existing character rolls. Below 520px it uses clamp(40px, 10.6vw, 55px).
+
 ## Layout
 
 The principal header, sections and footer share a centered maximum width of 1700px. The cinematic media field is full width. Gutters use the recorded responsive values: fluid on desktop, fixed at the 1700px cap, 24px at widths up to 800px, and 22px up to 520px. Standard section padding is 110px vertically, then 75px and 62px at those smaller breakpoints; individual transitions intentionally use less.
@@ -326,6 +334,8 @@ The FAQ replaces the former Ideas list before the inquiry. Its introduction and 
 
 Keep generous separation between major ideas and tighter grouping within each one. Headings precede their metadata in reading order. Do not derive a universal spacing scale from isolated offsets.
 
+Inner pages keep the established gutters and generous spacing. Service pages pair wide media with grouped deliverables; study pages use brief, direction and application narratives with a blue takeaway. Indexes use ruled image/text rows or the established project grid. At 1050px, narrower compositions reflow; phones stack media and reading columns.
+
 ## Elevation & Depth
 
 Most editorial surfaces are flat: whitespace, tonal fields, fine rules and media scale establish structure. The supplied film and cinematic translucent actions supply media depth. The user-pinned process cards and footer logo cube explicitly extend this vocabulary: process cards tilt gently with the pointer and gain a soft blue shadow on hover or focus; the cube uses perspective, a blue gradient and inset edges. These are component-specific exceptions, not a new default for study or content containers.
@@ -343,7 +353,7 @@ Exact shadow and motion values live in the sidecar.
 
 ## Shapes
 
-Service photographs, study tiles, their white information plates and their small action controls have sharp corners. The diagonal reveal uses a 12-by-8 field of square cells; small royal-blue squares echo this geometry. Pills identify actions and selectable choices; service item lists are plain, unboxed text. Circular controls contain SVG icons. Detail dialogs retain their recorded radius and sharp internal media. The pinned extension adds gently rounded process cards (16px), paired footer cards (28px), a white footer action plate (18px), and the logo cube (20px, reducing to 18px on phones). Fine one-pixel rules separate lists and underline inputs.
+Service photographs, study tiles, their white information plates and their small action controls have sharp corners. The diagonal reveal uses a 12-by-8 field of square cells; small royal-blue squares echo this geometry. Pills identify actions and selectable choices; service item lists are plain, unboxed text. Circular controls contain SVG icons. The privacy dialog retains its recorded radius; project details use full pages. The pinned extension adds gently rounded process cards (16px), paired footer cards (28px), a white footer action plate (18px), and the logo cube (20px, reducing to 18px on phones). Fine one-pixel rules separate lists and underline inputs.
 
 ## Components
 
@@ -369,7 +379,7 @@ The inquiry offers seven service-category checkboxes. Form choices are native ch
 
 ### Cards / Containers
 
-Each study is a full-image button with a white information plate inset at bottom left and a small square plus control at top right. Title, category and year remain visible. Hover or keyboard focus activates 96 dark cells in a diagonal sequence, exposes the concept invitation and six magnetic royal-blue squares, and gently scales the image. Pointer movement moves the squares; touch input does not drive that effect. Clicking or activating the card opens the existing detail dialog. Keep concept attribution explicit, including the in-house identity study.
+Each study is a full-image link with a white information plate inset at bottom left and a small square plus control at top right. Title, category and year remain visible. Hover or keyboard focus activates 96 dark cells in a diagonal sequence, exposes the concept invitation and six magnetic royal-blue squares, and gently scales the image. Pointer movement moves the squares; touch input does not drive that effect. Clicking or activating the card navigates to its dedicated case-study page. Keep concept attribution explicit, including the in-house identity study.
 
 The section heading has a separate group of small blue squares with scroll drift and gentle bobbing. Its companion marquee lists agency capabilities with SVG icons; it pauses on hover, offscreen and global motion-off. These labels describe services and must not imply client relationships.
 
@@ -395,7 +405,7 @@ The Skiper35-inspired gallery opens one of seven photographic panels at a time: 
 
 Use the sourced service photographs and their original crops, with local 720, 1440, 2560 and 3840px WebP variants, descriptive alt text and responsive image selection. Five established photo families remain; Animation & video uses cinema-camera photography and AI & automation uses circuit-board photography. Their genuine originals are 6000 × 4000px and 3895 × 2597px respectively, with sources recorded in `catalog-image-sources.json` and shipping provenance sidecars. Do not upscale small substitutes; the retired animation-motion family is no longer used.
 
-A polite live detail region keeps the selected service's full description, three groups of deliverables and project action available below. The heading starts the detail without an index above it; numbered gallery rails remain. The action reads Plan a project, or Plan a smarter workflow for AI, and opens the inquiry section with that category preselected. All seven detail sections remain in the document; the built homepage initially presents every description and all 80 offerings, then browser enhancement shows the selected detail. The same initial HTML includes nine FAQ entries in FAQPage structured data and an Organization OfferCatalog; this adds no routes or changes to the owner-private audience and makes no indexing or ranking promise. Inactive image regions are inert and hidden from assistive technology. Motion-off makes selection immediate and keeps all seven controls functional.
+A polite live detail region keeps the selected service's full description, three groups of deliverables and project action available below. The heading starts the detail without an index above it; numbered gallery rails remain. The action reads Plan a project, or Plan a smarter workflow for AI, and opens the Contact page with that category preselected. All seven detail sections remain in the document; the built homepage initially presents every description and all 80 offerings, then browser enhancement shows the selected detail. The same initial HTML includes nine FAQ entries in FAQPage structured data and an Organization OfferCatalog; the inner-page extension adds dedicated routes while preserving the owner-private audience and makes no indexing or ranking promise. Inactive image regions are inert and hidden from assistive technology. Motion-off makes selection immediate and keeps all seven controls functional.
 
 ### Process Cards
 
@@ -405,7 +415,7 @@ Four rounded cards represent Discover, Create, Build and Evolve. Each has a nati
 
 Preserve the supplied blue film at its exact remote URL from `StudioFooter.tsx`, with no overlay, tint, veil or filter. The rounded film card carries the actual white brand artwork, a rolling Archivo heading and an opaque white action plate. The plate's handwritten invitation is royal blue, the Start a project label is ink, and its separating rule uses the shared line color; this provides stable action contrast across bright video frames. The footage loads near the viewport and plays only while visible, the document is active and motion is enabled. A paused first frame and the blue loading field keep the composition usable without playback.
 
-The adjacent Footer Paper card contains two link groups, local site actions and a white brief-action pill. Caveat supplies the group headings, invitation and Feeling lucky? annotation. The perspective cube carries the exact white logo symbol and opens a random existing concept-study dialog; its hover/focus rotation is a functional invitation. The oversized royal wordmark beneath both cards uses the actual lettering artwork at 0.055 opacity and is decorative. Replay intro, motion preference, privacy, back-to-top and the Skiper UI attribution remain available. Inquiry links lead to the existing local brief flow because email and newsletter delivery are unconfigured. LinkedIn, Facebook and Instagram use 44px circular SVG-icon buttons with spring feedback and royal-blue hover/focus fill. Their URLs are pending: activation updates a polite coming-soon status without navigating. Add real destinations when the user supplies them.
+The adjacent Footer Paper card contains two link groups, local site actions and a white brief-action pill. Caveat supplies the group headings, invitation and Feeling lucky? annotation. The perspective cube carries the exact white logo symbol and navigates to a random existing concept-study page; its hover/focus rotation is a functional invitation. The oversized royal wordmark beneath both cards uses the actual lettering artwork at 0.055 opacity and is decorative. Replay intro, motion preference, privacy, back-to-top and the Skiper UI attribution remain available. Inquiry links lead to the existing local brief flow because email and newsletter delivery are unconfigured. LinkedIn, Facebook and Instagram use 44px circular SVG-icon buttons with spring feedback and royal-blue hover/focus fill. Their URLs are pending: activation updates a polite coming-soon status without navigating. Add real destinations when the user supplies them.
 
 ### Ticker and Capability Reel
 
@@ -428,6 +438,10 @@ Framer Motion owns character rolls, hero depth, cursor springs, capability trans
 The decorative cursor responds to actual pointer capability, not viewport width. A spring-following 34px ring expands to 68px for interactive targets, showing contextual labels such as DRAG or a bold 24px Phosphor ArrowUpRight SVG. Touch movement does not activate it, and pointer exit or window blur hides it. A three-pixel top bar tracks reading progress.
 
 **The Motion Choice Rule.** On a first visit, use the system motion preference. Persist explicit on/off selection under `nasyrtech-motion` and let it override later system settings across JavaScript and CSS; storage failure must not block the page. Pause disables continuous animation and smoothing while keeping manual slider controls, content and native scrolling usable. Pause offscreen and hidden-tab media. Form entries are never stored.
+
+### Inner-page navigation and collections
+
+The inner header is an in-flow paper navigation with royal-blue branding, dark text and active-page emphasis. Native links connect indexes, details, related services and calls to action. Portfolio filters the existing concept grid by discipline. Service project links preselect their category on Contact. Contact preserves the local brief download and FAQ; nothing is sent or stored. Project details use pages, while privacy and navigation retain dialogs.
 
 ## Do's and Don'ts
 

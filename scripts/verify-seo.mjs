@@ -25,3 +25,35 @@ for (const image of ["branding-design", "websites-ecommerce", "apps-products", "
   for (const width of [720,1440,2560,3840]) await access(`dist/images/services/${image}-${width}.webp`);
 }
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 80 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
+
+const routes = JSON.parse(await readFile("dist/route-manifest.json", "utf8"));
+assert.equal(routes.length, 17, "Homepage, five index pages, seven services and four case studies must ship.");
+const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/index.html" : `dist${route.path}index.html`, "utf8")])));
+const titles = new Set();
+const base = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
+let checkedLinks = 0;
+for (const route of routes) {
+  const document = pageHtml.get(route.path);
+  assert.equal((document.match(/<h1[\s>]/g) || []).length, 1, `${route.path}: one H1`);
+  assert.equal((document.match(/rel="canonical"/g) || []).length, 1, `${route.path}: one canonical`);
+  assert(document.includes(`href="${base}${route.path}"`), `${route.path}: correct canonical`);
+  const title = document.match(/<title>(.*?)<\/title>/)?.[1];
+  assert(title && !titles.has(title), `${route.path}: unique title`);
+  titles.add(title);
+  assert(!document.includes('<div id="root"></div>'), `${route.path}: readable initial content`);
+  const ids = [...document.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size, `${route.path}: unique element IDs`);
+  for (const match of document.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(match[1]);
+  for (const match of document.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
+    const url = new URL(match[1].replaceAll("&amp;", "&"), base + route.path);
+    if (url.origin !== base) continue;
+    const target = pageHtml.get(url.pathname);
+    assert(target, `${route.path}: missing destination ${url.pathname}`);
+    if (url.hash) assert(target.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), `${route.path}: missing fragment ${url.pathname}${url.hash}`);
+    checkedLinks++;
+  }
+}
+const sitemap = await readFile("dist/sitemap.xml", "utf8");
+for (const route of routes) assert(sitemap.includes(`<loc>${base}${route.path}</loc>`));
+assert((await readFile("dist/404.html", "utf8")).includes('content="noindex,follow"'));
+console.log(`Routes verified: ${routes.length} unique documents, ${checkedLinks} internal links, sitemap and 404.`);

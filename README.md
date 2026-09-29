@@ -11,7 +11,7 @@ npm run build
 npm run preview
 ```
 
-The production build pre-renders the complete homepage, including all seven service categories, as readable HTML before React adds interactions. Run `npm run verify:seo` after building to check catalog coverage, metadata, structured data and responsive image availability. The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
+The production build pre-renders 17 complete pages: the homepage, five main inner pages, seven service pages and four concept studies, as readable HTML before React adds interactions. Run `npm run verify:seo` after building to check catalog coverage, metadata, structured data and responsive image availability. The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
 
 ## Experience
 
@@ -20,7 +20,7 @@ The production build pre-renders the complete homepage, including all seven serv
 - Framer Motion drives repeatable character rolls, spring cursor feedback, hero depth and image motion. GSAP handles supporting entrances and the scroll-lit studio statement. Lenis smooths wheel input and preserves native touch scrolling; dialogs temporarily stop page smoothing.
 - The four hero service labels roll into view after the logo introduction. Two opposing typographic tickers follow the hero directly, then a capability carousel with drag, arrow keys, direct selection and previous/next controls. Its shared three-second clock drives the progress bar, countdown and smooth slide change. Manual selection restarts autoplay; explicit pause, focus inside a slide, hidden tabs, off-screen sections and global motion pause suspend it.
 - A logo introduction plays on every page load using the supplied NasyrTech artwork with a reveal, light sweep and animated orbits. It has skip, Escape and footer replay controls. With motion off, it shows a brief static introduction. The supplied artwork's native transparency preserves the exact logo in header, menu, footer and animated section marks.
-- Four concept studies, including the in-house NasyrTech identity, use a responsive grid with diagonal 12-by-8 pixel reveals, pointer-responsive squares and accessible project detail dialogs.
+- Four concept studies, including the in-house NasyrTech identity, use a responsive grid with diagonal 12-by-8 pixel reveals, pointer-responsive squares and dedicated, accessible case-study pages.
 - The exact supplied Skiper 19 SVG path draws on scroll in royal blue beside the connection section, with a complete static path when motion is off. Skiper UI is credited in the footer. The case-study marquee lists actual capabilities rather than unverified clients.
 - Seven hover-expanding service panels inspired by Skiper35, using genuine 4K source photographs and 720/1440/2560/3840px WebP variants. Mobile reflows to tap/focus accordions. Service selection still preselects the project brief.
 - Four process cards combine Framer Motion pointer tilt, animated geometric stage diagrams, and expandable explanations. Their animations pause offscreen and with motion disabled.

@@ -728,11 +728,11 @@ textarea {
   padding-top: 70px;
   margin-bottom: 75px;
 }
-.contact h2 {
+.contact :is(h1,h2) {
   font-size: clamp(50px, 7.2vw, 112px);
   letter-spacing: -0.04em;
 }
-.contact h2 > span:not(.word-group) {
+.contact :is(h1,h2) > span:not(.word-group) {
   color: var(--accent);
 }
 .contact-arrow {
@@ -1101,7 +1101,7 @@ dialog::backdrop {
   .hero-caption {
     gap: 18px;
   }
-  .contact h2 {
+  .contact :is(h1,h2) {
     font-size: 7.3vw;
   }
   .contact-arrow {
@@ -1300,7 +1300,7 @@ dialog::backdrop {
     padding-top: 45px;
     margin-bottom: 50px;
   }
-  .contact h2 {
+  .contact :is(h1,h2) {
     font-size: 7.5vw;
   }
   .contact-arrow {
@@ -1566,7 +1566,7 @@ dialog::backdrop {
     padding-top: 35px;
     margin-bottom: 35px;
   }
-  .contact h2 {
+  .contact :is(h1,h2) {
     font-size: 10.8vw;
   }
   .contact-arrow {

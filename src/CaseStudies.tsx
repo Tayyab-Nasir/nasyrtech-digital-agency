@@ -5,6 +5,7 @@ import { ArrowUpRight, Plus, Code, PenNib, Cube, GameController, Megaphone } fro
 import { projects } from "./content";
 import { AnimatedWords, useSiteMotion } from "./MotionExperience";
 import { BrandLogo } from "./BrandLogo";
+import { projectPath } from "./routes";
 
 const ease = [.22, 1, .36, 1] as const;
 const pixels = Array.from({ length: 96 }, (_, i) => ({ row: Math.floor(i / 12), col: i % 12 }));
@@ -23,13 +24,13 @@ function MagneticSquare({ x, y, index }: { x: MotionValue<number>; y: MotionValu
   const [left,top,size] = positions[index];
   return <m.i className="case-magnet" style={{left:`${left}%`,top:`${top}%`,width:size,height:size,x:dx,y:dy}} />;
 }
-function StudyCard({ index, onOpen }: { index: number; onOpen: (index:number)=>void }) {
+export function StudyCard({ index }: { index: number }) {
   const enabled = useSiteMotion();
   const project = projects[index];
   const x = useMotionValue(.5), y = useMotionValue(.5);
   const [active,setActive] = useState(false);
-  return <m.button className={`study-card ${active ? "is-active" : ""}`} data-project={project.name} data-cursor="VIEW"
-    aria-label={`Explore ${project.name} concept study`} onClick={()=>onOpen(index)}
+  return <m.a className={`study-card ${active ? "is-active" : ""}`} data-project={project.name} data-cursor="VIEW"
+    aria-label={`Explore ${project.name} concept study`} href={projectPath(index)}
     initial={{y:enabled ? 35 : 0}} whileInView={{y:0}} viewport={{once:true,amount:.12}} transition={{duration:enabled ? .7 : 0,delay:index*.07,ease}}
     onPointerMove={event=>{if(!enabled || event.pointerType==="touch")return;const r=event.currentTarget.getBoundingClientRect();x.set((event.clientX-r.left)/r.width);y.set((event.clientY-r.top)/r.height);}}
     onPointerEnter={event=>{if(event.pointerType!=="touch")setActive(true);}} onPointerLeave={()=>{setActive(false);x.set(.5);y.set(.5);}}
@@ -40,10 +41,10 @@ function StudyCard({ index, onOpen }: { index: number; onOpen: (index:number)=>v
     <span className="study-reveal-copy" aria-hidden="true">Explore the<br/>concept.<ArrowUpRight size={38}/></span>
     <span className="case-magnets" aria-hidden="true">{Array.from({length:6},(_,i)=><MagneticSquare key={i} index={i} x={x} y={y}/>)}</span>
     <span className="study-info"><span className="study-title">{project.name}</span><span className="study-category">{project.type}<span>2026</span></span></span>
-  </m.button>;
+  </m.a>;
 }
 const capabilities = [ [PenNib,"Brand strategy"],[Code,"Websites"],[Cube,"Digital products"],[Megaphone,"Marketing"],[GameController,"Interactive"],[PenNib,"Identity"],[Cube,"Motion"],[Code,"Development"],[Code,"AI automation"] ] as const;
-export default function CaseStudies({ onOpen }: { onOpen: (index:number)=>void }) {
+export default function CaseStudies() {
   const ref = useRef<HTMLElement>(null);
   const visible = useInView(ref);
   const { scrollYProgress } = useScroll({target:ref,offset:["start end","end start"]});
@@ -52,10 +53,11 @@ export default function CaseStudies({ onOpen }: { onOpen: (index:number)=>void }
       <h2 id="work-heading"><AnimatedWords text="A little taste"/><br/><span className="soft-word"><AnimatedWords text="of what’s possible."/></span></h2>
       <p>Selected concept studies / 2026</p>
     </div>
-    <div className="studies-grid">{projects.map((project,index)=><StudyCard key={project.name} index={index} onOpen={onOpen}/>)}</div>
+    <div className="studies-grid">{projects.map((project,index)=><StudyCard key={project.name} index={index}/>)}</div>
+    <div className="work-index-link"><a className="pill-button" href="/portfolio/">Explore the portfolio <ArrowUpRight size={20}/></a><a className="text-link" href="/case-studies/">Behind the work <ArrowUpRight size={20}/></a></div>
     <div className="studies-footer"><div className="studies-invitation"><BrandLogo symbolOnly tone="blue" animated/>
       <p>We bring your identity, website, and messaging together into one considered experience. These original concept studies show what that can look like.</p>
-      <a className="study-cta" href="#contact"><span>Let’s work together</span><ArrowUpRight size={21}/></a>
+      <a className="study-cta" href="/contact/"><span>Let’s work together</span><ArrowUpRight size={21}/></a>
     </div><div className="studies-marquee" aria-label="Our creative capabilities"><div className="studies-marquee-track" aria-hidden="true">{[0,1].map(copy=><div className="studies-marquee-copy" key={copy}>{capabilities.map(([Icon,label])=><span key={label}><Icon size={23}/>{label}</span>)}</div>)}</div></div></div>
   </section>;
 }

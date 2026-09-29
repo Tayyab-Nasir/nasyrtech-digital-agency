@@ -8,6 +8,7 @@ import "./brand-experience.css";
 import "./interactive-sections.css";
 import "./wave-faq.css";
 import "./service-catalog.css";
+import "./inner-pages.css";
 import App from "./App";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

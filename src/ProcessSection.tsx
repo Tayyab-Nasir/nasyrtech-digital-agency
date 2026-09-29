@@ -40,7 +40,7 @@ function ProcessCard({index}:{index:number}) {
 
 export default function ProcessSection() {
   return <section className="process-band" id="process" aria-labelledby="process-heading"><div className="section process-layout">
-    <div className="process-heading"><h2 id="process-heading"><AnimatedWords text="From “what if”"/><br/><AnimatedWords text="to"/> <span className="blue-word"><AnimatedWords text="“it’s live.”"/></span></h2><p>Curiosity starts it.<br/>Craft makes it happen.</p><a href="#contact" className="text-link">Start your next chapter <ArrowUpRight size={20}/></a></div>
+    <div className="process-heading"><h2 id="process-heading"><AnimatedWords text="From “what if”"/><br/><AnimatedWords text="to"/> <span className="blue-word"><AnimatedWords text="“it’s live.”"/></span></h2><p>Curiosity starts it.<br/>Craft makes it happen.</p><a href="/contact/" className="text-link">Start your next chapter <ArrowUpRight size={20}/></a></div>
     <div className="process-card-grid">{stages.map((stage,index)=><ProcessCard key={stage.title} index={index}/>)}</div>
   </div></section>;
 }
