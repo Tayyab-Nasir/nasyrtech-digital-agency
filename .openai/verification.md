@@ -63,3 +63,16 @@ Final review: the fresh reviewer found no material visual gap in the requested e
 Review correction: The footer's lower handwritten line and project action now sit on an opaque white content plate, so film brightness cannot reduce their contrast. The film itself remains untinted. Royal text #2447ff on white and ink #151515 on white were computed separately; screenshots show the plate in dark and brighter playback frames at desktop/current-window/mobile sizes. The final production build after this correction passed; remaining documentation is reconciled by the design documenter before publication.
 
 Final review disposition: ship. The reviewer scored both material fixes resolved: footer contrast and design persistence. This verdict covers those two fixes, not a new whole-site audit. DESIGN.md and the schema-2 sidecar are reconciled with the shipped components. Final production diagnostics are clean.
+
+
+## Wave background, FAQ, spring controls and menu — 2026-09-29
+
+- Replaced the loaded chrome sculpture with the exact user-selected Vengeance UI registry source, adapted to native CSS, royal-blue peaks, lazy loading, bounded trail/DPR, visibility pause, motion toggle and WebGL fallback. The upstream MIT license ships at public/licenses/vengeance-ui.txt. No shadcn framework configuration or extra dependency was needed because Three.js was installed.
+- Desktop 1440x960, mobile 375x812 and current window 1280x720 reviewed in local production preview. Correct viewport slices are stored in the ignored .impeccable/review directory. No horizontal overflow observed.
+- Eight FAQ controls expose expanded state, controlled answer regions and inert collapsed content. Enter changes the active answer; all eight FAQPage structured-data answers exactly match their DOM copy. No search ranking/rich-result promise is made. Old #ideas remains as an anchor to the FAQ. All internal fragment links resolve.
+- Physics on a navigation CTA measured a transform of translate(8.28px,-1.16px) from a mouse interaction. Framer Motion springs provide attraction and press/release response; coarse pointers skip attraction, and global motion-off resets transforms. LinkedIn/Facebook/Instagram controls show platform-specific coming-soon status; no invented profile URLs.
+- Menu visible on desktop and mobile after removing the old display:none!important rule. Keyboard focus rolled the first link by approximately -79.55px; Escape restored focus to the menu trigger. Selecting FAQs through the menu closes it and positions the FAQ at roughly 32px from viewport top.
+- Build passed with TypeScript and Vite. Main 435.65kB, motion169.55kB, Three478.26kB, lazy wave19.96kB before gzip. Fresh production-preview logs returned no warnings or errors. No benchmark/performance score claimed.
+- Detector ran once on changed targets: ten advisory token/documentation findings, zero primary findings. No new raster assets were introduced. Existing media/provenance remain unchanged.
+
+Finish review disposition: ship for the wave/FAQ/physics/menu extension. All supplied viewport evidence passed, and the reviewer listed no material fixes. Design documentation reconciliation follows before packaging.

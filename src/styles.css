@@ -178,7 +178,7 @@ textarea {
   border-radius: 50%;
 }
 .menu-trigger {
-  display: none !important;
+  display: inline-flex;
 }
 .hero {
   padding: 46px var(--gutter) 0;

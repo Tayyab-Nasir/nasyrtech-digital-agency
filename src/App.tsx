@@ -8,12 +8,13 @@ import {
   DownloadSimple,
   Pause,
   Play,
+  List,
   Plus,
   X,
 } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { projects, services, articles } from "./content";
+import { projects, services } from "./content";
 import {
   AnimatedWords,
   RollingLink,
@@ -32,14 +33,16 @@ import ScrollSignature from "./ScrollSignature";
 import ServicesGallery from "./ServicesGallery";
 import ProcessSection from "./ProcessSection";
 import StudioFooter from "./StudioFooter";
+import FAQSection from "./FAQSection";
+import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 
 gsap.registerPlugin(ScrollTrigger);
-const Sculpture = lazy(() => import("./Sculpture"));
+const WaveGridBackground = lazy(() => import("./WaveGridBackground"));
 const navItems = [
   ["The studio", "about"],
   ["Our work", "work"],
   ["What we do", "services"],
-  ["Ideas", "ideas"],
+  ["FAQs", "faq"],
 ];
 
 export default function App() {
@@ -218,17 +221,19 @@ export default function App() {
               <RollingLink key={id} className="text-link" href={`#${id}`}>{label}</RollingLink>
             ))}
           </nav>
-          <a className="nav-cta" href="#contact">
+          <PhysicsLink className="nav-cta" href="#contact">
             <span className="accent-dot" /> Let's talk{" "}
             <ArrowUpRight size={18} />
-          </a>
-          <button
+          </PhysicsLink>
+          <PhysicsButton
             className="menu-trigger icon-button"
             aria-label="Open navigation"
+            aria-haspopup="dialog"
+            aria-controls="site-menu"
             onClick={() => menu.current?.showModal()}
           >
-            <Plus size={24} />
-          </button>
+            <List size={23} />
+          </PhysicsButton>
         </header>
         <main id="main">
           <section className="hero cinematic-hero" aria-labelledby="hero-title">
@@ -252,9 +257,9 @@ export default function App() {
                   <br />
                   digital experiences, and things people love.
                 </p>
-                <a className="cinematic-cta" href="#contact">
+                <PhysicsLink className="cinematic-cta" href="#contact">
                   Make something great <ArrowUpRight size={21} />
-                </a>
+                </PhysicsLink>
               </div>
             </div>
             <div className="hero-base">
@@ -264,10 +269,10 @@ export default function App() {
               </p>
               <div className="hero-bottom-line">
                 <span>Independent minds. Extraordinary possibilities.</span>
-                <a href="#showcase" className="hero-discover">
+                <PhysicsLink href="#showcase" className="hero-discover">
                   Explore the possibilities <ArrowDown size={18} />
-                </a>
-                <button
+                </PhysicsLink>
+                <PhysicsButton
                   className="hero-motion"
                   onClick={toggleMotion}
                   aria-label={motion ? "Pause motion" : "Enable motion"}
@@ -278,7 +283,7 @@ export default function App() {
                     <Play size={14} weight="fill" />
                   )}
                   <span>{motion ? "Pause motion" : "Enable motion"}</span>
-                </button>
+                </PhysicsButton>
               </div>
             </div>
           </section>
@@ -292,13 +297,7 @@ export default function App() {
                 <div className="showcase-top">
                   <Asterisk size={38} weight="bold" />
                 </div>
-                <div className="sculpture-slot" aria-hidden="true">
-                  {sceneVisible && (
-                    <Suspense fallback={null}>
-                      <Sculpture motion={motion} />
-                    </Suspense>
-                  )}
-                </div>
+                {sceneVisible && <Suspense fallback={null}><WaveGridBackground enabled={motion} colorHigh="#2447ff" vignette={false}/></Suspense>}
                 <h2>
                   <AnimatedWords text="Good is expected." />
                   <br />
@@ -313,10 +312,10 @@ export default function App() {
                     <br />
                     Experiences that stay.
                   </span>
-                  <a className="glass-button" href="#work">
+                  <PhysicsLink className="glass-button" href="#work">
                     Explore our work <ArrowUpRight size={24} />
-                  </a>
-                  <button
+                  </PhysicsLink>
+                  <PhysicsButton
                     className="motion-control"
                     onClick={toggleMotion}
                     aria-label={
@@ -329,7 +328,7 @@ export default function App() {
                     ) : (
                       <Play size={18} weight="fill" />
                     )}
-                  </button>
+                  </PhysicsButton>
                 </div>
               </ShowcaseFrame>
             </div>
@@ -365,9 +364,9 @@ export default function App() {
                   the app in your customer’s pocket, we make the whole
                   experience feel like you.
                 </p>
-                <a className="pill-button" href="#contact">
+                <PhysicsLink className="pill-button" href="#contact">
                   Meet your next creative partner <ArrowUpRight size={18} />
-                </a>
+                </PhysicsLink>
               </div>
             </div>
             <div className="principles">
@@ -396,41 +395,7 @@ export default function App() {
           </section>
           <ScrollSignature />
           <ProcessSection/>
-          <section
-            className="section ideas"
-            id="ideas"
-            aria-labelledby="ideas-heading"
-          >
-            <div className="section-heading">
-              <h2 id="ideas-heading">
-                <AnimatedWords text="A few things" />
-                <br />
-                <span className="soft-word">
-                  <AnimatedWords text="on our minds." />
-                </span>
-              </h2>
-              <p>
-                Perspectives on making
-                <br />
-                better brands and digital experiences.
-              </p>
-            </div>
-            <div className="article-list">
-              {articles.map((article) => (
-                <button
-                  key={article.title}
-                  className="article"
-                  onClick={() => setDialogContent(article)}
-                >
-                  <h3>
-                    <AnimatedWords text={article.title} />
-                  </h3>
-                  <span>{article.tag}</span>
-                  <ArrowUpRight size={26} />
-                </button>
-              ))}
-            </div>
-          </section>
+          <FAQSection/>
           <section
             className="section contact"
             id="contact"
@@ -569,12 +534,12 @@ export default function App() {
                   </p>
                 )}
                 <div className="form-submit">
-                  <button type="submit" className="pill-button dark">
+                  <PhysicsButton type="submit" className="pill-button dark">
                     {briefReady
                       ? "Download brief again"
                       : "Create my project brief"}
                     <DownloadSimple size={19} />
-                  </button>
+                  </PhysicsButton>
                   <span>
                     Saved to your device.
                     <br />
@@ -610,14 +575,14 @@ export default function App() {
           onClose={() => setDialogContent(null)}
         >
           <div className="dialog-inner">
-            <button
+            <PhysicsButton
               autoFocus
               className="dialog-close icon-button"
               onClick={closeDialog}
               aria-label="Close details"
             >
               <X size={23} />
-            </button>
+            </PhysicsButton>
             {dialogContent && (
               <>
                 <h2 id="dialog-title">{dialogContent.title}</h2>
@@ -636,31 +601,31 @@ export default function App() {
                   ))}
                 </div>
                 {dialogContent.image && (
-                  <a
+                  <PhysicsLink
                     className="pill-button dark"
                     href="#contact"
                     onClick={closeDialog}
                   >
                     Create something like this <ArrowUpRight size={18} />
-                  </a>
+                  </PhysicsLink>
                 )}
               </>
             )}
           </div>
         </dialog>
-        <dialog className="menu-dialog" ref={menu} aria-label="Navigation">
+        <dialog id="site-menu" className="menu-dialog" ref={menu} aria-label="Navigation">
           <div className="menu-header">
             <span className="wordmark">
               <BrandLogo tone="blue" animated />
             </span>
-            <button
+            <PhysicsButton
               className="icon-button"
               autoFocus
               onClick={() => menu.current?.close()}
               aria-label="Close navigation"
             >
               <X size={28} />
-            </button>
+            </PhysicsButton>
           </div>
           <nav>
             {[...navItems, ["Let’s talk", "contact"]].map(([label, id]) => (

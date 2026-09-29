@@ -7,7 +7,12 @@ colors:
   royal-dark: "#1532d8"
   accent-light: "#a9beff"
   night: "#0b1026"
-  showcase-emphasis: "#bfe7ff"
+  wave-field: "#eef0f4"
+  wave-base: "#e8ebf2"
+  wave-control-border: "#d8dbe5"
+  faq-answer: "#50504e"
+  social-border: "#c9ccd8"
+  social-note: "#515664"
   paper: "#fcfcfa"
   ink: "#151515"
   muted: "#62625e"
@@ -68,6 +73,21 @@ typography:
     fontSize: "26px"
     fontWeight: 500
     letterSpacing: "0"
+  menu-link:
+    fontFamily: '"Archivo Variable", sans-serif'
+    fontSize: "clamp(32px, 5.5vw, 72px)"
+  faq-headline:
+    fontFamily: '"Archivo Variable", sans-serif'
+    fontSize: "clamp(40px, 4.5vw, 76px)"
+    fontWeight: 500
+    lineHeight: 1.06
+    letterSpacing: "-0.04em"
+  faq-question:
+    fontFamily: '"Archivo Variable", sans-serif'
+    fontSize: "clamp(18px, 1.45vw, 24px)"
+    fontWeight: 450
+    lineHeight: 1.4
+    letterSpacing: "-0.02em"
 rounded:
   sharp: "0"
   dialog: "16px"
@@ -104,7 +124,7 @@ components:
     backgroundColor: "{colors.accent-control}"
     textColor: "{colors.white}"
   button-glass:
-    backgroundColor: "#ffffffdf"
+    backgroundColor: "{colors.white}"
     textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
     padding: "17px 24px"
@@ -199,6 +219,20 @@ components:
     rounded: "{rounded.brand-cube}"
     width: "86px"
     height: "86px"
+  faq-question:
+    textColor: "{colors.ink}"
+    typography: "{typography.faq-question}"
+    padding: "25px 0"
+  faq-toggle:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.circle}"
+    width: "32px"
+    height: "32px"
+  social-icon:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.circle}"
+    width: "44px"
+    height: "44px"
 ---
 
 # Design System: NasyrTech
@@ -209,12 +243,12 @@ components:
 
 NasyrTech combines a spacious white, black and royal-blue agency identity with a dark, immersive film surface. The supplied circuit-N logo and custom lettering anchor the identity; oversized Archivo type, sharp photographic crops and open editorial layouts carry it across both environments. The user-selected Buzz direction remains visible in scale, editorial layout and movement, with the subsequently requested blue palette; the supplied cinematic hero adds a distinct material treatment without changing the type family or scrollable page.
 
-Motion gives the page a continuous rhythm: fully opaque character rolls, a repeating type-and-delete hero, scroll depth, opposing tickers and a draggable capability reel. A short logo introduction, diagonal pixel reveals and the supplied scroll-drawn path extend this same visual world. The user-pinned extension adds sideways photographic services, four dimensional process cards and paired rounded footer cards with Caveat accents and an actual-logo cube. Reflective geometry and film create atmosphere while navigation and content remain usable with motion paused. A remembered visitor choice controls the experience; the first visit respects the system's reduced-motion preference.
+Motion gives the page a continuous rhythm: fully opaque character rolls, a repeating type-and-delete hero, scroll depth, opposing tickers and a draggable capability reel. A short logo introduction, diagonal pixel reveals and the supplied scroll-drawn path extend this same visual world. The user-pinned extension adds sideways photographic services, four dimensional process cards and paired rounded footer cards with Caveat accents and an actual-logo cube. The pale tiled wave field and film create atmosphere while navigation and content remain usable with motion paused. A remembered visitor choice controls the experience; the first visit respects the system's reduced-motion preference.
 
 **Key Characteristics:**
 
 - Large neutral grotesk typography with compact heading tracking.
-- Paper, ink and royal-blue fields with restrained rules and chrome.
+- Paper, ink and royal-blue accents with restrained rules and tiled depth.
 - Sharp media, pill controls and a limited glass treatment over motion.
 - Four equal portfolio tiles, sharp white information plates and a clear mobile sequence.
 - Sideways service photography, rounded process instruments and an unfiltered blue footer film with a solid action plate.
@@ -222,14 +256,15 @@ Motion gives the page a continuous rhythm: fully opaque character rolls, a repea
 
 ## Colors
 
-The palette uses royal blue against warm near-white paper and dense ink. The showcase uses the same royal blue as the controls; the film and capability stage supply two dark media fields.
+The palette uses royal blue against warm near-white paper and dense ink. The light wave showcase uses the same royal blue as the controls for ripple peaks and heading emphasis; the film and capability stage supply two dark media fields.
 
 ### Primary
 
-- **Royal Blue** (`accent`, `accent-control`): large emphasis, SVG accents, focus indicators, the showcase, control fills and selection. The motion layer's `--royal` variable uses this same value.
+- **Royal Blue** (`accent`, `accent-control`): large emphasis, SVG accents, focus indicators, wave peaks and showcase emphasis, control fills and selection. The motion layer's `--royal` variable uses this same value.
 - **Deep Royal** (`royal-dark`): the darker cinematic action hover and translucent motion-control fill.
 - **Film Blue** (`accent-light`): hero punctuation, underline, caret, service separators and the navigation accent over dark film.
-- **Showcase Highlight** (`showcase-emphasis`): pale-blue emphasis within the white showcase headline.
+- **Wave Field** (`wave-field`) and **Wave Base** (`wave-base`): the pale fallback field and lit cube material. **Wave Control Border** (`wave-control-border`) separates the white action and motion controls from the tiles.
+- **FAQ Answer** (`faq-answer`), **Social Border** (`social-border`) and **Social Note** (`social-note`): local neutrals for expanded answer copy, circular footer controls and their pending-profile status.
 
 ### Neutral
 
@@ -265,6 +300,8 @@ The footer's **Film Fallback Blue** (`footer-film`) fills the rounded media card
 - **Ticker:** Heavy uppercase words form opposing solid and royal-outlined lanes; the narrow layout uses 65px type.
 - **Capability:** Medium display headings sit within the dark slider, stepping to 48px at 900px and 42px at 650px.
 - **Handwritten:** The frontmatter role describes the film-card invitation. Footer navigation-group headings use 27px, reducing to 24px at 500px; the cube invitation uses 23px. Small rotations of -4, -3 and 8 degrees make these accents feel handwritten.
+- **FAQ:** The recorded headline and question roles retain Archivo and the heading floor. At 760px the headline becomes `clamp(36px, 8.7vw, 54px)`; answers use 16px type, 1.75 line height and 66ch maximum measure.
+- **Menu:** The menu-link role enlarges the existing rolling dialog navigation without changing its animation.
 - **Logo lettering:** Use the supplied image geometry. It is custom artwork, not an Archivo text treatment or a typed wordmark.
 
 **The Heading Floor Rule.** Heading tracking never tightens beyond -0.04em. Large scale supplies the force; letter collisions do not.
@@ -273,27 +310,29 @@ The footer's **Film Fallback Blue** (`footer-film`) fills the rounded media card
 
 The principal header, sections, showcase wrapper and footer share a centered maximum width of 1700px. The cinematic media field is full width. Gutters use the recorded responsive values: fluid on desktop, fixed at the 1700px cap, 24px at widths up to 800px, and 22px up to 520px. Standard section padding is 110px vertically, then 75px and 62px at those smaller breakpoints; individual transitions intentionally use less.
 
-The portfolio uses four equal 4:3 tiles in a two-column grid, capped at 1440px with an 18px gap. Its white section uses max(24px, 4vw) side padding; at 600px it becomes one column with a 26px gap and 22px gutters. The fourth tile is the in-house NasyrTech identity, alongside three original concepts. At 800px navigation becomes a menu and the contact region becomes a single-column layout. Inquiry fields become single-column at 520px.
+The portfolio uses four equal 4:3 tiles in a two-column grid, capped at 1440px with an 18px gap. Its white section uses max(24px, 4vw) side padding; at 600px it becomes one column with a 26px gap and 22px gutters. The fourth tile is the in-house NasyrTech identity, alongside three original concepts. The menu trigger remains visible at every width; at 800px inline navigation hides and the contact region becomes a single-column layout. Inquiry fields become single-column at 520px.
 
 Services use six side-by-side rails in a 530px-high gallery. Each rail occupies 76px while the selected panel receives the remaining width; at 1150px these values become 480px and 62px. A two-column detail area below uses a 1.15fr / 1fr split, an 8% gap and a 270px minimum height. At 760px the gallery becomes stacked accordion rows with 72px horizontal controls, a 320px selected image and single-column details; the image becomes 280px at 500px. Preserve all six services and their complete descriptions and item lists.
 
 The process section pairs a sticky introduction with a two-column card grid, using a .9fr / 1.3fr split and a 6vw gap. Even cards offset downward by 48px. At 1150px the introduction becomes static above the cards; at 760px the offset becomes 24px; at 500px the cards become a single column with no offset. The footer's paired cards have a 1350px maximum width, a 380px / 1fr split and a 16px gap, reducing the film column to 320px at 1150px. At 860px they stack; the navigation card retains its two link columns and makes room for the floating cube. At 500px the brief action stacks vertically inside its rounded container.
 
-The current opening sequence is cinematic hero, royal-blue sculpture showcase, opposing ticker lanes, then the capability slider immediately before concept work. The slider uses a 1fr / 1.08fr copy-and-image split with a 560px minimum height. At 900px its padding contracts and minimum height becomes 510px; at 650px the image moves above the copy in a 730px minimum-height stack with a 275px media area.
+The current opening sequence is cinematic hero, pale tiled wave showcase, opposing ticker lanes, then the capability slider immediately before concept work. The slider uses a 1fr / 1.08fr copy-and-image split with a 560px minimum height. At 900px its padding contracts and minimum height becomes 510px; at 650px the image moves above the copy in a 730px minimum-height stack with a 275px media area.
 
 The connection section before process uses two equal columns within 1600px, a 7% gap and a 1250px minimum height. Copy and path artwork remain sticky on desktop; at 600px they stack, lose sticky positioning and use a 670px artwork area. This gives the exact tall path room to draw without disrupting the mobile reading sequence.
+
+The FAQ replaces the former Ideas list before the inquiry. Its introduction and eight-row accordion use a 1fr / 1.13fr split with `clamp(40px, 7vw, 130px)` gap; the introduction is sticky at 60px. At 1000px the split becomes .9fr / 1.1fr with a 35px gap. At 760px it stacks with a 36px gap and static introduction.
 
 Keep generous separation between major ideas and tighter grouping within each one. Headings precede their metadata in reading order. Do not derive a universal spacing scale from isolated offsets.
 
 ## Elevation & Depth
 
-Most editorial surfaces are flat: whitespace, tonal fields, fine rules and media scale establish structure. The supplied film, reflective Three.js sculpture and translucent actions retain their established depth. The user-pinned process cards and footer logo cube explicitly extend this vocabulary: process cards tilt gently with the pointer and gain a soft blue shadow on hover or focus; the cube uses perspective, a blue gradient and inset edges. These are component-specific exceptions, not a new default for study or content containers.
+Most editorial surfaces are flat: whitespace, tonal fields, fine rules and media scale establish structure. The supplied film, raised Three.js wave tiles and cinematic translucent actions supply media depth. The user-pinned process cards and footer logo cube explicitly extend this vocabulary: process cards tilt gently with the pointer and gain a soft blue shadow on hover or focus; the cube uses perspective, a blue gradient and inset edges. These are component-specific exceptions, not a new default for study or content containers.
 
 ### Shadow Vocabulary
 
 - **Cinematic glass:** subtle warm/cool outer light and an inset upper highlight, paired with blur and a masked luminous border. Hover adds a royal-blue glow.
-- **Showcase glass:** a single inset white edge over a nearly opaque white pill.
-- **Sculpture:** a soft blue drop shadow grounds the chrome object; cool-blue hemisphere and rim lights carry the current palette into its reflections.
+- **Showcase action:** an opaque white pill with a fine pale border and an inset white edge; no backdrop blur.
+- **Wave tiles:** directional light and soft cube shadows reveal the raised grid; a localized paper veil keeps dark copy readable.
 - **Dialog backdrop:** translucent ink and background blur separate the modal from the document.
 - **Process interaction:** a soft blue shadow and blue border reinforce hover or focus; the four diagrams use CSS geometry for scan, composition, stack and orbit depth.
 - **Footer cube:** inset highlights and a lower edge give the actual brand symbol a dimensional blue carrier, with a soft ambient shadow.
@@ -320,7 +359,9 @@ The opening displays the original full artwork with a clip reveal, light sweep, 
 
 Solid ink and outlined pills share 14px text, a 52px minimum height and the recorded padding. Hover uses control blue with white content; the arrow translates slightly outward. Keyboard focus uses a three-pixel royal-blue outline with a five-pixel offset.
 
-The showcase uses white copy with pale-blue heading emphasis. Its action uses nearly opaque white glass and ink text. The cinematic action uses layered warm/cool transparency, a bright border, a four-pixel hover lift and a 1.04 hover scale. Its reduced-transparency state is a solid dark fill. Glass is a contextual variant, not the default button material.
+The showcase uses ink copy and royal-blue emphasis on “matter.” Its action and motion control use opaque white, ink text and the wave control border without backdrop blur. The cinematic action uses layered warm/cool transparency, a bright border, a four-pixel hover lift and a 1.04 hover scale. Its reduced-transparency state is a solid dark fill. Glass is a contextual variant, not the default button material.
+
+Shared spring controls attract mouse pointers within ±9px horizontally and ±7px vertically, using stiffness 260, damping 16 and mass .55. Press scales to .94 with stiffness 360 and damping 19; pointer exit, cancellation and blur recenter. Motion-off jumps translation to zero and removes spring press feedback. CTA and social controls use this interaction; rolling navigation retains its existing text behavior.
 
 ### Chips
 
@@ -336,9 +377,13 @@ The section heading has a separate group of small blue squares with scroll drift
 
 Fields are transparent, square and underlined. Focus changes the underline to blue and adds a one-pixel focus edge. Textareas remain vertically resizable. Labels stay visible above entries; placeholder text is supplemental. Errors and successful brief creation use explicit text feedback.
 
+### FAQ
+
+Eight ruled questions replace the former Ideas list. The first answer starts open; native buttons toggle one answer at a time or close it, exposing expanded state and the associated answer region. Closed answers are inert and hidden from assistive technology. The outlined 32px plus becomes a blue-filled white cross when open. Answers expand over .35s and the plus rotates 45 degrees over .25s; motion-off is immediate. Visible copy and FAQPage structured data share the same source. Pricing remains scope-dependent, and the starting action downloads a local brief without sending an inquiry. The legacy Ideas anchor remains for old links.
+
 ### Navigation
 
-The header overlays film in white. Desktop navigation keeps its fine underline and adds center-staggered character rolls on hover and keyboard focus; the contact action uses restrained glass. The mobile menu is a full-screen paper dialog with large ruled links, the same roll interaction and a close control. Footer exploration anchors and its Start a project anchor also use rolls. Preserve native link destinations, dialog focus and dismissal behavior.
+The header overlays film in white. Desktop navigation keeps its fine underline and adds center-staggered character rolls on hover and keyboard focus; the contact action uses restrained glass. The always-visible desktop and mobile menu trigger opens the same full-screen paper dialog, with large ruled links, the same roll interaction and a close control. Menu type uses the recorded menu-link role, with a 72px minimum row height and a blue dot on hover or keyboard focus. Footer exploration anchors and its Start a project anchor also use rolls. Preserve native link destinations, dialog focus and dismissal behavior.
 
 ### Character Rolls
 
@@ -358,7 +403,7 @@ Four rounded cards represent Discover, Create, Build and Evolve. Each has a nati
 
 Preserve the supplied blue film at its exact remote URL from `StudioFooter.tsx`, with no overlay, tint, veil or filter. The rounded film card carries the actual white brand artwork, a rolling Archivo heading and an opaque white action plate. The plate's handwritten invitation is royal blue, the Start a project label is ink, and its separating rule uses the shared line color; this provides stable action contrast across bright video frames. The footage loads near the viewport and plays only while visible, the document is active and motion is enabled. A paused first frame and the blue loading field keep the composition usable without playback.
 
-The adjacent Footer Paper card contains two link groups, local site actions and a white brief-action pill. Caveat supplies the group headings, invitation and Feeling lucky? annotation. The perspective cube carries the exact white logo symbol and opens a random existing concept-study dialog; its hover/focus rotation is a functional invitation. The oversized royal wordmark beneath both cards uses the actual lettering artwork at 0.055 opacity and is decorative. Replay intro, motion preference, privacy, back-to-top and the Skiper UI attribution remain available. Inquiry links lead to the existing local brief flow because email, social profiles and newsletter delivery are unconfigured.
+The adjacent Footer Paper card contains two link groups, local site actions and a white brief-action pill. Caveat supplies the group headings, invitation and Feeling lucky? annotation. The perspective cube carries the exact white logo symbol and opens a random existing concept-study dialog; its hover/focus rotation is a functional invitation. The oversized royal wordmark beneath both cards uses the actual lettering artwork at 0.055 opacity and is decorative. Replay intro, motion preference, privacy, back-to-top and the Skiper UI attribution remain available. Inquiry links lead to the existing local brief flow because email and newsletter delivery are unconfigured. LinkedIn, Facebook and Instagram use 44px circular SVG-icon buttons with spring feedback and royal-blue hover/focus fill. Their URLs are pending: activation updates a polite coming-soon status without navigating. Add real destinations when the user supplies them.
 
 ### Ticker and Capability Reel
 
@@ -370,13 +415,15 @@ The three capability directions are Brand, Digital, and Motion & play. Direct-se
 
 Use the exact supplied Skiper 19 path geometry in the connection section before process. The royal-blue drawing uses a 20-unit round stroke on the original 1278-by-2700 viewBox, over a permanent guide at 0.08 opacity. Scroll progress draws the live path through a damped spring; motion-off displays the complete path. Keep the desktop sticky composition, the stacked phone layout and the Skiper UI footer attribution.
 
-### Cinematic and Sculptural Media
+### Cinematic and Wave Media
 
-Keep the exact remote video supplied in the user's latest RIVR background reference. The surreal landscape, reflective water, chrome column, pale chair and blue objects sit beneath NasyrTech's existing dark veil and white typography. Center the footage on desktop and crop at 65% below 1024px. No poster was supplied for this replacement; decode its first frame without playing when motion is disabled, with the dark hero field as the network fallback. No meaningful content depends on the media. The reflective sculpture is decorative and lazy-loaded near its section, with cool-blue lighting. Generated concept imagery follows the blue direction, including the cobalt VORA artwork.
+The Vengeance UI wave grid replaces the former solid blue field and chrome sculpture. Instanced cubes use the recorded pale base and royal-blue peaks; a local paper veil protects dark copy. Vignette/RGB shift is disabled. The grid is 24 × 24 at widths up to 760px and 36 × 36 above, with DPR capped at 1.5 and a 32-entry pointer trail. Mouse movement creates ripples; idle ripples resume after three seconds. The grid lazy-loads near the section and pauses offscreen, in hidden tabs and with global motion off. A static frame or the CSS field preserves content when animation or WebGL is unavailable.
+
+Keep the exact remote video supplied in the user's latest RIVR background reference. The surreal landscape, reflective water, chrome column, pale chair and blue objects sit beneath NasyrTech's existing dark veil and white typography. Center the footage on desktop and crop at 65% below 1024px. No poster was supplied for this replacement; decode its first frame without playing when motion is disabled, with the dark hero field as the network fallback. No meaningful content depends on the media. Generated concept imagery follows the blue direction, including the cobalt VORA artwork.
 
 The hero repeatedly types and deletes matter, inspire, connect and perform. Space reserved for the longest word prevents layout shifts; paused or offscreen typing returns to matter, and the visible string is excluded from repetitive screen-reader announcements. The underline draws from the left. Hero movement and editorial character rolls remain opaque; their movement does not control readability.
 
-Framer Motion owns character rolls, hero depth, showcase tilt, cursor springs, capability transitions, study entrances, magnetic squares, service expansion, process tilt/details and the scroll-drawn signature. The responsive hero travels up to 220px and scales from 1.04 to 1.2, while the showcase straightens from -4 degrees / 0.9 scale. Study imagery now uses the local hover scale and pixel-reveal pattern rather than the former project-image parallax. GSAP handles initial hero movement, supporting entrances, underline drawing and scroll-linked studio text color. Lenis smooths wheel input with 0.09 interpolation, synchronizes ScrollTrigger and pauses for open dialogs; touch and designated native-scroll areas remain native.
+Framer Motion owns character rolls, hero depth, showcase tilt, cursor springs, capability transitions, study entrances, magnetic squares, service expansion, process tilt/details, bounded control springs and the scroll-drawn signature. The responsive hero travels up to 220px and scales from 1.04 to 1.2, while the showcase straightens from -4 degrees / 0.9 scale. Study imagery now uses the local hover scale and pixel-reveal pattern rather than the former project-image parallax. GSAP handles initial hero movement, supporting entrances, underline drawing and scroll-linked studio text color. Lenis smooths wheel input with 0.09 interpolation, synchronizes ScrollTrigger and pauses for open dialogs; touch and designated native-scroll areas remain native.
 
 The decorative cursor responds to actual pointer capability, not viewport width. A spring-following 34px ring expands to 68px for interactive targets, showing contextual labels such as DRAG or a bold 24px Phosphor ArrowUpRight SVG. Touch movement does not activate it, and pointer exit or window blur hides it. A three-pixel top bar tracks reading progress.
 

@@ -26,3 +26,13 @@ CURRENT EXTENSION: User requested branding throughout, an automatic three-second
 CURRENT INTERACTION EXTENSION (2026-09-29): The user pins Skiper35 sideways hover expansion for the six existing services, with genuine 4K source photography. Reflow to tap/focus accordion rows below 760px. Keep all service descriptions, lists, and inquiry preselection. The supplied footer prompt pins paired rounded cards, exact remote blue film without overlays, handwritten accents, floating branded cube, oversized faded real wordmark. Adapt Kresna to NasyrTech; no newsletter or invented social accounts while contacts are unconfigured. Four process cards expose stage details and use CSS dimensional diagrams with Framer Motion pointer tilt. All section h2 headings roll duplicated character rows on viewport entry and hover; real navigation anchors roll on hover and keyboard focus. Motion-off must show readable static content and leave every action usable.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+
+
+## Direction contract — wave / FAQ / controls (2026-09-29)
+THESIS: Turn the second showcase into a responsive tiled wave surface and replace the Ideas list with useful questions about commissioning agency work.
+OWN-WORLD: Preserve Archivo, paper and royal blue. The supplied Vengeance cube grid replaces the solid blue field and sculpture; a local paper veil protects dark showcase lettering.
+STORY: Explore services and concepts, understand scope through eight FAQs, then prepare a local project brief.
+FIRST VIEWPORT: Existing hero stays. Add an always-visible menu icon beside the CTA; large menu anchors roll on hover and keyboard focus.
+FORM: Code-led extension, user-pinned registry and screenshot; no selection or seed needed. FAQ is Read; showcase is Experience. Existing royalty-blue motion language retained.
+MOTION: Cursor ripple is the focal moment. FAQ expansion explains answer state; spring CTA and social feedback acknowledge intent. Lazy-load the grid, cap DPR and trail length, stop offscreen/hidden, and freeze when motion is off. Social URLs are explicitly pending: LinkedIn, Facebook and Instagram buttons show truthful coming-soon status.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.

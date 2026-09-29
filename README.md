@@ -1,6 +1,6 @@
 # NasyrTech
 
-A responsive digital-agency site built with React 19, TypeScript, Vite, Framer Motion, GSAP, Lenis and Three.js. Self-hosted Archivo variable type, original generated WebP concept artwork, and a real interactive chrome sculpture.
+A responsive digital-agency site built with React 19, TypeScript, Vite, Framer Motion, GSAP, Lenis and Three.js. Self-hosted Archivo variable type, original generated WebP concept artwork, and a cursor-reactive Three.js wave-grid background.
 
 ## Run
 
@@ -26,7 +26,9 @@ The production output is `dist`. Sites deployment identity and static-directory 
 - Four process cards combine Framer Motion pointer tilt, animated geometric stage diagrams, and expandable explanations. Their animations pause offscreen and with motion disabled.
 - Section headings roll duplicated character rows on viewport entry and hover. Header, menu, and footer navigation use center-staggered rolls on hover and keyboard focus with one accessible label.
 - The supplied footer composition becomes NasyrTech video and navigation cards, a clickable branded cube opening a concept study, real site actions, and the original oversized wordmark. It uses the exact supplied remote footer film without an overlay, self-hosted Caveat accents, and no invented social or newsletter endpoints.
-- Three original editorial articles open in accessible dialogs.
+- Eight service and project FAQs replace the editorial articles, with keyboard-accessible disclosure controls and matching FAQPage structured data.
+- CTA buttons and social icons use Framer Motion springs. LinkedIn, Facebook and Instagram profiles are pending; their buttons show an honest coming-soon status.
+- The navigation menu icon is visible on desktop and mobile; its links roll on hover and keyboard focus.
 - Responsive navigation and native dialogs, explicit motion control and system reduced-motion support. A visitor's motion selection is remembered locally and overrides the system default consistently; reduced-motion CSS no longer suppresses explicitly enabled animation.
 - Three.js is split into a lazy chunk, capped in pixel density, paused off-screen and disposed on unmount. WebGL failure leaves the page usable.
 - The hero uses the exact remote CloudFront video supplied in the user's RIVR reference: a surreal landscape with reflective water, chrome, pale upholstery and blue sculptural objects. Desktop centers the footage; smaller screens crop at 65%. Video pauses off-screen, in hidden tabs and with reduced motion. The new clip has no supplied poster, so a paused visit decodes its first frame without playing. The asset remains remotely hosted.
@@ -46,7 +48,7 @@ Motion/component research: [AnimMaster](https://animmasterlib.dev/), [Skiper UI]
 
 Visual research: [MotionSites](https://motionsites.ai/), [Scene](https://sceneai.art/), [Layers](https://www.getlayers.ai/), and [Awwwards agency gallery](https://www.awwwards.com/websites/agency/).
 
-Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs` under the user's `.codex/skills`. Their relevant design, review, and 3D guidance informed the build; this abstract sculpture does not use a photograph-reconstruction pipeline.
+Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs` under the user's `.codex/skills`. Their relevant design, review, and 3D guidance informed the build; the supplied wave-grid component does not use a photograph-reconstruction pipeline.
 
 ## Launch configuration
 
