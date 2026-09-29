@@ -179,7 +179,7 @@
   mask-composite: exclude;
 }
 .cinematic-cta:hover {
-  background: #0057b8e6;
+  background: #1532d8e6;
   transform: translateY(-3px);
 }
 .cinematic-cta svg {
@@ -201,7 +201,7 @@
   color: #e7ecf2;
 }
 .hero-services span {
-  color: #85ceff;
+  color: #a9beff;
 }
 .hero-bottom-line {
   display: grid;
@@ -390,10 +390,8 @@ html:has([data-motion="off"]) {
     backdrop-filter: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cinematic-cta,
-  .cinematic-cta svg,
-  .hero-discover svg {
-    transition: none;
-  }
+[data-motion="off"] .cinematic-cta,
+[data-motion="off"] .cinematic-cta svg,
+[data-motion="off"] .hero-discover svg {
+  transition: none;
 }

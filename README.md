@@ -1,6 +1,6 @@
 # NasyrTech
 
-A responsive digital-agency site built with React 19, TypeScript, Vite, GSAP ScrollTrigger and Three.js. Self-hosted Archivo variable type, original generated WebP concept artwork, and a real interactive chrome sculpture.
+A responsive digital-agency site built with React 19, TypeScript, Vite, Framer Motion, GSAP, Lenis and Three.js. Self-hosted Archivo variable type, original generated WebP concept artwork, and a real interactive chrome sculpture.
 
 ## Run
 
@@ -15,11 +15,13 @@ The production output is `dist`. Sites deployment identity and static-directory 
 
 ## Experience
 
-- Cinematic remote-video hero with a glass CTA, fully opaque word entrances and a blue underline draw. Scroll-triggered word and paragraph movement extends through the site, alongside a tilted showcase, pointer-reactive sculpture, image parallax and scroll-lit studio statement.
-- Unified blue accents: #0875e1 for display accents, #0069d9 for controls and the showcase, and #85ceff over the dark hero. Portfolio artwork and sculpture lighting follow the blue direction.
+- Cinematic remote-video hero with a glass CTA and looping type-and-delete text: matter, inspire, connect, perform. Text stays fully opaque and the changing word has reserved space to prevent layout shifts.
+- Royal blue #2447ff anchors the controls, showcase, cursor and ticker accents. Light blue #a9beff keeps hero punctuation readable against the film.
+- Framer Motion drives repeatable word entrances, spring cursor feedback, hero depth, image parallax and the scroll-tilted showcase. GSAP handles supporting entrances and the scroll-lit studio statement. Lenis smooths wheel input and preserves native touch scrolling; dialogs temporarily stop page smoothing.
+- Two opposing typographic tickers follow the second section, followed by a capability carousel with drag, arrow keys, direct selection and previous/next controls. Autoplay stops on hover, focus, manual selection, hidden tabs or global motion pause.
 - Three original portfolio concepts with project detail dialogs.
 - Six service accordions, studio/process sections and three original editorial articles.
-- Responsive navigation and native dialogs, explicit motion control and system reduced-motion support.
+- Responsive navigation and native dialogs, explicit motion control and system reduced-motion support. A visitor's motion selection is remembered locally and overrides the system default consistently; reduced-motion CSS no longer suppresses explicitly enabled animation.
 - Three.js is split into a lazy chunk, capped in pixel density, paused off-screen and disposed on unmount. WebGL failure leaves the page usable.
 - The hero uses the exact user-supplied remote CloudFront video and poster. They remain remotely hosted. Video pauses off-screen, in hidden tabs and with reduced motion; a fresh reduced-motion visit loads the poster without requesting the MP4. Availability of those remote assets remains a dependency.
 - Contact validates a brief and downloads a text file locally. It sends no email, makes no submission request and stores no entries. A receiving address and delivery service must be supplied before live inquiries can be enabled.
@@ -30,7 +32,9 @@ Portfolio concepts are demonstrations, not claims about completed client work. N
 
 Primary reference: [Buzz Interactive](https://www.buzzinteractive.co/). The broad composition, white/black/magenta palette, giant typography, showcase, service rows and agency pacing informed this build. Content and assets are original NasyrTech adaptations. The reference exposes Webflow/GSAP/Lenis; this project uses React/Vite, GSAP and native document scrolling, so it is not an identical stack or pixel-for-pixel reproduction.
 
-The user's later video-hero reference takes precedence for the first screen. Its dark atmosphere and glass CTA are expressed in Archivo and the existing NasyrTech spacing, with original agency copy. Its standalone one-screen specification is adapted to a hero section within this full scrollable website.
+The user's later video-hero reference takes precedence for the first screen. Its dark atmosphere and glass CTA are expressed in Archivo and the existing NasyrTech spacing, with original agency copy. Its standalone one-screen specification is adapted to a hero section within this full scrollable website. The latest request adds royal blue, a repeating typewriter, stronger scroll depth and the capability reel.
+
+Motion implementation references: [Framer Motion scroll and parallax](https://motion.dev/docs/react-scroll-animations), [gesture animations](https://motion.dev/docs/react-gestures), and [Lenis](https://github.com/darkroomengineering/lenis). No paid Motion+ components are required.
 
 Motion/component research: [AnimMaster](https://animmasterlib.dev/), [Skiper UI](https://skiper-ui.com/), [Vengence UI](https://www.vengenceui.com/), including its flip-text and image-trail examples. Custom GSAP/CSS interactions were implemented; no paid component package was copied.
 

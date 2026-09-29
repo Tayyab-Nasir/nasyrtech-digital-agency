@@ -5,9 +5,9 @@
   font-synthesis: none;
   --paper: #fcfcfa;
   --ink: #151515;
-  --accent: #0875e1;
-  --accent-control: #0069d9;
-  --accent-light: #85ceff;
+  --accent: #2447ff;
+  --accent-control: #2447ff;
+  --accent-light: #a9beff;
   --muted: #62625e;
   --line: #deded9;
   --gutter: 4vw;
@@ -365,7 +365,7 @@ textarea {
   min-width: 45px;
   border: 1px solid #ffffff90;
   border-radius: 50%;
-  background: #0057b870;
+  background: #1532d870;
   color: white;
   backdrop-filter: blur(10px);
 }
@@ -1814,20 +1814,9 @@ dialog::backdrop {
     font-size: 18px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *:before,
-  *:after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-  .cursor-follower {
-    display: none;
-  }
+[data-motion="off"] *, [data-motion="off"] *:before, [data-motion="off"] *:after {
+  animation-play-state: paused !important;
+  transition-duration: 0s !important;
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass-button {
