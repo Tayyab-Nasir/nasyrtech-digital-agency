@@ -52,6 +52,11 @@ typography:
     fontSize: "17px"
     fontWeight: 400
     lineHeight: 1.65
+  service-group:
+    fontFamily: '"Archivo Variable", sans-serif'
+    fontSize: "14px"
+    fontWeight: 600
+    lineHeight: 1.4
   label:
     fontFamily: '"Archivo Variable", sans-serif'
     fontSize: "13px"
@@ -296,6 +301,7 @@ The footer's **Film Fallback Blue** (`footer-film`) fills the rounded media card
 - **Headline:** Section titles use the frontmatter role; larger statement and inquiry variants reach `clamp(45px, 6.4vw, 102px)` and `clamp(50px, 7.2vw, 112px)`.
 - **Title:** Study names use the recorded title role inside white information plates; the phone layout uses 28px. Related list and principle titles retain medium weight and less compressed tracking.
 - **Body:** Longer explanations use the body role. Supporting copy commonly steps down to 15–16px; dialog paragraphs use a 1.7 line height and a 65ch maximum measure.
+- **Service groups:** Purpose-led deliverable headings use the service-group role in royal blue. Their unboxed list items use muted 13px type with a 1.6 line height and 8px bottom spacing.
 - **Label:** Metadata and field labels use the compact label role. Control copy commonly uses 12–14px; cinematic action copy is 16px.
 - **Ticker:** Heavy uppercase words form opposing solid and royal-outlined lanes; the narrow layout uses 65px type.
 - **Capability:** Medium display headings sit within the dark slider, stepping to 48px at 900px and 42px at 650px.
@@ -312,7 +318,7 @@ The principal header, sections, showcase wrapper and footer share a centered max
 
 The portfolio uses four equal 4:3 tiles in a two-column grid, capped at 1440px with an 18px gap. Its white section uses max(24px, 4vw) side padding; at 600px it becomes one column with a 26px gap and 22px gutters. The fourth tile is the in-house NasyrTech identity, alongside three original concepts. The menu trigger remains visible at every width; at 800px inline navigation hides and the contact region becomes a single-column layout. Inquiry fields become single-column at 520px.
 
-Services use six side-by-side rails in a 530px-high gallery. Each rail occupies 76px while the selected panel receives the remaining width; at 1150px these values become 480px and 62px. A two-column detail area below uses a 1.15fr / 1fr split, an 8% gap and a 270px minimum height. At 760px the gallery becomes stacked accordion rows with 72px horizontal controls, a 320px selected image and single-column details; the image becomes 280px at 500px. Preserve all six services and their complete descriptions and item lists.
+Services use seven side-by-side rails in a 530px-high gallery. Each rail occupies 76px while the selected panel receives the remaining width; at 1150px these values become 480px and 62px. The detail area below uses a .85fr / 1.4fr split, a 6% gap and a 310px minimum height. At 1000px the details become one column with a 26px gap. Each category has three purpose-led deliverable groups, arranged in three columns with a 24px gap, increasing to 30px at 1000px. At 500px the groups use two columns with a 22px row gap and 18px column gap. At 760px the gallery becomes stacked accordion rows with 72px horizontal controls and a 320px selected image; the image becomes 280px at 500px. Preserve all seven categories, their complete descriptions and 80 offerings.
 
 The process section pairs a sticky introduction with a two-column card grid, using a .9fr / 1.3fr split and a 6vw gap. Even cards offset downward by 48px. At 1150px the introduction becomes static above the cards; at 760px the offset becomes 24px; at 500px the cards become a single column with no offset. The footer's paired cards have a 1350px maximum width, a 380px / 1fr split and a 16px gap, reducing the film column to 320px at 1150px. At 860px they stack; the navigation card retains its two link columns and makes room for the floating cube. At 500px the brief action stacks vertically inside its rounded container.
 
@@ -320,7 +326,7 @@ The current opening sequence is cinematic hero, pale tiled wave showcase, opposi
 
 The connection section before process uses two equal columns within 1600px, a 7% gap and a 1250px minimum height. Copy and path artwork remain sticky on desktop; at 600px they stack, lose sticky positioning and use a 670px artwork area. This gives the exact tall path room to draw without disrupting the mobile reading sequence.
 
-The FAQ replaces the former Ideas list before the inquiry. Its introduction and eight-row accordion use a 1fr / 1.13fr split with `clamp(40px, 7vw, 130px)` gap; the introduction is sticky at 60px. At 1000px the split becomes .9fr / 1.1fr with a 35px gap. At 760px it stacks with a 36px gap and static introduction.
+The FAQ replaces the former Ideas list before the inquiry. Its introduction and nine-row accordion use a 1fr / 1.13fr split with `clamp(40px, 7vw, 130px)` gap; the introduction is sticky at 60px. At 1000px the split becomes .9fr / 1.1fr with a 35px gap. At 760px it stacks with a 36px gap and static introduction.
 
 Keep generous separation between major ideas and tighter grouping within each one. Headings precede their metadata in reading order. Do not derive a universal spacing scale from isolated offsets.
 
@@ -365,7 +371,7 @@ Shared spring controls attract mouse pointers within ±9px horizontally and ±7p
 
 ### Chips
 
-Form choices are native checkbox or radio inputs presented as pills; selected choices become ink with white text, and keyboard focus outlines the visible pill. On the smallest layout, choices have at least 44px height. The service-detail item list uses plain 13px text, with no border, fill, rounding or chip padding.
+The inquiry offers seven service-category checkboxes. Form choices are native checkbox or radio inputs presented as pills; selected choices become ink with white text, and keyboard focus outlines the visible pill. On the smallest layout, choices have at least 44px height. The service-detail item list uses plain 13px text, with no border, fill, rounding or chip padding.
 
 ### Cards / Containers
 
@@ -379,7 +385,7 @@ Fields are transparent, square and underlined. Focus changes the underline to bl
 
 ### FAQ
 
-Eight ruled questions replace the former Ideas list. The first answer starts open; native buttons toggle one answer at a time or close it, exposing expanded state and the associated answer region. Closed answers are inert and hidden from assistive technology. The outlined 32px plus becomes a blue-filled white cross when open. Answers expand over .35s and the plus rotates 45 degrees over .25s; motion-off is immediate. Visible copy and FAQPage structured data share the same source. Pricing remains scope-dependent, and the starting action downloads a local brief without sending an inquiry. The legacy Ideas anchor remains for old links.
+Nine ruled questions, including AI automation, replace the former Ideas list. The first answer starts open; native buttons toggle one answer at a time or close it, exposing expanded state and the associated answer region. Closed answers are inert and hidden from assistive technology. The outlined 32px plus becomes a blue-filled white cross when open. Answers expand over .35s and the plus rotates 45 degrees over .25s; motion-off is immediate. Visible copy and FAQPage structured data share the same source. Pricing remains scope-dependent, and the starting action downloads a local brief without sending an inquiry. The legacy Ideas anchor remains for old links.
 
 ### Navigation
 
@@ -391,9 +397,11 @@ Every section h2 uses clipped, duplicated character rows; the same component als
 
 ### Service Gallery
 
-The Skiper35-inspired gallery opens one of six photographic panels at a time. Hover-capable non-touch pointers select after a 100ms intent delay; native button focus and click also select. Royal-blue rails identify the selected service, and the plus rotates 45 degrees. Framer Motion expands the selected flex panel with a spring; the image settles from 1.12 to 1 scale and an inset caption enters. At the mobile breakpoint the same controls expose the selected image as an accordion, without depending on hover.
+The Skiper35-inspired gallery opens one of seven photographic panels at a time: Branding & design, Websites & e-commerce, Web & mobile apps, Digital marketing, Animation & video, Games & experiences, and AI & automation. Hover-capable non-touch pointers select after a 100ms intent delay; native button focus and click also select. Royal-blue rails identify the selected service, and the plus rotates 45 degrees. Framer Motion expands the selected flex panel with a spring; the image settles from 1.12 to 1 scale and an inset caption enters. At the mobile breakpoint the same controls expose the selected image as an accordion, without depending on hover.
 
-Use the sourced service photographs and their original crops, with local 720, 1440, 2560 and 3840px WebP variants, descriptive alt text and responsive image selection. The source photographs were verified above 3840px; do not upscale small substitutes. A polite live detail region keeps the selected service's full description, item list and Let’s build it action available below. That action opens the inquiry section with the chosen service preselected. Inactive image regions are inert and hidden from assistive technology. Motion-off makes selection immediate and keeps all six controls functional.
+Use the sourced service photographs and their original crops, with local 720, 1440, 2560 and 3840px WebP variants, descriptive alt text and responsive image selection. Five established photo families remain; Animation & video uses cinema-camera photography and AI & automation uses circuit-board photography. Their genuine originals are 6000 × 4000px and 3895 × 2597px respectively, with sources recorded in `catalog-image-sources.json` and shipping provenance sidecars. Do not upscale small substitutes; the retired animation-motion family is no longer used.
+
+A polite live detail region keeps the selected service's full description, three groups of deliverables and project action available below. The heading starts the detail without an index above it; numbered gallery rails remain. The action reads Plan a project, or Plan a smarter workflow for AI, and opens the inquiry section with that category preselected. All seven detail sections remain in the document; the built homepage initially presents every description and all 80 offerings, then browser enhancement shows the selected detail. The same initial HTML includes nine FAQ entries in FAQPage structured data and an Organization OfferCatalog; this adds no routes or changes to the owner-private audience and makes no indexing or ranking promise. Inactive image regions are inert and hidden from assistive technology. Motion-off makes selection immediate and keeps all seven controls functional.
 
 ### Process Cards
 
@@ -421,7 +429,7 @@ The Vengeance UI wave grid replaces the former solid blue field and chrome sculp
 
 Keep the exact remote video supplied in the user's latest RIVR background reference. The surreal landscape, reflective water, chrome column, pale chair and blue objects sit beneath NasyrTech's existing dark veil and white typography. Center the footage on desktop and crop at 65% below 1024px. No poster was supplied for this replacement; decode its first frame without playing when motion is disabled, with the dark hero field as the network fallback. No meaningful content depends on the media. Generated concept imagery follows the blue direction, including the cobalt VORA artwork.
 
-The hero repeatedly types and deletes matter, inspire, connect and perform. Space reserved for the longest word prevents layout shifts; paused or offscreen typing returns to matter, and the visible string is excluded from repetitive screen-reader announcements. The underline draws from the left. Hero movement and editorial character rolls remain opaque; their movement does not control readability.
+The existing hero layout is retained; its supporting copy begins “Branding, development, marketing and AI.” The hero repeatedly types and deletes matter, inspire, connect and perform. Space reserved for the longest word prevents layout shifts; paused or offscreen typing returns to matter, and the visible string is excluded from repetitive screen-reader announcements. The underline draws from the left. Hero movement and editorial character rolls remain opaque; their movement does not control readability.
 
 Framer Motion owns character rolls, hero depth, showcase tilt, cursor springs, capability transitions, study entrances, magnetic squares, service expansion, process tilt/details, bounded control springs and the scroll-drawn signature. The responsive hero travels up to 220px and scales from 1.04 to 1.2, while the showcase straightens from -4 degrees / 0.9 scale. Study imagery now uses the local hover scale and pixel-reveal pattern rather than the former project-image parallax. GSAP handles initial hero movement, supporting entrances, underline drawing and scroll-linked studio text color. Lenis smooths wheel input with 0.09 interpolation, synchronizes ScrollTrigger and pauses for open dialogs; touch and designated native-scroll areas remain native.
 

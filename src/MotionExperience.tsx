@@ -23,6 +23,7 @@ export const useSiteMotion = () => useContext(MotionEnabled);
 const preferenceKey = "nasyrtech-motion";
 
 export function initialMotion() {
+  if (typeof window === "undefined") return false;
   try {
     const saved = localStorage.getItem(preferenceKey);
     if (saved !== null) return saved === "on";

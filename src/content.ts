@@ -54,89 +54,361 @@ export const projects = [
 ];
 export const services = [
   {
-    title: "Branding & design",
-    preview: "The kind of first impression that lasts.",
-    description:
-      "Find your voice, define your look, and make every touchpoint feel unmistakably yours. We connect brand thinking with design you can put to work.",
-    items: [
-      "Brand strategy",
-      "Logo & identity",
+    "id": "branding-design",
+    "title": "Branding & design",
+    "preview": "A brand that feels unmistakably yours.",
+    "description": "Build a consistent identity across every customer touchpoint. Our branding and graphic design services connect your logo, brand guidelines, packaging and merchandise into a visual system people can recognise.",
+    "image": "branding-design",
+    "alt": "Pastel design stationery, silver paper clips and a planner arranged on a white studio surface.",
+    "position": "60% 62%",
+    "groups": [
+      {
+        "title": "Identity & direction",
+        "items": [
+          "Brand strategy & positioning",
+          "Brand identity design",
+          "Logo design",
+          "Brand guidelines"
+        ]
+      },
+      {
+        "title": "Packaging & print",
+        "items": [
+          "Packaging design",
+          "Print collateral & stationery",
+          "Brochures & promotional materials"
+        ]
+      },
+      {
+        "title": "Brand in the world",
+        "items": [
+          "Merchandise design",
+          "Social media brand assets",
+          "Art direction"
+        ]
+      }
+    ],
+    "items": [
+      "Brand strategy & positioning",
+      "Brand identity design",
+      "Logo design",
       "Brand guidelines",
-      "Print & packaging",
-      "Merchandise",
-      "Art direction",
-    ],
+      "Packaging design",
+      "Print collateral & stationery",
+      "Brochures & promotional materials",
+      "Merchandise design",
+      "Social media brand assets",
+      "Art direction"
+    ]
   },
   {
-    title: "Websites & e-commerce",
-    preview: "Beautiful to explore. Effortless to use.",
-    description:
-      "From a focused brand site to a complete online store, we create responsive digital experiences with clear journeys, thoughtful interactions, and room to grow.",
-    items: [
-      "UI/UX design",
-      "Custom websites",
-      "Webflow & WordPress",
-      "Shopify",
-      "E-commerce",
+    "id": "websites-ecommerce",
+    "title": "Websites & e-commerce",
+    "preview": "From first visit to confident checkout.",
+    "description": "Bring your business online with website design and development built around clear journeys, responsive layouts and useful content. We design Shopify stores and support Walmart and eBay storefronts with consistent branding and product presentation.",
+    "image": "websites-ecommerce",
+    "alt": "Minimal desktop workstation with a widescreen display, white keyboard and silver accessories.",
+    "position": "48% 48%",
+    "groups": [
+      {
+        "title": "Web design & development",
+        "items": [
+          "Custom website design & development",
+          "Responsive UI/UX design",
+          "Landing pages",
+          "WordPress & Webflow websites"
+        ]
+      },
+      {
+        "title": "Stores & marketplaces",
+        "items": [
+          "Shopify store design & development",
+          "Walmart storefront & listing design",
+          "eBay store design & setup",
+          "E-commerce product-page design"
+        ]
+      },
+      {
+        "title": "A considered launch",
+        "items": [
+          "Content management",
+          "Website performance optimization",
+          "Technical SEO foundations",
+          "Store integrations"
+        ]
+      }
+    ],
+    "items": [
+      "Custom website design & development",
+      "Responsive UI/UX design",
       "Landing pages",
-    ],
+      "WordPress & Webflow websites",
+      "Shopify store design & development",
+      "Walmart storefront & listing design",
+      "eBay store design & setup",
+      "E-commerce product-page design",
+      "Content management",
+      "Website performance optimization",
+      "Technical SEO foundations",
+      "Store integrations"
+    ]
   },
   {
-    title: "Apps & products",
-    preview: "Your next big idea, in people’s hands.",
-    description:
-      "Turn a useful idea into a product people want to use. We connect research, interfaces, and development from early prototype through launch.",
-    items: [
-      "Web applications",
-      "iOS & Android",
-      "Product design",
-      "Prototyping",
-      "Design systems",
-      "Quality assurance",
+    "id": "apps-products",
+    "title": "Web & mobile apps",
+    "preview": "Useful ideas. Intuitive products.",
+    "description": "Turn a business idea into a web application or mobile app that is clear to use and ready for real workflows. Our app design and development services connect product planning, UX, interface design, integrations and testing.",
+    "image": "apps-products",
+    "alt": "Close view of a hand holding a slim silver smartphone against a dark background.",
+    "position": "49% 48%",
+    "groups": [
+      {
+        "title": "Product design",
+        "items": [
+          "Product discovery & UX design",
+          "Interactive prototypes",
+          "UI design & design systems"
+        ]
+      },
+      {
+        "title": "Application development",
+        "items": [
+          "Web app design & development",
+          "Mobile app design & development",
+          "iOS & Android applications",
+          "SaaS product development"
+        ]
+      },
+      {
+        "title": "Connected experiences",
+        "items": [
+          "API integrations",
+          "Dashboards & business tools",
+          "App testing & quality assurance"
+        ]
+      }
     ],
+    "items": [
+      "Product discovery & UX design",
+      "Interactive prototypes",
+      "UI design & design systems",
+      "Web app design & development",
+      "Mobile app design & development",
+      "iOS & Android applications",
+      "SaaS product development",
+      "API integrations",
+      "Dashboards & business tools",
+      "App testing & quality assurance"
+    ]
   },
   {
-    title: "Marketing & growth",
-    preview: "Get seen by the people who matter.",
-    description:
-      "Build a clearer path from discovery to action. We bring your brand, content, and campaigns together around the audience you want to reach.",
-    items: [
-      "Social media",
+    "id": "marketing-growth",
+    "title": "Digital marketing",
+    "preview": "Reach the right people. Give them a reason.",
+    "description": "Connect your brand with the people looking for it. Our digital marketing services bring together SEO, social media, paid advertising, email and lead generation around a clear go-to-market strategy and measurable campaign goals.",
+    "image": "marketing-growth",
+    "alt": "Large outdoor campaign billboard in a clean silver frame against a pale sky.",
+    "position": "55% 46%",
+    "groups": [
+      {
+        "title": "Search & social",
+        "items": [
+          "Search engine optimization (SEO)",
+          "Social media marketing",
+          "Social media management",
+          "Content strategy"
+        ]
+      },
+      {
+        "title": "Paid campaigns",
+        "items": [
+          "Google Ads (formerly AdWords)",
+          "Paid social media campaigns",
+          "Ad creative & campaign planning",
+          "Campaign reporting & optimization"
+        ]
+      },
+      {
+        "title": "Pipeline & growth",
+        "items": [
+          "Email marketing",
+          "Cold outreach campaigns",
+          "Go-to-market strategy",
+          "Lead generation",
+          "Conversion optimization"
+        ]
+      }
+    ],
+    "items": [
+      "Search engine optimization (SEO)",
+      "Social media marketing",
+      "Social media management",
       "Content strategy",
-      "Search optimization",
-      "Paid campaigns",
-      "Campaign creative",
-      "Conversion strategy",
-    ],
+      "Google Ads (formerly AdWords)",
+      "Paid social media campaigns",
+      "Ad creative & campaign planning",
+      "Campaign reporting & optimization",
+      "Email marketing",
+      "Cold outreach campaigns",
+      "Go-to-market strategy",
+      "Lead generation",
+      "Conversion optimization"
+    ]
   },
   {
-    title: "Animation & motion",
-    preview: "Ideas with a little more life in them.",
-    description:
-      "Make a complex idea clear or a simple moment unforgettable. We give brands a motion language that works across screens and formats.",
-    items: [
+    "id": "animation-video",
+    "title": "Animation & video",
+    "preview": "Complex ideas, made easy to feel.",
+    "description": "Show how a product works, explain a service or give a campaign a distinct visual voice. Our animation and video production services span 2D explainers, 3D product animation, motion graphics, SaaS product videos and advertising creative.",
+    "image": "animation-video",
+    "alt": "Professional cinema camera with a large lens mounted on a production rig.",
+    "position": "43% 50%",
+    "groups": [
+      {
+        "title": "Animated storytelling",
+        "items": [
+          "2D animation",
+          "Whiteboard animation",
+          "2D whiteboard explainer videos",
+          "3D explainer videos",
+          "Motion graphics"
+        ]
+      },
+      {
+        "title": "Products in motion",
+        "items": [
+          "3D product animation",
+          "SaaS product videos",
+          "Product demonstrations"
+        ]
+      },
+      {
+        "title": "Campaign video",
+        "items": [
+          "Promotional videos",
+          "UGC ad creative",
+          "AI avatar videos",
+          "Social media video ads"
+        ]
+      }
+    ],
+    "items": [
+      "2D animation",
+      "Whiteboard animation",
+      "2D whiteboard explainer videos",
+      "3D explainer videos",
       "Motion graphics",
-      "2D & 3D animation",
-      "Explainer videos",
-      "Product animation",
-      "Brand films",
-      "Interactive motion",
-    ],
+      "3D product animation",
+      "SaaS product videos",
+      "Product demonstrations",
+      "Promotional videos",
+      "UGC ad creative",
+      "AI avatar videos",
+      "Social media video ads"
+    ]
   },
   {
-    title: "Games & experiences",
-    preview: "Don’t just get attention. Invite participation.",
-    description:
-      "Create something people can play, explore, and come back to. We build playful brand experiences and games around purposeful interaction.",
-    items: [
-      "Browser games",
-      "Game design",
-      "WebGL & Three.js",
-      "Interactive installations",
-      "Gamification",
-      "Immersive experiences",
+    "id": "games-experiences",
+    "title": "Games & experiences",
+    "preview": "Build worlds people want to play in.",
+    "description": "Create interactive experiences that invite participation. Our game design and development services connect gameplay, visual direction, prototyping and production for browser games, mobile games and playable brand experiences.",
+    "image": "games-experiences",
+    "alt": "Silver game controller with illuminated cyan rings around both analog sticks.",
+    "position": "48% 40%",
+    "groups": [
+      {
+        "title": "Game design",
+        "items": [
+          "Game concepts & mechanics",
+          "Gameplay design",
+          "Game UI/UX",
+          "Interactive prototypes"
+        ]
+      },
+      {
+        "title": "Game development",
+        "items": [
+          "2D & 3D game development",
+          "Browser games",
+          "Mobile games",
+          "Game testing"
+        ]
+      },
+      {
+        "title": "Interactive experiences",
+        "items": [
+          "Playable brand experiences",
+          "WebGL & Three.js experiences",
+          "Gamification"
+        ]
+      }
     ],
+    "items": [
+      "Game concepts & mechanics",
+      "Gameplay design",
+      "Game UI/UX",
+      "Interactive prototypes",
+      "2D & 3D game development",
+      "Browser games",
+      "Mobile games",
+      "Game testing",
+      "Playable brand experiences",
+      "WebGL & Three.js experiences",
+      "Gamification"
+    ]
   },
+  {
+    "id": "ai-automation",
+    "title": "AI & automation",
+    "preview": "Less repetitive work. More room to grow.",
+    "description": "Build custom AI solutions around the way your business works. We design chatbots, AI voice agents and connected workflows to support customer conversations, organize information and automate repeatable tasks across operations and e-commerce.",
+    "image": "ai-automation",
+    "alt": "Close-up of a computer circuit board with microchips and electronic components lit in blue and amber.",
+    "position": "52% 48%",
+    "groups": [
+      {
+        "title": "AI solutions & agents",
+        "items": [
+          "Custom AI solutions",
+          "AI chatbots",
+          "AI voice agents",
+          "AI assistants & tool integrations"
+        ]
+      },
+      {
+        "title": "Conversation & workflow",
+        "items": [
+          "AI workflow automation",
+          "Business process automation",
+          "WhatsApp automation",
+          "WhatsApp bots"
+        ]
+      },
+      {
+        "title": "Commerce & operations",
+        "items": [
+          "Inventory automation",
+          "E-commerce automation",
+          "Order & customer-support workflows",
+          "Data synchronization & integrations"
+        ]
+      }
+    ],
+    "items": [
+      "Custom AI solutions",
+      "AI chatbots",
+      "AI voice agents",
+      "AI assistants & tool integrations",
+      "AI workflow automation",
+      "Business process automation",
+      "WhatsApp automation",
+      "WhatsApp bots",
+      "Inventory automation",
+      "E-commerce automation",
+      "Order & customer-support workflows",
+      "Data synchronization & integrations"
+    ]
+  }
 ];
 export const articles = [
   {

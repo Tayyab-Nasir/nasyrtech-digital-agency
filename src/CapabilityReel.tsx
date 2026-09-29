@@ -24,8 +24,8 @@ const slides = [
     label: "Digital",
     title: "Make it work.",
     lines: ["Make it", "work."],
-    body: "Websites and apps that feel as good as they look. Thoughtful interfaces, purposeful interactions, and a clear path forward.",
-    tags: ["Websites", "Applications", "E-commerce"],
+    body: "Websites, stores and apps built for real people. Custom AI and automation that connect your tools and make everyday work simpler.",
+    tags: ["Websites & apps", "E-commerce", "AI & automation"],
     project: 1,
   },
   {
@@ -39,9 +39,9 @@ const slides = [
 ];
 
 export function CreativeTicker() {
-  const words = ["BRAND", "BUILD", "MOVE", "PLAY"];
+  const words = ["BRAND", "BUILD", "MOVE", "PLAY", "AUTOMATE"];
   return (
-    <section className="creative-ticker" aria-label="Brand, build, move, play">
+    <section className="creative-ticker" aria-label="Brand, build, move, play, automate">
       {[false, true].map((reverse) => (
         <div
           className={`ticker-lane ${reverse ? "ticker-outline" : ""}`}
@@ -74,7 +74,7 @@ export default function CapabilityReel() {
   const [direction, setDirection] = useState(1);
   const [auto, setAuto] = useState(true);
   const [focused, setFocused] = useState(false);
-  const [tabVisible, setTabVisible] = useState(!document.hidden);
+  const [tabVisible, setTabVisible] = useState(typeof document === "undefined" || !document.hidden);
   const [remaining, setRemaining] = useState(3);
   const [cycle, setCycle] = useState(0);
   const elapsed = useRef(0);

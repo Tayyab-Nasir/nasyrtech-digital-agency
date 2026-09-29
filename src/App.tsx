@@ -253,9 +253,9 @@ export default function App() {
               </h1>
               <div className="hero-caption">
                 <p>
-                  We turn ambitious ideas into brands,
+                  Branding, development, marketing and AI.{" "}
                   <br />
-                  digital experiences, and things people love.
+                  Designed to connect. Built to work.
                 </p>
                 <PhysicsLink className="cinematic-cta" href="#contact">
                   Make something great <ArrowUpRight size={21} />
@@ -265,7 +265,7 @@ export default function App() {
             <div className="hero-base">
               <p className="hero-services">
                 Branding <span>·</span> Digital <span>·</span> Motion{" "}
-                <span>·</span> Beyond
+                <span>·</span> AI
               </p>
               <div className="hero-bottom-line">
                 <span>Independent minds. Extraordinary possibilities.</span>
@@ -356,7 +356,7 @@ export default function App() {
               <p>
                 We’re NasyrTech. A meeting of curious minds, thoughtful design,
                 and serious technical craft. We connect the way your brand looks
-                with the way it works.
+                with the way it works — across design, development, marketing and AI automation.
               </p>
               <div>
                 <p>

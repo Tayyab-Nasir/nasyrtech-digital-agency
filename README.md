@@ -11,7 +11,7 @@ npm run build
 npm run preview
 ```
 
-The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
+The production build pre-renders the complete homepage, including all seven service categories, as readable HTML before React adds interactions. Run `npm run verify:seo` after building to check catalog coverage, metadata, structured data and responsive image availability. The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
 
 ## Experience
 
@@ -22,11 +22,11 @@ The production output is `dist`. Sites deployment identity and static-directory 
 - A once-per-tab-session logo introduction uses the supplied NasyrTech artwork with a reveal, light sweep and animated orbits. It has skip, Escape and footer replay controls. The supplied artwork's native transparency preserves the exact logo in header, menu, footer and animated section marks.
 - Four concept studies, including the in-house NasyrTech identity, use a responsive grid with diagonal 12-by-8 pixel reveals, pointer-responsive squares and accessible project detail dialogs.
 - The exact supplied Skiper 19 SVG path draws on scroll in royal blue beside the connection section, with a complete static path when motion is off. Skiper UI is credited in the footer. The case-study marquee lists actual capabilities rather than unverified clients.
-- Six hover-expanding service panels inspired by Skiper35, using genuine 4K source photographs and 720/1440/2560/3840px WebP variants. Mobile reflows to tap/focus accordions. Service selection still preselects the project brief.
+- Seven hover-expanding service panels inspired by Skiper35, using genuine 4K source photographs and 720/1440/2560/3840px WebP variants. Mobile reflows to tap/focus accordions. Service selection still preselects the project brief.
 - Four process cards combine Framer Motion pointer tilt, animated geometric stage diagrams, and expandable explanations. Their animations pause offscreen and with motion disabled.
 - Section headings roll duplicated character rows on viewport entry and hover. Header, menu, and footer navigation use center-staggered rolls on hover and keyboard focus with one accessible label.
 - The supplied footer composition becomes NasyrTech video and navigation cards, a clickable branded cube opening a concept study, real site actions, and the original oversized wordmark. It uses the exact supplied remote footer film without an overlay, self-hosted Caveat accents, and no invented social or newsletter endpoints.
-- Eight service and project FAQs replace the editorial articles, with keyboard-accessible disclosure controls and matching FAQPage structured data.
+- Nine service and project FAQs replace the editorial articles, with keyboard-accessible disclosure controls and matching FAQPage structured data.
 - CTA buttons and social icons use Framer Motion springs. LinkedIn, Facebook and Instagram profiles are pending; their buttons show an honest coming-soon status.
 - The navigation menu icon is visible on desktop and mobile; its links roll on hover and keyboard focus.
 - Responsive navigation and native dialogs, explicit motion control and system reduced-motion support. A visitor's motion selection is remembered locally and overrides the system default consistently; reduced-motion CSS no longer suppresses explicitly enabled animation.
@@ -54,4 +54,4 @@ Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs
 
 The Sites deployment starts private. When a custom domain is connected, update canonical URL, Open Graph URL/image, structured data, robots.txt and sitemap.xml together. Search-engine metadata is present; indexing requires a public audience. Connect a real contact destination and replace concept work with approved client material when available.
 
-Service-image source pages, licenses, original dimensions and responsive variants are recorded in `service-image-sources.json`. Stock origins are also embedded in the WebP files. All selected originals exceed 3840 pixels on their long edge; none were upscaled.
+Service-image source pages, licenses, original dimensions and responsive variants are recorded in `service-image-sources.json` and `catalog-image-sources.json`. The latter records the current AI and animation/video photos; it replaces the retired animation-motion family in the earlier manifest. Stock origins are embedded in the WebP files and their provenance sidecars. All selected originals exceed 3840 pixels on their long edge; none were upscaled.

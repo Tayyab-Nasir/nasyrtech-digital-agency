@@ -60,5 +60,6 @@ export function BrandIntro({ onComplete }: { onComplete: () => void }) {
 }
 
 export function shouldShowIntro() {
+  if (typeof window === "undefined") return false;
   try { return sessionStorage.getItem("nasyrtech-intro-seen") !== "yes"; } catch { return true; }
 }

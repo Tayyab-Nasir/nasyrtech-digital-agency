@@ -42,7 +42,7 @@ function StudyCard({ index, onOpen }: { index: number; onOpen: (index:number)=>v
     <span className="study-info"><span className="study-title">{project.name}</span><span className="study-category">{project.type}<span>2026</span></span></span>
   </m.button>;
 }
-const capabilities = [ [PenNib,"Brand strategy"],[Code,"Websites"],[Cube,"Digital products"],[Megaphone,"Marketing"],[GameController,"Interactive"],[PenNib,"Identity"],[Cube,"Motion"],[Code,"Development"] ] as const;
+const capabilities = [ [PenNib,"Brand strategy"],[Code,"Websites"],[Cube,"Digital products"],[Megaphone,"Marketing"],[GameController,"Interactive"],[PenNib,"Identity"],[Cube,"Motion"],[Code,"Development"],[Code,"AI automation"] ] as const;
 export default function CaseStudies({ onOpen }: { onOpen: (index:number)=>void }) {
   const ref = useRef<HTMLElement>(null);
   const visible = useInView(ref);

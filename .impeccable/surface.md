@@ -36,3 +36,12 @@ FIRST VIEWPORT: Existing hero stays. Add an always-visible menu icon beside the 
 FORM: Code-led extension, user-pinned registry and screenshot; no selection or seed needed. FAQ is Read; showcase is Experience. Existing royalty-blue motion language retained.
 MOTION: Cursor ripple is the focal moment. FAQ expansion explains answer state; spring CTA and social feedback acknowledge intent. Lazy-load the grid, cap DPR and trail length, stop offscreen/hidden, and freeze when motion is off. Social URLs are explicitly pending: LinkedIn, Facebook and Instagram buttons show truthful coming-soon status.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+
+
+## Direction contract — full service catalog (2026-09-29)
+THESIS: Make NasyrTech's complete design, development, video, marketing and AI offer understandable and discoverable.
+OWN-WORLD: Retain the paper/Archivo/royal-blue editorial site and sideways hover gallery. Add one seventh AI rail, with real 4K computing photography; use production imagery for animation/video.
+STORY: Discover seven connected disciplines, inspect specific deliverables, and select the relevant category in the local project brief.
+FIRST VIEWPORT: Existing hero layout stays; its supporting copy names design, development, marketing and AI. The gallery's active detail contains concise service-led copy, grouped deliverables and a project CTA.
+FORM: Code-led, user-pinned content extension with no new routes or redesign. Persuade/Read; pre-render the same homepage content as HTML for visitors and crawlers, with no bot-specific version. All service detail copy exists in the document.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
