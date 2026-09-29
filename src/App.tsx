@@ -2,12 +2,10 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowDown,
-  ArrowUp,
   ArrowUpRight,
   Asterisk,
   Check,
   DownloadSimple,
-  Minus,
   Pause,
   Play,
   Plus,
@@ -18,6 +16,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { projects, services, articles } from "./content";
 import {
   AnimatedWords,
+  RollingLink,
   HeroBackdrop,
   initialMotion,
   MotionExperience,
@@ -30,6 +29,9 @@ import CapabilityReel, { CreativeTicker } from "./CapabilityReel";
 import { BrandLogo, BrandIntro, shouldShowIntro } from "./BrandLogo";
 import CaseStudies from "./CaseStudies";
 import ScrollSignature from "./ScrollSignature";
+import ServicesGallery from "./ServicesGallery";
+import ProcessSection from "./ProcessSection";
+import StudioFooter from "./StudioFooter";
 
 gsap.registerPlugin(ScrollTrigger);
 const Sculpture = lazy(() => import("./Sculpture"));
@@ -88,7 +90,7 @@ export default function App() {
     let observer: IntersectionObserver;
     const context = gsap.context(() => {
       gsap.fromTo(
-        ".hero-word",
+        ".hero-line",
         { y: 38, rotation: 2 },
         {
           y: 0,
@@ -132,7 +134,7 @@ export default function App() {
       );
       gsap.utils
         .toArray<HTMLElement>(
-          ".about-bottom p, .principles, .process-steps > div, .section-intro p, .contact-copy p",
+          ".about-bottom p, .principles, .section-intro p, .contact-copy p",
         )
         .forEach((el) => observer.observe(el));
       gsap.fromTo(
@@ -213,9 +215,7 @@ export default function App() {
           </a>
           <nav aria-label="Main navigation">
             {navItems.map(([label, id]) => (
-              <a key={id} className="text-link" href={`#${id}`}>
-                {label}
-              </a>
+              <RollingLink key={id} className="text-link" href={`#${id}`}>{label}</RollingLink>
             ))}
           </nav>
           <a className="nav-cta" href="#contact">
@@ -240,12 +240,10 @@ export default function App() {
                 aria-label="Big ideas. Built to matter, inspire, connect and perform."
               >
                 <span className="hero-line">
-                  <span className="hero-word">Big</span>{" "}
-                  <span className="hero-word">ideas.</span>
+                  <AnimatedWords text="Big ideas."/>
                 </span>
                 <span className="hero-line">
-                  <span className="hero-word">Built</span>{" "}
-                  <span className="hero-word">to</span> <TypewriterWord />
+                  <AnimatedWords text="Built to"/> <TypewriterWord />
                 </span>
               </h1>
               <div className="hero-caption">
@@ -339,67 +337,7 @@ export default function App() {
           <CreativeTicker />
           <CapabilityReel />
           <CaseStudies onOpen={showProject} />
-          <section
-            className="section services"
-            id="services"
-            aria-labelledby="services-heading"
-          >
-            <div className="services-intro reveal">
-              <h2 id="services-heading">
-                <AnimatedWords text="Big picture." />
-                <br />
-                <span className="soft-word">
-                  <AnimatedWords text="Every little detail." />
-                </span>
-              </h2>
-              <p>
-                From the first sketch to the final launch.
-                <br />
-                Everything your brand needs, working together.
-              </p>
-            </div>
-            <div className="service-list">
-              {services.map((service) => (
-                <details
-                  className="service-row"
-                  key={service.title}
-                  onToggle={() => ScrollTrigger.refresh()}
-                >
-                  <summary>
-                    <span className="service-title">
-                      <AnimatedWords text={service.title} />
-                    </span>
-                    <span className="service-summary">{service.preview}</span>
-                    <span className="service-toggle">
-                      <Plus size={23} className="plus" />
-                      <Minus size={23} className="minus" />
-                    </span>
-                  </summary>
-                  <div className="service-expanded">
-                    <p>{service.description}</p>
-                    <div className="service-tags">
-                      {service.items.map((item) => (
-                        <span key={item}>{item}</span>
-                      ))}
-                      <a
-                        href="#contact"
-                        className="text-link"
-                        onClick={() =>
-                          setSelectedServices((v) =>
-                            v.includes(service.title)
-                              ? v
-                              : [...v, service.title],
-                          )
-                        }
-                      >
-                        Let’s build it <ArrowUpRight size={18} />
-                      </a>
-                    </div>
-                  </div>
-                </details>
-              ))}
-            </div>
-          </section>
+          <ServicesGallery onChoose={title => setSelectedServices(value => value.includes(title) ? value : [...value,title])}/>
           <section
             className="section about"
             id="about"
@@ -411,7 +349,7 @@ export default function App() {
             <h2 className="manifesto" id="about-heading">
               {statement.split(" ").map((word, i) => (
                 <span className="manifesto-word" key={i}>
-                  {word}{" "}
+                  <AnimatedWords text={word}/>{" "}
                 </span>
               ))}
             </h2>
@@ -434,21 +372,21 @@ export default function App() {
             </div>
             <div className="principles">
               <div>
-                <h3>Made for you.</h3>
+                <h3><AnimatedWords text="Made for you."/></h3>
                 <p>
                   Your goals shape the work. Every decision starts with
                   understanding your business.
                 </p>
               </div>
               <div>
-                <h3>Built to work.</h3>
+                <h3><AnimatedWords text="Built to work."/></h3>
                 <p>
                   Creative ambition meets useful, accessible experiences, on
                   every screen.
                 </p>
               </div>
               <div>
-                <h3>Better, together.</h3>
+                <h3><AnimatedWords text="Better, together."/></h3>
                 <p>
                   Clear conversations. Shared ideas. A collaborative process
                   from start to finish.
@@ -457,48 +395,7 @@ export default function App() {
             </div>
           </section>
           <ScrollSignature />
-          <section className="process-band" aria-labelledby="process-heading">
-            <div className="section process-inner">
-              <h2 id="process-heading">
-                <AnimatedWords text="From “what if”" />
-                <br />
-                <AnimatedWords text="to" />{" "}
-                <span>
-                  <AnimatedWords text="“it’s live.”" />
-                </span>
-              </h2>
-              <div className="process-steps">
-                {[
-                  [
-                    "01",
-                    "Discover",
-                    "We listen, ask the right questions, and find what makes your brand matter.",
-                  ],
-                  [
-                    "02",
-                    "Create",
-                    "We explore the ideas, shape the direction, and make every interaction count.",
-                  ],
-                  [
-                    "03",
-                    "Build",
-                    "We bring it to life, test the details, and put it in the hands of real people.",
-                  ],
-                  [
-                    "04",
-                    "Evolve",
-                    "We learn from the launch and keep making the experience better.",
-                  ],
-                ].map(([num, title, body]) => (
-                  <div key={num}>
-                    <span className="step-number">{num}</span>
-                    <h3>{title}</h3>
-                    <p>{body}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+          <ProcessSection/>
           <section
             className="section ideas"
             id="ideas"
@@ -693,43 +590,15 @@ export default function App() {
             </div>
           </section>
         </main>
-        <footer className="footer">
-          <div className="footer-top">
-            <a className="wordmark" href="#top" aria-label="NasyrTech home">
-              <BrandLogo tone="blue" animated />
-            </a>
-            <p>Good people. Bold ideas. Great work.</p>
-            <a className="back-to-top" href="#top">
-              Back to top <ArrowUp size={18} />
-            </a>
-          </div>
-          <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} NasyrTech</span>
-            <span>Built with curiosity. Made to matter.</span>
-            <div>
-              <button onClick={() => setIntro(true)}>Replay intro</button>
-              <a href="https://skiper-ui.com" target="_blank" rel="noreferrer">Motion detail: Skiper UI</a>
-              <button onClick={toggleMotion}>
-                {motion ? "Pause motion" : "Enable motion"}
-              </button>
-              <button
-                onClick={() =>
-                  setDialogContent({
+        <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onExplore={() => showProject(Math.floor(Math.random()*projects.length))} onPrivacy={() => setDialogContent({
                     title: "Your privacy",
                     tag: "Website information",
                     body: [
                       "This preview does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. A session flag remembers whether you have seen the logo introduction. Your project brief is created in your browser and downloaded only when you request it.",
                       "The portfolio images are original concept artwork. The project studies illustrate creative directions and do not represent commissioned client work.",
-                      "The hero artwork is served from the remote CloudFront URLs supplied for this site. Loading it makes ordinary media requests to that provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.",
+                      "The hero and footer films are served from the remote CloudFront URLs supplied for this site. Service photography is licensed from Unsplash and served locally. Loading it makes ordinary media requests to that provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.",
                     ],
-                  })
-                }
-              >
-                Privacy
-              </button>
-            </div>
-          </div>
-        </footer>
+                  })}/>
         <dialog
           className="detail-dialog"
           ref={dialog}
@@ -795,10 +664,7 @@ export default function App() {
           </div>
           <nav>
             {[...navItems, ["Let’s talk", "contact"]].map(([label, id]) => (
-              <a key={id} href={`#${id}`} onClick={() => menu.current?.close()}>
-                {label}
-                <ArrowUpRight size={25} />
-              </a>
+              <RollingLink key={id} href={`#${id}`} onClick={() => menu.current?.close()}>{label}</RollingLink>
             ))}
           </nav>
           <p>Ideas made extraordinary.</p>

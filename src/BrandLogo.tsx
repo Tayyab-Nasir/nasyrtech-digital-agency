@@ -6,7 +6,7 @@ import { useSiteMotion } from "./MotionExperience";
 // The supplied PNG already has native alpha. Preserve its exact geometry;
 // the filter changes only ink color for light and dark brand placements.
 export function BrandLogo({ symbolOnly = false, tone = "original", animated = false, className = "" }: {
-  symbolOnly?: boolean; tone?: "original" | "blue"; animated?: boolean; className?: string;
+  symbolOnly?: boolean; tone?: "original" | "blue" | "white"; animated?: boolean; className?: string;
 }) {
   const id = useId().replace(/:/g, "");
   const ref = useRef<HTMLSpanElement>(null);
@@ -15,7 +15,7 @@ export function BrandLogo({ symbolOnly = false, tone = "original", animated = fa
   const art = (symbol: boolean) => (
     <svg className={symbol ? "brand-symbol" : "brand-lettering"} viewBox={symbol ? "488 145 560 525" : "65 677 1410 265"} aria-hidden="true">
       <defs><filter id={`${id}-${symbol}`} colorInterpolationFilters="sRGB">
-        <feFlood floodColor={tone === "blue" || symbol ? "#2447ff" : "#ffffff"} /><feComposite in2="SourceAlpha" operator="in" />
+        <feFlood floodColor={tone === "white" ? "#ffffff" : tone === "blue" || symbol ? "#2447ff" : "#ffffff"} /><feComposite in2="SourceAlpha" operator="in" />
       </filter></defs>
       <image href="/images/nasyrtech-logo.png" width="1536" height="1024" filter={`url(#${id}-${symbol})`} />
     </svg>

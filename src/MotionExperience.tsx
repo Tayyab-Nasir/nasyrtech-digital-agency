@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { PropsWithChildren } from "react";
+import type { HTMLMotionProps } from "framer-motion";
 import {
   motion as m,
   MotionConfig,
@@ -8,6 +9,7 @@ import {
   useScroll,
   useSpring,
   useTransform,
+  useAnimationControls,
 } from "framer-motion";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
@@ -78,34 +80,31 @@ export function MotionExperience({
   );
 }
 
+function RollLetters({ text }: { text: string }) {
+  const enabled = useSiteMotion();
+  let position = 0;
+  return <><span className="sr-only">{text}</span><span aria-hidden="true">{text.split(" ").map((word, wi, words) => {
+    const start = position;
+    position += word.length + 1;
+    return <span className="roll-word" key={wi}>{[...word].map((letter, i) => <span className="roll-window" key={i}><m.span className="roll-glyph" variants={{rest:{y:"0%"},rolled:{y:enabled?"-50%":"0%"}}} transition={{duration:enabled?.65:0, delay:enabled?Math.min(.24, Math.abs(start+i-(text.length-1)/2)*.018):0,ease:[.22,1,.36,1]}}><span>{letter}</span><span>{letter}</span></m.span></span>)}{wi < words.length-1 ? " " : ""}</span>;
+  })}</span></>;
+}
+
+export function RollingLink({ children, ...props }: Omit<HTMLMotionProps<"a">, "children"> & {children:string}) {
+  return <m.a {...props} className={`roll-link ${props.className||""}`} initial="rest" whileHover="rolled" whileFocus="rolled"><span className="word-group"><RollLetters text={children}/></span></m.a>;
+}
+
 export function AnimatedWords({ text }: { text: string }) {
   const enabled = useSiteMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { margin: "0px 0px -8% 0px" });
-  return (
-    <span className="word-group" ref={ref}>
-      {text.split(" ").map((word, i, words) => (
-        <span className="word-unit" key={`${word}-${i}`}>
-          <m.span
-            className="word-motion"
-            initial={false}
-            animate={{
-              y: enabled && !inView ? 34 : 0,
-              rotate: enabled && !inView ? 3 : 0,
-            }}
-            transition={{
-              duration: enabled ? 0.8 : 0,
-              delay: enabled && inView ? i * 0.065 : 0,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-          >
-            {word}
-          </m.span>
-          {i < words.length - 1 ? " " : ""}
-        </span>
-      ))}
-    </span>
-  );
+  const controls = useAnimationControls();
+  const roll = () => { controls.set("rest"); if (enabled) void controls.start("rolled"); };
+  useEffect(() => {
+    controls.set("rest");
+    if (inView && enabled) void controls.start("rolled");
+  }, [inView, enabled, controls, text]);
+  return <m.span className="word-group" ref={ref} initial="rest" animate={controls} onPointerEnter={roll}><RollLetters text={text}/></m.span>;
 }
 
 const heroWords = ["matter", "inspire", "connect", "perform"];

@@ -17,12 +17,16 @@ The production output is `dist`. Sites deployment identity and static-directory 
 
 - Cinematic remote-video hero with a glass CTA and looping type-and-delete text: matter, inspire, connect, perform. Text stays fully opaque and the changing word has reserved space to prevent layout shifts.
 - Royal blue #2447ff anchors the controls, showcase, cursor and ticker accents. Light blue #a9beff keeps hero punctuation readable against the film.
-- Framer Motion drives repeatable word entrances, spring cursor feedback, hero depth, image parallax and the scroll-tilted showcase. GSAP handles supporting entrances and the scroll-lit studio statement. Lenis smooths wheel input and preserves native touch scrolling; dialogs temporarily stop page smoothing.
+- Framer Motion drives repeatable character rolls, spring cursor feedback, hero depth, image parallax and the scroll-tilted showcase. GSAP handles supporting entrances and the scroll-lit studio statement. Lenis smooths wheel input and preserves native touch scrolling; dialogs temporarily stop page smoothing.
 - Two opposing typographic tickers follow the second section, followed by a capability carousel with drag, arrow keys, direct selection and previous/next controls. Its shared three-second clock drives the progress bar, countdown and smooth slide change. Manual selection restarts autoplay; explicit pause, focus inside a slide, hidden tabs, off-screen sections and global motion pause suspend it.
 - A once-per-tab-session logo introduction uses the supplied NasyrTech artwork with a reveal, light sweep and animated orbits. It has skip, Escape and footer replay controls. The supplied artwork's native transparency preserves the exact logo in header, menu, footer and animated section marks.
 - Four concept studies, including the in-house NasyrTech identity, use a responsive grid with diagonal 12-by-8 pixel reveals, pointer-responsive squares and accessible project detail dialogs.
 - The exact supplied Skiper 19 SVG path draws on scroll in royal blue beside the connection section, with a complete static path when motion is off. Skiper UI is credited in the footer. The case-study marquee lists actual capabilities rather than unverified clients.
-- Six service accordions, studio/process sections and three original editorial articles.
+- Six hover-expanding service panels inspired by Skiper35, using genuine 4K source photographs and 720/1440/2560/3840px WebP variants. Mobile reflows to tap/focus accordions. Service selection still preselects the project brief.
+- Four process cards combine Framer Motion pointer tilt, animated geometric stage diagrams, and expandable explanations. Their animations pause offscreen and with motion disabled.
+- Section headings roll duplicated character rows on viewport entry and hover. Header, menu, and footer navigation use center-staggered rolls on hover and keyboard focus with one accessible label.
+- The supplied footer composition becomes NasyrTech video and navigation cards, a clickable branded cube opening a concept study, real site actions, and the original oversized wordmark. It uses the exact supplied remote footer film without an overlay, self-hosted Caveat accents, and no invented social or newsletter endpoints.
+- Three original editorial articles open in accessible dialogs.
 - Responsive navigation and native dialogs, explicit motion control and system reduced-motion support. A visitor's motion selection is remembered locally and overrides the system default consistently; reduced-motion CSS no longer suppresses explicitly enabled animation.
 - Three.js is split into a lazy chunk, capped in pixel density, paused off-screen and disposed on unmount. WebGL failure leaves the page usable.
 - The hero uses the exact remote CloudFront video supplied in the user's RIVR reference: a surreal landscape with reflective water, chrome, pale upholstery and blue sculptural objects. Desktop centers the footage; smaller screens crop at 65%. Video pauses off-screen, in hidden tabs and with reduced motion. The new clip has no supplied poster, so a paused visit decodes its first frame without playing. The asset remains remotely hosted.
@@ -47,3 +51,5 @@ Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs
 ## Launch configuration
 
 The Sites deployment starts private. When a custom domain is connected, update canonical URL, Open Graph URL/image, structured data, robots.txt and sitemap.xml together. Search-engine metadata is present; indexing requires a public audience. Connect a real contact destination and replace concept work with approved client material when available.
+
+Service-image source pages, licenses, original dimensions and responsive variants are recorded in `service-image-sources.json`. Stock origins are also embedded in the WebP files. All selected originals exceed 3840 pixels on their long edge; none were upscaled.

@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { motion as m, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { BrandLogo } from "./BrandLogo";
-import { useSiteMotion } from "./MotionExperience";
+import { AnimatedWords, useSiteMotion } from "./MotionExperience";
 import { signaturePath } from "./signaturePath";
 
 // Path supplied by the user from Skiper 19, authored by @gurvinder-singh02.
@@ -14,7 +14,7 @@ export default function ScrollSignature() {
   const length = useSpring(useTransform(scrollYProgress,[0,1],[0,1]),{stiffness:80,damping:24});
   return <section ref={ref} className="signature-section" aria-labelledby="signature-heading">
     <div className="signature-copy"><BrandLogo symbolOnly tone="blue" animated/>
-      <h2 id="signature-heading">One idea.<br/><span>Connected<br/>possibilities.</span></h2>
+      <h2 id="signature-heading"><AnimatedWords text="One idea."/><br/><span><AnimatedWords text="Connected"/><br/><AnimatedWords text="possibilities."/></span></h2>
       <p>From the identity people recognise to the experience they remember. We connect every part of your brand.</p>
       <a href="#contact" className="text-link">Let’s connect the dots <ArrowUpRight size={22}/></a>
     </div>
