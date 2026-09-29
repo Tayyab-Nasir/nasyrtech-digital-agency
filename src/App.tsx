@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowDown,
@@ -23,7 +23,6 @@ import {
   MotionExperience,
   ReadingProgress,
   rememberMotion,
-  ShowcaseFrame,
   TypewriterWord,
 } from "./MotionExperience";
 import CapabilityReel, { CreativeTicker } from "./CapabilityReel";
@@ -37,17 +36,16 @@ import FAQSection from "./FAQSection";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 
 gsap.registerPlugin(ScrollTrigger);
-const WaveGridBackground = lazy(() => import("./WaveGridBackground"));
 const navItems = [
   ["The studio", "about"],
   ["Our work", "work"],
   ["What we do", "services"],
   ["FAQs", "faq"],
 ];
+const heroServiceLabels = ["Branding", "Digital", "Motion", "AI"];
 
 export default function App() {
   const root = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const [dialogContent, setDialogContent] = useState<{
@@ -63,7 +61,6 @@ export default function App() {
       rememberMotion(!value);
       return !value;
     });
-  const [sceneVisible, setSceneVisible] = useState(false);
   const [briefReady, setBriefReady] = useState(false);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [formError, setFormError] = useState("");
@@ -72,18 +69,7 @@ export default function App() {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setMotion(initialMotion());
     preference.addEventListener("change", update);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setSceneVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "150px" },
-    );
-    if (stage.current) observer.observe(stage.current);
     return () => {
-      observer.disconnect();
       preference.removeEventListener("change", update);
     };
   }, []);
@@ -264,12 +250,16 @@ export default function App() {
             </div>
             <div className="hero-base">
               <p className="hero-services">
-                Branding <span>·</span> Digital <span>·</span> Motion{" "}
-                <span>·</span> AI
+                {heroServiceLabels.map((label, index) => (
+                  <span className="hero-service-pair" key={label}>
+                    {index > 0 && <span className="hero-service-dot" aria-hidden="true">·</span>}
+                    <AnimatedWords text={label} play={!intro} />
+                  </span>
+                ))}
               </p>
               <div className="hero-bottom-line">
                 <span>Independent minds. Extraordinary possibilities.</span>
-                <PhysicsLink href="#showcase" className="hero-discover">
+                <PhysicsLink href="#possibilities" className="hero-discover">
                   Explore the possibilities <ArrowDown size={18} />
                 </PhysicsLink>
                 <PhysicsButton
@@ -285,52 +275,6 @@ export default function App() {
                   <span>{motion ? "Pause motion" : "Enable motion"}</span>
                 </PhysicsButton>
               </div>
-            </div>
-          </section>
-          <section
-            className="showcase-section"
-            id="showcase"
-            aria-label="Creative showcase"
-          >
-            <div className="showcase-wrap" ref={stage}>
-              <ShowcaseFrame>
-                <div className="showcase-top">
-                  <Asterisk size={38} weight="bold" />
-                </div>
-                {sceneVisible && <Suspense fallback={null}><WaveGridBackground enabled={motion} colorHigh="#2447ff" vignette={false}/></Suspense>}
-                <h2>
-                  <AnimatedWords text="Good is expected." />
-                  <br />
-                  <AnimatedWords text="Make it" />{" "}
-                  <em>
-                    <AnimatedWords text="matter." />
-                  </em>
-                </h2>
-                <div className="showcase-bottom">
-                  <span>
-                    Ideas that move.
-                    <br />
-                    Experiences that stay.
-                  </span>
-                  <PhysicsLink className="glass-button" href="#work">
-                    Explore our work <ArrowUpRight size={24} />
-                  </PhysicsLink>
-                  <PhysicsButton
-                    className="motion-control"
-                    onClick={toggleMotion}
-                    aria-label={
-                      motion ? "Pause animations" : "Enable animations"
-                    }
-                    title={motion ? "Pause animations" : "Enable animations"}
-                  >
-                    {motion ? (
-                      <Pause size={18} weight="fill" />
-                    ) : (
-                      <Play size={18} weight="fill" />
-                    )}
-                  </PhysicsButton>
-                </div>
-              </ShowcaseFrame>
             </div>
           </section>
           <CreativeTicker />
@@ -559,7 +503,7 @@ export default function App() {
                     title: "Your privacy",
                     tag: "Website information",
                     body: [
-                      "This preview does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. A session flag remembers whether you have seen the logo introduction. Your project brief is created in your browser and downloaded only when you request it.",
+                      "This preview does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The logo introduction appears when the site loads and can also be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.",
                       "The portfolio images are original concept artwork. The project studies illustrate creative directions and do not represent commissioned client work.",
                       "The hero and footer films are served from the remote CloudFront URLs supplied for this site. Service photography is licensed from Unsplash and served locally. Loading it makes ordinary media requests to that provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.",
                     ],

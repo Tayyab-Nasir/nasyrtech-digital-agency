@@ -33,7 +33,6 @@ export function BrandIntro({ onComplete }: { onComplete: () => void }) {
   function finish() {
     if (finished.current) return;
     finished.current = true;
-    try { sessionStorage.setItem("nasyrtech-intro-seen", "yes"); } catch { /* Optional storage. */ }
     setVisible(false);
   }
   useEffect(() => {
@@ -42,7 +41,7 @@ export function BrandIntro({ onComplete }: { onComplete: () => void }) {
     return () => { requestAnimationFrame(() => previousFocus?.focus({ preventScroll: true })); };
   }, []);
   useEffect(() => {
-    const timer = window.setTimeout(finish, enabled ? 2600 : 350);
+    const timer = window.setTimeout(finish, enabled ? 2600 : 1000);
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") finish(); };
     window.addEventListener("keydown", escape);
     return () => { clearTimeout(timer); window.removeEventListener("keydown", escape); };
@@ -60,6 +59,5 @@ export function BrandIntro({ onComplete }: { onComplete: () => void }) {
 }
 
 export function shouldShowIntro() {
-  if (typeof window === "undefined") return false;
-  try { return sessionStorage.getItem("nasyrtech-intro-seen") !== "yes"; } catch { return true; }
+  return typeof window !== "undefined";
 }

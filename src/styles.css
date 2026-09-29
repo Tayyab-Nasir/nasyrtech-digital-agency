@@ -291,88 +291,6 @@ textarea {
 .pill-button:hover svg {
   transform: translate(3px, -3px);
 }
-.showcase-wrap {
-  padding-bottom: 22px;
-  perspective: 1200px;
-}
-.showcase {
-  background: var(--accent-control);
-  color: white;
-  min-height: 600px;
-  padding: 32px 38px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-.showcase-top,
-.showcase-bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  position: relative;
-  z-index: 2;
-}
-.showcase-top {
-  justify-content: flex-end;
-  letter-spacing: 0.025em;
-}
-.showcase h2 {
-  font-size: clamp(48px, 6.1vw, 98px);
-  font-weight: 550;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-  position: relative;
-  z-index: 1;
-  max-width: 750px;
-  margin: 70px 0;
-}
-.showcase h2 em {
-  font-style: normal;
-  color: #bfe7ff;
-}
-.showcase-bottom {
-  color: white;
-  gap: 25px;
-  line-height: 1.5;
-}
-.showcase-bottom > a {
-  margin-left: auto;
-}
-.glass-button {
-  display: flex;
-  color: var(--ink);
-  gap: 20px;
-  align-items: center;
-  background: #ffffffdf;
-  border: 1px solid #ffffff80;
-  border-radius: 50px;
-  padding: 17px 24px;
-  backdrop-filter: blur(16px);
-  box-shadow: inset 0 1px 0 #fff;
-  transition: background 0.3s;
-}
-.glass-button:hover {
-  background: white;
-}
-.motion-control {
-  display: grid;
-  place-items: center;
-  min-height: 45px;
-  min-width: 45px;
-  border: 1px solid #ffffff90;
-  border-radius: 50%;
-  background: #1532d870;
-  color: white;
-  backdrop-filter: blur(10px);
-}
-.motion-control:hover {
-  background: white;
-  color: var(--ink);
-}
 .sculpture-slot {
   position: absolute;
   width: 66%;
@@ -1163,9 +1081,6 @@ dialog::backdrop {
   .hero-caption p {
     font-size: 14px;
   }
-  .showcase {
-    min-height: 500px;
-  }
   .service-summary {
     font-size: 13px;
   }
@@ -1234,28 +1149,9 @@ dialog::backdrop {
   .hero-caption > .pill-button {
     display: none;
   }
-  .showcase {
-    min-height: 460px;
-    padding: 26px;
-  }
-  .showcase h2 {
-    font-size: 7.6vw;
-    margin: 65px 0 85px;
-  }
-  .showcase-top {
-    font-size: 10px;
-  }
   .sculpture-slot {
     width: 80%;
     right: -18%;
-  }
-  .showcase-bottom {
-    font-size: 11px;
-  }
-  .glass-button {
-    padding: 14px 17px;
-    font-size: 12px;
-    gap: 12px;
   }
   .expertise-strip {
     padding: 28px 0;
@@ -1511,50 +1407,11 @@ dialog::backdrop {
     height: 33px;
     flex-shrink: 0;
   }
-  .showcase {
-    min-height: 460px;
-    padding: 22px;
-  }
-  .showcase-top {
-    font-size: 9px;
-    line-height: 1.5;
-    max-width: 100%;
-  }
-  .showcase-top > span {
-    max-width: 180px;
-  }
-  .showcase-top > svg {
-    width: 26px;
-  }
-  .showcase h2 {
-    font-size: 42px;
-    margin: 20px 0 160px;
-    line-height: 1.02;
-    letter-spacing: -0.04em;
-  }
   .sculpture-slot {
     width: 110%;
     height: 85%;
     top: 15%;
     right: -20%;
-  }
-  .showcase-bottom {
-    gap: 12px;
-  }
-  .showcase-bottom > span {
-    display: none;
-  }
-  .showcase-bottom > a {
-    margin-left: 0;
-    margin-right: auto;
-  }
-  .glass-button {
-    font-size: 11px;
-    padding: 13px 15px;
-  }
-  .motion-control {
-    min-height: 42px;
-    min-width: 42px;
   }
   .section {
     padding: 62px 22px;
@@ -1819,14 +1676,6 @@ dialog::backdrop {
   transition-duration: 0s !important;
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-button {
-    background: white;
-    backdrop-filter: none;
-  }
-  .motion-control {
-    background: var(--accent);
-    backdrop-filter: none;
-  }
   dialog::backdrop {
     backdrop-filter: none;
   }
@@ -1853,9 +1702,6 @@ dialog::backdrop {
     height: 70%;
     top: 32%;
     right: -14%;
-  }
-  .showcase h2 {
-    max-width: 290px;
   }
 }
 

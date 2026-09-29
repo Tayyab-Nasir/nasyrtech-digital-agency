@@ -88,3 +88,10 @@ Finish review disposition: ship for the wave/FAQ/physics/menu extension. All sup
 - The existing Site was verified owner-private and its audience was preserved. Public search engines cannot index the private publication; this work prepares the content and technical foundations for a future public launch.
 
 Final review disposition: ship for the three scored corrections. The hero explicitly includes marketing and keeps proper mobile sentence spacing; service detail headings no longer repeat the gallery position counter; DESIGN.md and its JSON sidecar match the seven-category catalog. The reviewer found no regressions from that fix batch. This verdict is bounded to the requested extension, not a new whole-site audit.
+
+## Hero and opening-sequence revision — 2026-09-29
+
+- Removed the complete “Good is expected. Make it matter.” showcase, its wave-grid source and related CSS. The hero now leads directly to the two ticker lanes and the capability reel. The hero exploration link targets `#possibilities`.
+- Repeated reload in the production preview showed the supplied NasyrTech logo reveal again, including in the same tab. Footer replay also opened the introduction. Skip and Escape remain available. Reduced-motion mode shows a brief static logo.
+- The four hero discipline labels have one accessible label each and use the existing clipped letter-roll motion after the introduction exits; a computed glyph transform during the entrance confirmed movement. Desktop 1440 × 960 and mobile 375 × 812 checks showed no horizontal overflow and no gap between hero and ticker. Browser preview error/warning logs were empty.
+- The production build and SEO verification passed. Pre-rendered HTML has seven service categories, 80 offerings and nine FAQs; the removed showcase is absent. No performance score is claimed.

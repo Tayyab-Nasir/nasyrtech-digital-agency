@@ -95,16 +95,16 @@ export function RollingLink({ children, ...props }: Omit<HTMLMotionProps<"a">, "
   return <m.a {...props} className={`roll-link ${props.className||""}`} initial="rest" whileHover="rolled" whileFocus="rolled"><span className="word-group"><RollLetters text={children}/></span></m.a>;
 }
 
-export function AnimatedWords({ text }: { text: string }) {
+export function AnimatedWords({ text, play = true }: { text: string; play?: boolean }) {
   const enabled = useSiteMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { margin: "0px 0px -8% 0px" });
   const controls = useAnimationControls();
-  const roll = () => { controls.set("rest"); if (enabled) void controls.start("rolled"); };
+  const roll = () => { controls.set("rest"); if (enabled && play) void controls.start("rolled"); };
   useEffect(() => {
     controls.set("rest");
-    if (inView && enabled) void controls.start("rolled");
-  }, [inView, enabled, controls, text]);
+    if (inView && enabled && play) void controls.start("rolled");
+  }, [inView, enabled, play, controls, text]);
   return <m.span className="word-group" ref={ref} initial="rest" animate={controls} onPointerEnter={roll}><RollLetters text={text}/></m.span>;
 }
 
@@ -175,27 +175,6 @@ export function HeroBackdrop() {
         style={{ y: enabled ? y : 0, scale: enabled ? scale : 1 }}
       >
         <HeroFilm motion={enabled} />
-      </m.div>
-    </div>
-  );
-}
-
-export function ShowcaseFrame({ children }: PropsWithChildren) {
-  const enabled = useSiteMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "center center"],
-  });
-  const rotate = useTransform(scrollYProgress, [0, 1], [-4, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], [0.9, 1]);
-  return (
-    <div ref={ref} className="showcase-motion-anchor">
-      <m.div
-        className="showcase"
-        style={{ rotate: enabled ? rotate : 0, scale: enabled ? scale : 1 }}
-      >
-        {children}
       </m.div>
     </div>
   );

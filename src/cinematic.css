@@ -205,7 +205,12 @@
   margin: 0 0 44px;
   color: #e7ecf2;
 }
-.hero-services span {
+.hero-service-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+.hero-service-dot {
   color: #a9beff;
 }
 .hero-bottom-line {
@@ -241,11 +246,6 @@
 }
 .hero-discover:hover svg {
   transform: translateY(4px);
-}
-.showcase-section {
-  max-width: 1700px;
-  margin: auto;
-  padding: 86px var(--gutter) 0;
 }
 html:has([data-motion="off"]) {
   scroll-behavior: auto;
@@ -291,9 +291,6 @@ html:has([data-motion="off"]) {
   }
   .hero-discover {
     justify-self: start;
-  }
-  .showcase-section {
-    padding: 52px 24px 0;
   }
 }
 @media (max-width: 520px) {
@@ -371,9 +368,6 @@ html:has([data-motion="off"]) {
         #02050b00 60%,
         #02050bb3
       );
-  }
-  .showcase-section {
-    padding: 38px 22px 0;
   }
 }
 @media (max-height: 600px) and (min-width: 801px) {

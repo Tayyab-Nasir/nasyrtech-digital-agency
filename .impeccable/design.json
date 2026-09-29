@@ -284,48 +284,6 @@
           "oklch(95% 0.0184 266.2)"
         ]
       },
-      "wave-field": {
-        "role": "neutral",
-        "displayName": "Wave Field",
-        "tonalRamp": [
-          "oklch(15% 0.006 264)",
-          "oklch(26% 0.006 264)",
-          "oklch(37% 0.006 264)",
-          "oklch(49% 0.006 264)",
-          "oklch(61% 0.006 264)",
-          "oklch(73% 0.006 264)",
-          "oklch(85% 0.006 264)",
-          "oklch(95% 0.006 264)"
-        ]
-      },
-      "wave-base": {
-        "role": "neutral",
-        "displayName": "Wave Base",
-        "tonalRamp": [
-          "oklch(15% 0.01 267)",
-          "oklch(26% 0.01 267)",
-          "oklch(37% 0.01 267)",
-          "oklch(49% 0.01 267)",
-          "oklch(61% 0.01 267)",
-          "oklch(73% 0.01 267)",
-          "oklch(85% 0.01 267)",
-          "oklch(95% 0.01 267)"
-        ]
-      },
-      "wave-control-border": {
-        "role": "neutral",
-        "displayName": "Wave Control Border",
-        "tonalRamp": [
-          "oklch(15% 0.015 269)",
-          "oklch(26% 0.015 269)",
-          "oklch(37% 0.015 269)",
-          "oklch(49% 0.015 269)",
-          "oklch(61% 0.015 269)",
-          "oklch(73% 0.015 269)",
-          "oklch(85% 0.015 269)",
-          "oklch(95% 0.015 269)"
-        ]
-      },
       "faq-answer": {
         "role": "neutral",
         "displayName": "FAQ Answer",
@@ -426,11 +384,6 @@
         "purpose": "Warm and cool reflected light on the film action."
       },
       {
-        "name": "showcase-glass",
-        "value": "inset 0 1px 0 #fff",
-        "purpose": "Inset edge retained on the opaque white wave-showcase action; backdrop blur is disabled."
-      },
-      {
         "name": "film-title",
         "value": "0 2px 4px #0008, 0 8px 35px #0008",
         "purpose": "Layered text shadow separating fully opaque display words from the film beneath a localized dark veil."
@@ -498,11 +451,6 @@
         "purpose": "Responsive film parallax; motion-off sets y to 0 and scale to 1."
       },
       {
-        "name": "showcase",
-        "value": "Framer Motion; rotate: -4deg to 0; scale: 0.9 to 1; offsets: start end / center center",
-        "purpose": "Responsive scroll-linked showcase alignment."
-      },
-      {
         "name": "cursor",
         "value": "Framer Motion spring; stiffness: 480; damping: 35; ring: 34px / active: 68px; state transition: 0.18s",
         "purpose": "Actual fine-pointer movement activates contextual labels or a bold 24px Phosphor ArrowUpRight SVG; touch input is ignored and exit/blur hides it."
@@ -554,8 +502,8 @@
       },
       {
         "name": "brand-intro",
-        "value": "2600ms animated hold / 350ms static; exit: -100% y over 0.7s, ease [0.76, 0, 0.24, 1]; reduced exit: opacity 0 over 0.1s",
-        "purpose": "Once per tab under sessionStorage nasyrtech-intro-seen; immediate skip, Escape and footer replay. Uses the original native-alpha logo and restores focus."
+        "value": "2600ms animated hold / 1000ms static; exit: -100% y over 0.7s, ease [0.76, 0, 0.24, 1]; reduced exit: opacity 0 over 0.1s",
+        "purpose": "Runs on every page load; immediate skip, Escape and footer replay. Uses the original native-alpha logo and restores focus."
       },
       {
         "name": "brand-reveal",
@@ -648,11 +596,6 @@
         "purpose": "Exact supplied remote blue film has no overlay or tint. White action plate remains opaque; blue handwritten invitation and ink CTA keep stable contrast. Pause exposes the decoded frame, with #143bea loading fallback."
       },
       {
-        "name": "wave-grid",
-        "value": "Vengeance UI; gridSize:24 at <=760px, otherwise 36; DPR<=1.5; MAX_TRAIL:32; amplitude:.4; speed:6; frequency:1.2; width:3; maxHeight:.4; jitter:.2; vignette:false",
-        "purpose": "Royal-blue ripple peaks on pale tiles. Lazy-load near section; stop offscreen/hidden or motion-off; retain static frame or CSS fallback. Paper veil: linear-gradient(90deg, #fcfcfaf5, #fcfcfad9 36%, #fcfcfa00 78%); at 760px: linear-gradient(90deg, #fcfcfaed, #fcfcfac4 50%, #fcfcfa24)."
-      },
-      {
         "name": "control-spring",
         "value": "Framer Motion; x:clamp(-9px, pointerOffsetX*.16, 9px); y:clamp(-7px, pointerOffsetY*.2, 7px); stiffness:260; damping:16; mass:.55; press scale:.94, stiffness:360, damping:19",
         "purpose": "Mouse attraction and press feedback for CTA/social controls. Exit/cancel/blur recenter; motion-off jumps translation to zero and removes press scaling. Rolling navigation stays unchanged."
@@ -740,14 +683,6 @@
       "css": ".ds-outline{display:inline-flex;align-items:center;justify-content:center;gap:24px;border:1px solid var(--ink,#151515);border-radius:50px;padding:17px 24px;min-height:52px;font-family:\"Archivo Variable\", sans-serif;font-size:14px;cursor:pointer;transition:background .25s,color .25s;background:transparent;color:var(--ink,#151515)}.ds-outline:hover{background:var(--accent-control,#2447ff);border-color:var(--accent-control,#2447ff);color:#fff}.ds-outline:focus-visible{outline:3px solid var(--accent,#2447ff);outline-offset:5px}.ds-outline svg{transition:transform .3s var(--ease,cubic-bezier(.16,1,.3,1))}.ds-outline:hover svg{transform:translate(3px,-3px)}"
     },
     {
-      "name": "Showcase White Pill",
-      "kind": "button",
-      "refersTo": "button-glass",
-      "description": "Opaque white action with ink text and a pale border on the light wave showcase; the app adds bounded spring feedback.",
-      "html": "<div class=\"ds-showcase-context\"><button class=\"ds-glass\">Explore our work <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M6 18 18 6M6 6h12v12\"/></svg></button></div>",
-      "css": ".ds-showcase-context{background:#eef0f4;padding:32px}.ds-glass{display:inline-flex;gap:20px;align-items:center;background:#fff;color:var(--ink,#151515);border:1px solid #d8dbe5;border-radius:50px;padding:17px 24px;backdrop-filter:none;box-shadow:inset 0 1px 0 #fff;font-family:\"Archivo Variable\", sans-serif;font-size:12px;cursor:pointer;transition:background .3s}.ds-glass:hover{background:#fff}.ds-glass:focus-visible{outline:3px solid var(--accent,#2447ff);outline-offset:5px}@media(prefers-reduced-transparency:reduce){.ds-glass{background:#fff;backdrop-filter:none}}"
-    },
-    {
       "name": "Cinematic Glass Pill",
       "kind": "button",
       "refersTo": "button-cinematic",
@@ -829,7 +764,7 @@
   ],
   "narrative": {
     "northStar": "Cinematic Editorial",
-    "overview": "NasyrTech combines a spacious white, black and royal-blue agency identity with a dark, immersive film surface. The supplied circuit-N logo and custom lettering anchor the identity; oversized Archivo type, sharp photographic crops and open editorial layouts carry it across both environments. The user-selected Buzz direction remains visible in scale, editorial layout and movement, with the subsequently requested blue palette; the supplied cinematic hero adds a distinct material treatment without changing the type family or scrollable page.\n\nMotion gives the page a continuous rhythm: fully opaque character rolls, a repeating type-and-delete hero, scroll depth, opposing tickers and a draggable capability reel. A short logo introduction, diagonal pixel reveals and the supplied scroll-drawn path extend this same visual world. The user-pinned extension adds sideways photographic services, four dimensional process cards and paired rounded footer cards with Caveat accents and an actual-logo cube. The pale tiled wave field and film create atmosphere while navigation and content remain usable with motion paused. A remembered visitor choice controls the experience; the first visit respects the system's reduced-motion preference.",
+    "overview": "NasyrTech combines a spacious white, black and royal-blue agency identity with a dark, immersive film surface. The supplied circuit-N logo and custom lettering anchor the identity; oversized Archivo type, sharp photographic crops and open editorial layouts carry it across both environments. The user-selected Buzz direction remains visible in scale, editorial layout and movement, with the subsequently requested blue palette; the supplied cinematic hero adds a distinct material treatment without changing the type family or scrollable page.\n\nMotion gives the page a continuous rhythm: fully opaque character rolls, a repeating type-and-delete hero, scroll depth, opposing tickers and a draggable capability reel. A logo introduction on every page load, diagonal pixel reveals and the supplied scroll-drawn path extend this same visual world. The user-pinned extension adds sideways photographic services, four dimensional process cards and paired rounded footer cards with Caveat accents and an actual-logo cube. The hero film creates atmosphere while navigation and content remain usable with motion paused. A remembered visitor choice controls the experience; the first visit respects the system's reduced-motion preference.",
     "keyCharacteristics": [
       "Large neutral grotesk typography with compact heading tracking.",
       "Paper, ink and royal-blue accents with restrained rules and tiled depth.",
@@ -841,7 +776,7 @@
     "rules": [
       {
         "name": "The Blue Roles Rule",
-        "body": "Use royal blue consistently across identity, showcase and controls; reserve deep royal for darker action states and pale blues for highlights on dark or blue fields.",
+        "body": "Use royal blue consistently across identity, typography and controls; reserve deep royal for darker action states and pale blues for highlights on dark or blue fields.",
         "section": "colors"
       },
       {

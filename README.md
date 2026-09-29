@@ -1,6 +1,6 @@
 # NasyrTech
 
-A responsive digital-agency site built with React 19, TypeScript, Vite, Framer Motion, GSAP, Lenis and Three.js. Self-hosted Archivo variable type, original generated WebP concept artwork, and a cursor-reactive Three.js wave-grid background.
+A responsive digital-agency site built with React 19, TypeScript, Vite, Framer Motion, GSAP and Lenis. It uses self-hosted Archivo variable type, original generated WebP concept artwork, and a cinematic video hero.
 
 ## Run
 
@@ -16,10 +16,10 @@ The production build pre-renders the complete homepage, including all seven serv
 ## Experience
 
 - Cinematic remote-video hero with a glass CTA and looping type-and-delete text: matter, inspire, connect, perform. Text stays fully opaque and the changing word has reserved space to prevent layout shifts.
-- Royal blue #2447ff anchors the controls, showcase, cursor and ticker accents. Light blue #a9beff keeps hero punctuation readable against the film.
-- Framer Motion drives repeatable character rolls, spring cursor feedback, hero depth, image parallax and the scroll-tilted showcase. GSAP handles supporting entrances and the scroll-lit studio statement. Lenis smooths wheel input and preserves native touch scrolling; dialogs temporarily stop page smoothing.
-- Two opposing typographic tickers follow the second section, followed by a capability carousel with drag, arrow keys, direct selection and previous/next controls. Its shared three-second clock drives the progress bar, countdown and smooth slide change. Manual selection restarts autoplay; explicit pause, focus inside a slide, hidden tabs, off-screen sections and global motion pause suspend it.
-- A once-per-tab-session logo introduction uses the supplied NasyrTech artwork with a reveal, light sweep and animated orbits. It has skip, Escape and footer replay controls. The supplied artwork's native transparency preserves the exact logo in header, menu, footer and animated section marks.
+- Royal blue #2447ff anchors the controls, cursor and ticker accents. Light blue #a9beff keeps hero punctuation readable against the film.
+- Framer Motion drives repeatable character rolls, spring cursor feedback, hero depth and image motion. GSAP handles supporting entrances and the scroll-lit studio statement. Lenis smooths wheel input and preserves native touch scrolling; dialogs temporarily stop page smoothing.
+- The four hero service labels roll into view after the logo introduction. Two opposing typographic tickers follow the hero directly, then a capability carousel with drag, arrow keys, direct selection and previous/next controls. Its shared three-second clock drives the progress bar, countdown and smooth slide change. Manual selection restarts autoplay; explicit pause, focus inside a slide, hidden tabs, off-screen sections and global motion pause suspend it.
+- A logo introduction plays on every page load using the supplied NasyrTech artwork with a reveal, light sweep and animated orbits. It has skip, Escape and footer replay controls. With motion off, it shows a brief static introduction. The supplied artwork's native transparency preserves the exact logo in header, menu, footer and animated section marks.
 - Four concept studies, including the in-house NasyrTech identity, use a responsive grid with diagonal 12-by-8 pixel reveals, pointer-responsive squares and accessible project detail dialogs.
 - The exact supplied Skiper 19 SVG path draws on scroll in royal blue beside the connection section, with a complete static path when motion is off. Skiper UI is credited in the footer. The case-study marquee lists actual capabilities rather than unverified clients.
 - Seven hover-expanding service panels inspired by Skiper35, using genuine 4K source photographs and 720/1440/2560/3840px WebP variants. Mobile reflows to tap/focus accordions. Service selection still preselects the project brief.
@@ -30,7 +30,6 @@ The production build pre-renders the complete homepage, including all seven serv
 - CTA buttons and social icons use Framer Motion springs. LinkedIn, Facebook and Instagram profiles are pending; their buttons show an honest coming-soon status.
 - The navigation menu icon is visible on desktop and mobile; its links roll on hover and keyboard focus.
 - Responsive navigation and native dialogs, explicit motion control and system reduced-motion support. A visitor's motion selection is remembered locally and overrides the system default consistently; reduced-motion CSS no longer suppresses explicitly enabled animation.
-- Three.js is split into a lazy chunk, capped in pixel density, paused off-screen and disposed on unmount. WebGL failure leaves the page usable.
 - The hero uses the exact remote CloudFront video supplied in the user's RIVR reference: a surreal landscape with reflective water, chrome, pale upholstery and blue sculptural objects. Desktop centers the footage; smaller screens crop at 65%. Video pauses off-screen, in hidden tabs and with reduced motion. The new clip has no supplied poster, so a paused visit decodes its first frame without playing. The asset remains remotely hosted.
 - Contact validates a brief and downloads a text file locally. It sends no email, makes no submission request and stores no entries. A receiving address and delivery service must be supplied before live inquiries can be enabled.
 
@@ -48,7 +47,7 @@ Motion/component research: [AnimMaster](https://animmasterlib.dev/), [Skiper UI]
 
 Visual research: [MotionSites](https://motionsites.ai/), [Scene](https://sceneai.art/), [Layers](https://www.getlayers.ai/), and [Awwwards agency gallery](https://www.awwwards.com/websites/agency/).
 
-Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs` under the user's `.codex/skills`. Their relevant design, review, and 3D guidance informed the build; the supplied wave-grid component does not use a photograph-reconstruction pipeline.
+Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs` under the user's `.codex/skills`. Their relevant design and review guidance informed the build.
 
 ## Launch configuration
 

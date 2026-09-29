@@ -27,7 +27,6 @@ CURRENT INTERACTION EXTENSION (2026-09-29): The user pins Skiper35 sideways hove
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
 
-
 ## Direction contract — wave / FAQ / controls (2026-09-29)
 THESIS: Turn the second showcase into a responsive tiled wave surface and replace the Ideas list with useful questions about commissioning agency work.
 OWN-WORLD: Preserve Archivo, paper and royal blue. The supplied Vengeance cube grid replaces the solid blue field and sculpture; a local paper veil protects dark showcase lettering.
@@ -45,3 +44,12 @@ STORY: Discover seven connected disciplines, inspect specific deliverables, and 
 FIRST VIEWPORT: Existing hero layout stays; its supporting copy names design, development, marketing and AI. The gallery's active detail contains concise service-led copy, grouped deliverables and a project CTA.
 FORM: Code-led, user-pinned content extension with no new routes or redesign. Persuade/Read; pre-render the same homepage content as HTML for visitors and crawlers, with no bot-specific version. All service detail copy exists in the document.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+
+## Direction contract — hero and opening sequence (latest, 2026-09-29)
+THESIS: Let the NasyrTech hero carry the opening alone, followed immediately by its kinetic capability narrative.
+OWN-WORLD: Preserve the cinematic film, supplied circuit-N artwork, Archivo, warm paper and royal blue. Remove the “Good is expected. Make it matter.” showcase and its wave grid in full.
+STORY: Logo reveal on every load -> cinematic agency hero with rolling Branding, Digital, Motion and AI labels -> opposing ticker lanes -> timed capability reel -> concept work and services.
+FIRST VIEWPORT: Keep the established hero composition, type scale and readable title. The four discipline labels roll after the logo introduction clears. The hero exploration action goes to the capability reel.
+FORM: Code-led revision from the user's attached screenshot and direct instruction; no new visual concept or section is introduced.
+MOTION: The exact supplied logo reveals on each page load and can be skipped, dismissed by Escape or replayed from the footer. Reduced-motion visitors see a brief static logo. Character rolls use the established clipped two-row treatment with one accessible label.
+FINISH: Confirm the showcase is absent in rendered HTML and browser, intro returns on reload, rolling labels are visible, and desktop/mobile hero-to-ticker transitions have no overflow.
