@@ -256,7 +256,7 @@ The three capability directions are Brand, Digital, and Motion & play. Direct-se
 
 ### Cinematic and Sculptural Media
 
-Keep the exact user-supplied remote video and poster as remote assets. The poster remains when video playback is unavailable; no meaningful content depends on the media. The reflective sculpture is decorative and lazy-loaded near its section, with cool-blue lighting. Generated concept imagery follows the blue direction, including the cobalt VORA artwork.
+Keep the exact remote video supplied in the user's latest RIVR background reference. The surreal landscape, reflective water, chrome column, pale chair and blue objects sit beneath NasyrTech's existing dark veil and white typography. Center the footage on desktop and crop at 65% below 1024px. No poster was supplied for this replacement; decode its first frame without playing when motion is disabled, with the dark hero field as the network fallback. No meaningful content depends on the media. The reflective sculpture is decorative and lazy-loaded near its section, with cool-blue lighting. Generated concept imagery follows the blue direction, including the cobalt VORA artwork.
 
 The hero repeatedly types and deletes matter, inspire, connect and perform. Space reserved for the longest word prevents layout shifts; paused or offscreen typing returns to matter, and the visible string is excluded from repetitive screen-reader announcements. The underline draws from the left. Hero and editorial word entrances remain opaque; their movement does not control readability.
 

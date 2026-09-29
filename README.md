@@ -23,7 +23,7 @@ The production output is `dist`. Sites deployment identity and static-directory 
 - Six service accordions, studio/process sections and three original editorial articles.
 - Responsive navigation and native dialogs, explicit motion control and system reduced-motion support. A visitor's motion selection is remembered locally and overrides the system default consistently; reduced-motion CSS no longer suppresses explicitly enabled animation.
 - Three.js is split into a lazy chunk, capped in pixel density, paused off-screen and disposed on unmount. WebGL failure leaves the page usable.
-- The hero uses the exact user-supplied remote CloudFront video and poster. They remain remotely hosted. Video pauses off-screen, in hidden tabs and with reduced motion; a fresh reduced-motion visit loads the poster without requesting the MP4. Availability of those remote assets remains a dependency.
+- The hero uses the exact remote CloudFront video supplied in the user's RIVR reference: a surreal landscape with reflective water, chrome, pale upholstery and blue sculptural objects. Desktop centers the footage; smaller screens crop at 65%. Video pauses off-screen, in hidden tabs and with reduced motion. The new clip has no supplied poster, so a paused visit decodes its first frame without playing. The asset remains remotely hosted.
 - Contact validates a brief and downloads a text file locally. It sends no email, makes no submission request and stores no entries. A receiving address and delivery service must be supplied before live inquiries can be enabled.
 
 Portfolio concepts are demonstrations, not claims about completed client work. No client metrics, testimonials or awards have been invented. Artwork prompts are in `.openai/asset-provenance.txt`.

@@ -1,25 +1,29 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 const videoUrl =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260912_104303_0c6d60b2-9353-408e-9449-585108a22fb5.mp4";
-const posterUrl =
-  "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/130837c4-0244-4f37-9c61-8d801d93fd29.jpg";
+  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260428_193507_4286c423-2fd9-4efd-92bd-91a939453fc1.mp4";
 
 export default function HeroFilm({ motion }: { motion: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [requested, setRequested] = useState(motion);
 
   useEffect(() => {
-    if (motion) setRequested(true);
     const element = video.current;
     if (!element) return;
     let visible = true;
     const sync = () => {
-      if (motion && visible && !document.hidden && requested) {
+      if (motion && visible && !document.hidden) {
         element.play()?.catch(() => {
-          /* The poster remains if autoplay is unavailable. */
+          /* The still frame or navy fallback remains if autoplay is unavailable. */
         });
       } else element.pause();
+    };
+    const prepareStill = () => {
+      // The replacement clip has no poster. Decode its own first frame without
+      // playing for visitors who prefer reduced motion.
+      if (!motion && element.currentTime === 0 && element.readyState >= 1) {
+        element.currentTime = 0.001;
+      }
+      sync();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -27,15 +31,17 @@ export default function HeroFilm({ motion }: { motion: boolean }) {
     });
     observer.observe(element);
     element.addEventListener("loadeddata", sync);
+    element.addEventListener("loadedmetadata", prepareStill);
     document.addEventListener("visibilitychange", sync);
-    sync();
+    prepareStill();
     return () => {
       observer.disconnect();
       element.removeEventListener("loadeddata", sync);
+      element.removeEventListener("loadedmetadata", prepareStill);
       document.removeEventListener("visibilitychange", sync);
       element.pause();
     };
-  }, [motion, requested]);
+  }, [motion]);
 
   return (
     <video
@@ -45,9 +51,8 @@ export default function HeroFilm({ motion }: { motion: boolean }) {
       muted
       loop
       playsInline
-      preload={requested ? "auto" : "none"}
-      poster={posterUrl}
-      src={requested ? videoUrl : undefined}
+      preload={motion ? "auto" : "metadata"}
+      src={videoUrl}
       aria-hidden="true"
       tabIndex={-1}
     />

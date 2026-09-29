@@ -24,3 +24,7 @@ The agency name and service range are supplied. No client list, completed projec
 
 ## Open Decisions
 The user confirmed that email is not set up yet. The inquiry form validates and downloads a project brief locally; it never claims to send. Add a verified receiving address and a delivery integration before enabling direct inquiries.
+
+## Hero background replacement — 2026-09-29
+
+The user supplied the RIVR reference specifically to replace the hero background. Use its exact remote MP4, ending hf_20260428_193507_4286c423-2fd9-4efd-92bd-91a939453fc1.mp4. Preserve NasyrTech typography, copy, typing animation, motion controls and the rest of the page. The new clip supersedes the earlier golden-light video and poster; paused visits show the replacement video's first frame without playback.

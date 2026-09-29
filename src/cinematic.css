@@ -63,6 +63,11 @@
   object-fit: cover;
   object-position: center;
 }
+@media (max-width: 1023px) {
+  .hero-film {
+    object-position: 65% center;
+  }
+}
 .hero-veil {
   z-index: -1;
   background:

@@ -25,3 +25,11 @@ Portfolio artwork is original concept work, labeled accordingly, and optimized a
 Visual evidence is saved locally in `.impeccable/review/` and excluded from source publishing. Individual viewport captures are authoritative; this browser's automatic full-page stitching repeated bands and is not reliable evidence.
 
 No numerical Lighthouse or Core Web Vitals score is claimed. The Site's existing owner-private audience is preserved. Email delivery remains unconfigured because the user confirmed no receiving email is ready.
+
+## RIVR background replacement — 2026-09-29
+
+- The hero uses the exact MP4 from the latest user attachment; the old video and poster are removed from runtime code.
+- At 1280px, the remote video reached readyState 4 and played past four seconds with muted and loop enabled. The desktop screenshot shows the new landscape behind the existing readable hero typography.
+- At 375px, the crop is 65% 50%, headline opacity is 1 and there is no horizontal overflow. The mobile screenshot shows the existing CTA and motion control over the replacement footage.
+- After pausing and reloading, the video remained paused at 0.001 seconds with readyState 4, displaying its own decoded still frame. No stale poster is used.
+- Motion was restored after verification. Browser diagnostics contained no runtime errors. All other motion and page behavior is retained from the previous verified revision.
