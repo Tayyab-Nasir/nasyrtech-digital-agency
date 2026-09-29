@@ -254,7 +254,7 @@
       {
         "name": "film-title",
         "value": "0 2px 4px #0008, 0 8px 35px #0008",
-        "purpose": "Layered text shadow separating fully opaque display words from the film beneath a localized dark veil."
+        "purpose": "Layered text shadow separating fully opaque display words from the film above the user-requested 10% black overlay."
       },
       {
         "name": "cinematic-hover",

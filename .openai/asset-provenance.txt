@@ -51,3 +51,5 @@ Preserve exactly: the landscape 3:2 composition and framing; the black over-ear 
 Constraints: single faithful palette edit of the supplied image. No new objects, no layout or branding changes. Keep the headphones black. No pink, magenta, or purple anywhere. Preserve crisp shadows and natural blue studio reflections.
 
 Hero background replacement (2026-09-29): User supplied exact remote MP4 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260428_193507_4286c423-2fd9-4efd-92bd-91a939453fc1.mp4 in the RIVR reference prompt. Used remotely, not downloaded or localized. No matching poster supplied; the paused video decodes its own first frame.
+
+Current hero background (2026-09-29): User supplied exact SceneAI MP4 https://cdn.sceneai.art/Hero%20Section%20Video/247f75dd-335a-4aaa-ba65-47df2f7b24b9.mp4 in the Qumica prompt and clarified background/overlay only. The space-encoded URL preserves the supplied path. Remote media is not downloaded or localized. Opacity 1, no filter, 10% black overlay.

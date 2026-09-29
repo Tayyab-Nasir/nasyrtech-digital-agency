@@ -28,3 +28,7 @@ The user confirmed that email is not set up yet. The inquiry form validates and 
 ## Hero background replacement — 2026-09-29
 
 The user supplied the RIVR reference specifically to replace the hero background. Use its exact remote MP4, ending hf_20260428_193507_4286c423-2fd9-4efd-92bd-91a939453fc1.mp4. Preserve NasyrTech typography, copy, typing animation, motion controls and the rest of the page. The new clip supersedes the earlier golden-light video and poster; paused visits show the replacement video's first frame without playback.
+
+## Qumica reference — background only
+
+The user clarified “Only the background and overlay.” Replace the previous film with the exact SceneAI rocket MP4, keep it at 100% opacity, and use a uniform 10% black overlay on all screen sizes. Center the video. Preserve the existing NasyrTech hero layout, typography, typing animation, copy, navigation and CTAs. The Qumica nav, social-proof claims, headline, buttons and integration logos are outside this revision.

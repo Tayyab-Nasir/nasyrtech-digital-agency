@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 const videoUrl =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260428_193507_4286c423-2fd9-4efd-92bd-91a939453fc1.mp4";
+  "https://cdn.sceneai.art/Hero%20Section%20Video/247f75dd-335a-4aaa-ba65-47df2f7b24b9.mp4";
 
 export default function HeroFilm({ motion }: { motion: boolean }) {
   const video = useRef<HTMLVideoElement>(null);

@@ -33,3 +33,10 @@ No numerical Lighthouse or Core Web Vitals score is claimed. The Site's existing
 - At 375px, the crop is 65% 50%, headline opacity is 1 and there is no horizontal overflow. The mobile screenshot shows the existing CTA and motion control over the replacement footage.
 - After pausing and reloading, the video remained paused at 0.001 seconds with readyState 4, displaying its own decoded still frame. No stale poster is used.
 - Motion was restored after verification. Browser diagnostics contained no runtime errors. All other motion and page behavior is retained from the previous verified revision.
+
+## SceneAI background and minimal overlay — 2026-09-29
+
+- User confirmed background/overlay only; App.tsx and the hero content/layout are unchanged.
+- Desktop and 375px mobile inspected. Both computed video opacity 1, filter none, centered cropping, and overlay rgba(0, 0, 0, 0.1) with background-image none. Previous mobile gradient override was removed.
+- Exact SceneAI source reached readyState 4, played and looped, and remained muted. No browser runtime errors or horizontal overflow were observed.
+- TypeScript/Vite production build passed. Existing motion controls, typewriter, parallax and paused-frame behavior remain in place.

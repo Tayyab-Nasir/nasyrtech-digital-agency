@@ -62,29 +62,11 @@
 .hero-film {
   object-fit: cover;
   object-position: center;
-}
-@media (max-width: 1023px) {
-  .hero-film {
-    object-position: 65% center;
-  }
+  opacity: 1;
 }
 .hero-veil {
   z-index: -1;
-  background:
-    radial-gradient(
-      ellipse at 50% 47%,
-      #03060cb3 0%,
-      #03060c80 50%,
-      #03060c20 75%,
-      transparent 100%
-    ),
-    linear-gradient(
-      180deg,
-      #02050bb3,
-      transparent 27%,
-      #02050b14 65%,
-      #02050bc9
-    );
+  background: rgb(0 0 0 / 10%);
 }
 .cinematic-content {
   width: 100%;
@@ -354,23 +336,6 @@ html:has([data-motion="off"]) {
   }
   .hero-discover {
     gap: 8px;
-  }
-  .hero-veil {
-    background:
-      radial-gradient(
-        ellipse at 50% 44%,
-        #03060cb3,
-        #03060c80 55%,
-        #03060c20 80%,
-        transparent
-      ),
-      linear-gradient(
-        180deg,
-        #02050bb3,
-        #02050b00 30%,
-        #02050b00 60%,
-        #02050bb3
-      );
   }
   .showcase-section {
     padding: 38px 22px 0;
