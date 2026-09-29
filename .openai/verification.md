@@ -34,9 +34,17 @@ No numerical Lighthouse or Core Web Vitals score is claimed. The Site's existing
 - After pausing and reloading, the video remained paused at 0.001 seconds with readyState 4, displaying its own decoded still frame. No stale poster is used.
 - Motion was restored after verification. Browser diagnostics contained no runtime errors. All other motion and page behavior is retained from the previous verified revision.
 
-## SceneAI background and minimal overlay — 2026-09-29
+## Logo, timed reel and case studies — 2026-09-29
 
-- User confirmed background/overlay only; App.tsx and the hero content/layout are unchanged.
-- Desktop and 375px mobile inspected. Both computed video opacity 1, filter none, centered cropping, and overlay rgba(0, 0, 0, 0.1) with background-image none. Previous mobile gradient override was removed.
-- Exact SceneAI source reached readyState 4, played and looped, and remained muted. No browser runtime errors or horizontal overflow were observed.
-- TypeScript/Vite production build passed. Existing motion controls, typewriter, parallax and paused-frame behavior remain in place.
+- The current build retains the restored RIVR landscape hero. The superseded Qumica rocket source is absent from the current runtime.
+- New logo placements were visually inspected at 1440px, 375px and the actual 908px browser width. No horizontal document overflow was measured. The original supplied image is used in the introduction and in-house study. Final review revealed its native alpha already supports small marks; the unnecessary generated reproduction was removed and the exact supplied geometry now supplies all placements.
+- The once-per-tab introduction exposes only its dialog while the page is inert. Tab remains on the skip control, Escape dismisses the introduction, and the footer replay action works. With reduced motion, the full logo appears briefly without the animated reveal.
+- The carousel visibly advances automatically. A 3,000 ms RAF clock drives both the countdown and progress bar. Direct Brand selection restarted it; the next Digital heading appeared approximately 2,660 ms after the subsequent browser state read, consistent with the elapsed UI-action time. Exact millisecond timing across devices is not claimed. Explicit pause changes the visible timer to 'Paused / 3s'; global motion-off also suspends it. Manual selection now restarts the clock instead of stopping autoplay, superseding the prior verification note.
+- Four case-study cards render, with a two-column desktop grid and one-column mobile layout. Enter opens VORA details; Escape returns focus to its tile. The focused tile reveals all 96 overlay cells and its information plate remains readable.
+- The supplied royal-blue SVG was observed at normalized path lengths 0.438 and 0.674 after scrolling. The sticky composition keeps its drawing visible beside the copy. Motion-off displays the complete path at length 1.
+- The global motion preference was restored to enabled after checks. Browser error logs were empty. A final TypeScript/Vite build passed: main 414.91 kB, motion 168.91 kB, Three.js 482.05 kB before gzip. No performance score is claimed.
+- The mechanical design scan found only an existing padding-transition warning for the retired .project-card selector in src/motion.css. New runtime components did not introduce detector findings.
+- Review evidence is stored in the ignored .impeccable/review directory. These are individual viewport captures; no stitched full-page screenshot is used as evidence.
+- Privacy copy now discloses the optional session flag for the introduction, in addition to the existing motion preference. Project form entries remain local and are not stored or submitted.
+
+Final review: the fresh reviewer found no material visual gap in the requested extension, requested reconciliation of obsolete durable design rules, then scored that documentation fix resolved with disposition ship. DESIGN.md and its JSON sidecar now match the final source. The last logo recaptures use the original supplied native alpha; source and published-image RGBA arrays were verified identical.

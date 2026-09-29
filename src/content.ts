@@ -38,6 +38,19 @@ export const projects = [
       "Scope explored: campaign identity, 3D art direction, motion language, and interactive experience concepts. This is self-initiated exploratory work.",
     ],
   },
+  {
+    name: "NasyrTech",
+    description: "Our identity, brought to life.",
+    type: "Identity & motion system",
+    image: "/images/nasyrtech-logo.png",
+    alt: "The supplied NasyrTech circuit N symbol and custom wordmark in white and blue",
+    tags: ["Identity", "Motion", "Digital"],
+    body: [
+      "An in-house brand exploration built around the NasyrTech mark: a circuit-inspired N, custom lettering, and a distinct blue signature.",
+      "The identity moves from a short opening sequence into quiet moments throughout the digital experience. The original supplied logo artwork anchors every variation.",
+      "Scope: brand application, logo motion and interactive website direction. This is our own identity study, not a commissioned client engagement."
+    ],
+  },
 ];
 export const services = [
   {

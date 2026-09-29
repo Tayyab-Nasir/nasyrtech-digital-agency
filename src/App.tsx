@@ -21,13 +21,15 @@ import {
   HeroBackdrop,
   initialMotion,
   MotionExperience,
-  ParallaxImage,
   ReadingProgress,
   rememberMotion,
   ShowcaseFrame,
   TypewriterWord,
 } from "./MotionExperience";
 import CapabilityReel, { CreativeTicker } from "./CapabilityReel";
+import { BrandLogo, BrandIntro, shouldShowIntro } from "./BrandLogo";
+import CaseStudies from "./CaseStudies";
+import ScrollSignature from "./ScrollSignature";
 
 gsap.registerPlugin(ScrollTrigger);
 const Sculpture = lazy(() => import("./Sculpture"));
@@ -50,6 +52,7 @@ export default function App() {
     body: string[];
   } | null>(null);
   const [motion, setMotion] = useState(initialMotion);
+  const [intro, setIntro] = useState(shouldShowIntro);
   const toggleMotion = () =>
     setMotion((value) => {
       rememberMotion(!value);
@@ -197,15 +200,16 @@ export default function App() {
     "We make brands impossible to scroll past. And experiences worth staying for.";
 
   return (
-    <MotionExperience enabled={motion}>
-      <div ref={root} data-motion={motion ? "on" : "off"}>
+    <MotionExperience enabled={motion} suspended={intro}>
+      {intro && <BrandIntro onComplete={() => setIntro(false)} />}
+      <div ref={root} data-motion={motion ? "on" : "off"} inert={intro} aria-hidden={intro || undefined}>
         <ReadingProgress />
         <a className="skip-link" href="#main">
           Skip to content
         </a>
         <header className="site-header" id="top">
           <a className="wordmark" href="#top" aria-label="NasyrTech home">
-            nasyrtech<span>™</span>
+            <BrandLogo animated />
           </a>
           <nav aria-label="Main navigation">
             {navItems.map(([label, id]) => (
@@ -334,68 +338,7 @@ export default function App() {
           </section>
           <CreativeTicker />
           <CapabilityReel />
-          <section
-            className="section work"
-            id="work"
-            aria-labelledby="work-heading"
-          >
-            <div className="section-heading reveal">
-              <h2 id="work-heading">
-                <AnimatedWords text="A little taste" />
-                <br />
-                <AnimatedWords text="of" />{" "}
-                <span className="soft-word">
-                  <AnimatedWords text="what’s possible." />
-                </span>
-              </h2>
-              <div className="section-intro">
-                <p>
-                  Different challenges.
-                  <br />
-                  The same obsession with the details.
-                </p>
-                <span className="small-note">
-                  Selected concept studies / 2026
-                </span>
-              </div>
-            </div>
-            <div className="project-grid">
-              {projects.map((project, i) => (
-                <button
-                  className={`project-card project-${i} reveal`}
-                  key={project.name}
-                  onClick={() => showProject(i)}
-                  aria-label={`Explore ${project.name} concept study`}
-                  data-cursor="VIEW"
-                >
-                  <div className="project-image">
-                    <ParallaxImage src={project.image} alt={project.alt} />
-                    <span className="project-view">
-                      Explore project <ArrowUpRight size={22} />
-                    </span>
-                    <div className="project-badges">
-                      {project.tags.map((tag) => (
-                        <span key={tag}>{tag}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="project-meta">
-                    <div>
-                      <h3>{project.name}</h3>
-                      <p>{project.description}</p>
-                    </div>
-                    <ArrowUpRight size={29} />
-                  </div>
-                </button>
-              ))}
-            </div>
-            <div className="work-footnote">
-              <span>Original explorations of our creative capabilities.</span>
-              <a className="text-link" href="#contact">
-                Your brand could be next <ArrowUpRight size={17} />
-              </a>
-            </div>
-          </section>
+          <CaseStudies onOpen={showProject} />
           <section
             className="section services"
             id="services"
@@ -513,6 +456,7 @@ export default function App() {
               </div>
             </div>
           </section>
+          <ScrollSignature />
           <section className="process-band" aria-labelledby="process-heading">
             <div className="section process-inner">
               <h2 id="process-heading">
@@ -752,7 +696,7 @@ export default function App() {
         <footer className="footer">
           <div className="footer-top">
             <a className="wordmark" href="#top" aria-label="NasyrTech home">
-              nasyrtech<span>™</span>
+              <BrandLogo tone="blue" animated />
             </a>
             <p>Good people. Bold ideas. Great work.</p>
             <a className="back-to-top" href="#top">
@@ -763,6 +707,8 @@ export default function App() {
             <span>© {new Date().getFullYear()} NasyrTech</span>
             <span>Built with curiosity. Made to matter.</span>
             <div>
+              <button onClick={() => setIntro(true)}>Replay intro</button>
+              <a href="https://skiper-ui.com" target="_blank" rel="noreferrer">Motion detail: Skiper UI</a>
               <button onClick={toggleMotion}>
                 {motion ? "Pause motion" : "Enable motion"}
               </button>
@@ -772,7 +718,7 @@ export default function App() {
                     title: "Your privacy",
                     tag: "Website information",
                     body: [
-                      "This preview does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. Your project brief is created in your browser and downloaded only when you request it.",
+                      "This preview does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. A session flag remembers whether you have seen the logo introduction. Your project brief is created in your browser and downloaded only when you request it.",
                       "The portfolio images are original concept artwork. The project studies illustrate creative directions and do not represent commissioned client work.",
                       "The hero artwork is served from the remote CloudFront URLs supplied for this site. Loading it makes ordinary media requests to that provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.",
                     ],
@@ -836,7 +782,7 @@ export default function App() {
         <dialog className="menu-dialog" ref={menu} aria-label="Navigation">
           <div className="menu-header">
             <span className="wordmark">
-              nasyrtech<span>™</span>
+              <BrandLogo tone="blue" animated />
             </span>
             <button
               className="icon-button"

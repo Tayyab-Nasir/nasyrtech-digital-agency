@@ -39,10 +39,11 @@ export function rememberMotion(enabled: boolean) {
 
 export function MotionExperience({
   enabled,
+  suspended = false,
   children,
-}: PropsWithChildren<{ enabled: boolean }>) {
+}: PropsWithChildren<{ enabled: boolean; suspended?: boolean }>) {
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || suspended) return;
     const lenis = new Lenis({
       lerp: 0.09,
       smoothWheel: true,
@@ -66,7 +67,7 @@ export function MotionExperience({
       gsap.ticker.remove(frame);
       lenis.destroy();
     };
-  }, [enabled]);
+  }, [enabled, suspended]);
   return (
     <MotionEnabled.Provider value={enabled}>
       <MotionConfig reducedMotion={enabled ? "never" : "always"}>

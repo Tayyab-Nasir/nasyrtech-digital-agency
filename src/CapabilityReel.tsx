@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion as m, useInView } from "framer-motion";
+import { AnimatePresence, motion as m, useInView, useMotionValue } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -73,24 +73,43 @@ export default function CapabilityReel() {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [auto, setAuto] = useState(true);
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const playing = auto && enabled && inView && !hovered && !focused;
-  function go(next: number, manual = true) {
+  const [tabVisible, setTabVisible] = useState(!document.hidden);
+  const [remaining, setRemaining] = useState(3);
+  const [cycle, setCycle] = useState(0);
+  const elapsed = useRef(0);
+  const progress = useMotionValue(0);
+  const playing = auto && enabled && inView && !focused && tabVisible;
+  function go(next: number) {
+    elapsed.current = 0;
+    progress.set(0);
+    setRemaining(3);
+    setCycle(value=>value+1);
     setDirection(next >= index ? 1 : -1);
     setIndex((next + slides.length) % slides.length);
-    if (manual) setAuto(false);
   }
+  useEffect(()=>{const sync=()=>setTabVisible(!document.hidden);document.addEventListener("visibilitychange",sync);return()=>document.removeEventListener("visibilitychange",sync);},[]);
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
-      if (!document.hidden) {
+    let frame=0, previous=performance.now();
+    const tick=(now:number)=>{
+      elapsed.current += now-previous;
+      previous=now;
+      progress.set(Math.min(elapsed.current/3000,1));
+      setRemaining(Math.max(1,Math.ceil((3000-elapsed.current)/1000)));
+      if (elapsed.current >= 3000) {
+        elapsed.current=0;
+        progress.set(0);
+        setRemaining(3);
         setDirection(1);
         setIndex((value) => (value + 1) % slides.length);
+        return;
       }
-    }, 6500);
-    return () => clearInterval(timer);
-  }, [playing, index]);
+      frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, index, cycle, progress]);
   const slide = slides[index],
     project = projects[slide.project];
   return (
@@ -100,17 +119,13 @@ export default function CapabilityReel() {
       className="capability-reel section"
       aria-roledescription="carousel"
       aria-label="Explore our capabilities"
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") setHovered(true);
-      }}
-      onPointerLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
+      onFocusCapture={(event) => setFocused(Boolean((event.target as HTMLElement).closest('.capability-slide')))}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node))
           setFocused(false);
       }}
       onKeyDown={(event) => {
-        if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        if (!event.altKey && !event.ctrlKey && !event.metaKey && (event.key === "ArrowRight" || event.key === "ArrowLeft")) {
           event.preventDefault();
           go(index + (event.key === "ArrowRight" ? 1 : -1));
         }
@@ -149,17 +164,17 @@ export default function CapabilityReel() {
         ))}
       </div>
       <div className="capability-stage" data-cursor="DRAG" data-native-scroll>
-        <AnimatePresence initial={false} mode="wait" custom={direction}>
+        <AnimatePresence initial={false} mode="popLayout" custom={direction}>
           <m.div
             className="capability-slide"
             key={index}
             custom={direction}
-            initial={enabled ? { x: direction * 80, opacity: 0 } : false}
+            initial={enabled ? { x: `${direction * 100}%`, opacity: 1 } : false}
             animate={{ x: 0, opacity: 1 }}
-            exit={enabled ? { x: direction * -60, opacity: 0 } : undefined}
+            exit={enabled ? { x: `${direction * -100}%`, opacity: 1 } : undefined}
             transition={{
-              duration: enabled ? 0.42 : 0,
-              ease: [0.16, 1, 0.3, 1],
+              duration: enabled ? 0.65 : 0,
+              ease: [0.22, 1, 0.36, 1],
             }}
             drag="x"
             dragConstraints={{ left: 0, right: 0 }}
@@ -216,9 +231,10 @@ export default function CapabilityReel() {
       <div className="reel-controls">
         <div className="reel-progress" aria-hidden="true">
           {slides.map((item, i) => (
-            <span key={item.label} className={index === i ? "current" : ""} />
+            <span key={item.label} className={index === i ? "current" : ""}>{index === i && <m.i style={{scaleX:progress}}/>}</span>
           ))}
         </div>
+        <span className="reel-timer" aria-hidden="true">{playing ? `${remaining}s` : "Paused"}<span> / 3s</span></span>
         <span className="sr-only" aria-live={auto ? "off" : "polite"}>
           {slide.label}, slide {index + 1} of 3
         </span>

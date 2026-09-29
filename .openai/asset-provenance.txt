@@ -52,4 +52,10 @@ Constraints: single faithful palette edit of the supplied image. No new objects,
 
 Hero background replacement (2026-09-29): User supplied exact remote MP4 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260428_193507_4286c423-2fd9-4efd-92bd-91a939453fc1.mp4 in the RIVR reference prompt. Used remotely, not downloaded or localized. No matching poster supplied; the paused video decodes its own first frame.
 
-Current hero background (2026-09-29): User supplied exact SceneAI MP4 https://cdn.sceneai.art/Hero%20Section%20Video/247f75dd-335a-4aaa-ba65-47df2f7b24b9.mp4 in the Qumica prompt and clarified background/overlay only. The space-encoded URL preserves the supplied path. Remote media is not downloaded or localized. Opacity 1, no filter, 10% black overlay.
+BRAND ARTWORK (2026-09-29)
+Original supplied by user: C:/Users/Asus/Downloads/ChatGPT Image Sep 29, 2026, 06_16_54 AM.png
+Published unchanged as public/images/nasyrtech-logo.png. Used in logo introduction and in-house identity concept.
+Small placements use the supplied native alpha with an SVG flood color for white or royal-blue ink. No redrawn logo is shipped.
+
+SCROLL PATH (2026-09-29)
+Source: user-supplied Skiper 19 React component attachment. Author credit: @gurvinder-singh02; inspiration comgio.ai; Skiper UI link https://skiper-ui.com/ included visibly in footer. The supplied free-version license permits use/modification with attribution. Exact supplied path preserved in src/signaturePath.ts; stroke changed to #2447ff and viewport expanded to include its tail.
