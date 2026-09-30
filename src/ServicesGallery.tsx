@@ -31,7 +31,7 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
           </button>
           <div className="service-panel-body" id={`service-detail-${index}`} inert={!selected} aria-hidden={!selected}>
             <a className="service-media-clip pixel-target" href={servicePath(service.id)} aria-label={`Explore ${service.title}`}>
-            <img src={`/images/services/${file}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${file}-${w}.webp ${w}w`).join(", ")} sizes="(max-width: 760px) 92vw, (max-width: 1150px) calc(92vw - 434px), (max-width: 1700px) calc(92vw - 532px), 1080px" alt={alt} style={{objectPosition:position}} width="3840" height="2560" loading="lazy" decoding="async"/>
+            <img src={`/images/services/${file}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${file}-${w}.webp ${w}w`).join(", ")} sizes="(max-width: 760px) 92vw, (max-width: 1150px) calc(92vw - 434px), (max-width: 1700px) calc(92vw - 532px), 1080px" alt={alt} style={{objectPosition:position}} width="3840" height="2160" loading="lazy" decoding="async"/>
             <div className="service-photo-caption"><span>{service.preview}</span><ArrowUpRight size={26}/></div><PixelReveal label="Explore the possibilities."/>
             </a>
           </div>

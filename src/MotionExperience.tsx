@@ -229,7 +229,7 @@ function CursorEffect() {
     const updateLabel = (target: Element | null) => {
       setLabel(
         target?.closest<HTMLElement>("[data-cursor]")?.dataset.cursor ||
-          (target?.closest("a,button,summary") ? "↗" : ""),
+          (target?.closest("a") ? "↗" : ""),
       );
     };
     const move = (event: PointerEvent) => {
@@ -244,11 +244,13 @@ function CursorEffect() {
     const leave = () => setVisible(false);
     document.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("pointerleave", leave);
+    document.addEventListener("keydown", leave);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("blur", leave);
     return () => {
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerleave", leave);
+      document.removeEventListener("keydown", leave);
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("blur", leave);
     };

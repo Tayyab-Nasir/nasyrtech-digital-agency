@@ -10,6 +10,9 @@ import {
 } from "@phosphor-icons/react";
 import { AnimatedWords, useSiteMotion } from "./MotionExperience";
 import { projects } from "./content";
+import { artSrcSet, projectArt } from "./media-catalog";
+import { contactPath, projectPath } from "./routes";
+import { PixelReveal } from "./PixelReveal";
 
 const slides = [
   {
@@ -19,6 +22,7 @@ const slides = [
     body: "An identity people recognise. A story they remember. From your first logo to every detail your customers hold.",
     tags: ["Identity", "Packaging", "Merchandise"],
     project: 0,
+    service: "branding-design",
   },
   {
     label: "Digital",
@@ -26,7 +30,8 @@ const slides = [
     lines: ["Make it", "work."],
     body: "Websites, stores and apps built for real people. Custom AI and automation that connect your tools and make everyday work simpler.",
     tags: ["Websites & apps", "E-commerce", "AI & automation"],
-    project: 1,
+    project: 4,
+    service: "websites-ecommerce",
   },
   {
     label: "Motion & play",
@@ -35,6 +40,7 @@ const slides = [
     body: "Give your ideas a life of their own. Campaigns, animation, and interactive worlds that invite people to take part.",
     tags: ["Animation", "Marketing", "Games"],
     project: 2,
+    service: "animation-video",
   },
 ];
 
@@ -205,17 +211,20 @@ export default function CapabilityReel() {
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
-              <a className="reel-cta" href="/contact/" data-cursor="↗">
+              <a className="reel-cta" href={contactPath(slide.service)} data-cursor="↗">
                 Let’s make it happen <ArrowUpRight size={23} />
               </a>
             </div>
-            <div className="capability-art">
+            <a className="capability-art pixel-target" href={projectPath(slide.project)} aria-label={`Explore ${project.name} concept study`} draggable={false} data-cursor="VIEW">
               <m.img
                 src={project.image}
+                srcSet={artSrcSet(projectArt[slide.project])}
+                sizes="(max-width: 760px) 92vw, 50vw"
                 alt={project.alt}
-                width="1200"
-                height="800"
+                width="3840"
+                height="2160"
                 loading="lazy"
+                decoding="async"
                 draggable={false}
                 initial={enabled ? { scale: 1.16 } : false}
                 animate={{ scale: 1 }}
@@ -224,7 +233,8 @@ export default function CapabilityReel() {
               <span className="reel-art-label">
                 {project.name} / Concept exploration
               </span>
-            </div>
+              <PixelReveal />
+            </a>
           </m.div>
         </AnimatePresence>
       </div>

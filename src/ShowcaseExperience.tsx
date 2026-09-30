@@ -17,17 +17,18 @@ export function ProjectImage({index,eager=false,wide=false}:{index:number;eager?
 export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?:'studio'|'product'|'material'}) {
   const ref=useRef<HTMLDivElement>(null), video=useRef<HTMLVideoElement>(null);
   const visible=useInView(ref,{amount:.2}),enabled=useSiteMotion();
+  const reached=useInView(ref,{margin:'200px',once:true});
   const [paused,setPaused]=useState(false),[quality,setQuality]=useState('hd'),[failed,setFailed]=useState(false);
   useEffect(()=>{
     const el=video.current;if(!el)return;
     const sync=()=>{if(enabled&&visible&&!paused&&!document.hidden){el.play().catch(error=>{if(error.name!=="AbortError")setPaused(true);});}else el.pause();};
-    sync();document.addEventListener('visibilitychange',sync);return()=>{document.removeEventListener('visibilitychange',sync);el.pause();};
-  },[visible,enabled,paused,quality]);
+    sync();el.addEventListener('loadeddata',sync);document.addEventListener('visibilitychange',sync);return()=>{el.removeEventListener('loadeddata',sync);document.removeEventListener('visibilitychange',sync);el.pause();};
+  },[visible,enabled,paused,quality,reached,film]);
   return <div className={`motion-film ${compact?'is-compact':''}`} ref={ref}>
-    {!failed?<video ref={video} src={visible?`/videos/nasyrtech-${film}-${quality}.mp4`:undefined} poster={film==='material'?'/images/material-poster.webp':artSrc(film==='product'?'vora':'kinetic')} muted loop playsInline preload="none" onError={()=>setFailed(true)} aria-label={film==='material'?'Blue ink moving underwater — footage from Mixkit':film==='product'?'Original VORA product campaign motion study':'Original NasyrTech studio motion reel'}/>:<ArtImage name={film==='product'?'vora':'kinetic'}/>}
+    {!failed?<video ref={video} src={reached?`/videos/nasyrtech-${film}-${quality}.mp4`:undefined} poster={film==='material'?'/images/material-poster.webp':artSrc(film==='product'?'vora':'kinetic')} muted loop playsInline preload="none" onError={()=>setFailed(true)} aria-label={film==='material'?'Blue ink moving underwater — footage from Mixkit':film==='product'?'Original VORA product campaign motion study':'Original NasyrTech studio motion reel'}/>:film==='material'?<img src="/images/material-poster.webp" alt="Blue ink suspended underwater" width="1920" height="1080"/>:<ArtImage name={film==='product'?'vora':'kinetic'}/>}
     <div className="film-controls"><span>{film==='material'?'Material in motion / Mixkit':film==='product'?'Product motion study':'NasyrTech / motion reel'} <span className="film-duration">/ {film==='product'?'00:08':'00:12'}</span></span><div>
-      <button aria-label={paused||!enabled?'Play motion study':'Pause motion study'} disabled={!enabled||failed} onClick={()=>setPaused(v=>!v)}>{paused||!enabled?<Play size={18} weight="fill"/>:<Pause size={18} weight="fill"/>}</button>
-      <button aria-pressed={quality==='4k'} onClick={()=>setQuality(v=>v==='4k'?'hd':'4k')} disabled={failed}>4K</button>
+      <button aria-label={!enabled?'Motion study paused with page motion':paused?'Play motion study':'Pause motion study'} disabled={!enabled||failed} onClick={()=>setPaused(v=>!v)}>{paused||!enabled?<Play size={18} weight="fill"/>:<Pause size={18} weight="fill"/>}</button>
+      <button aria-label="4K video quality" aria-pressed={quality==='4k'} title={quality==='4k'?'Switch to HD video':'Switch to 4K video'} onClick={()=>setQuality(v=>v==='4k'?'hd':'4k')} disabled={failed}>4K</button>
     </div></div>
     {failed&&<p className="film-error">The film could not load. The original artwork is shown instead.</p>}
   </div>;

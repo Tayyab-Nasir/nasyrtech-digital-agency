@@ -90,7 +90,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
           <div className="dialog-body">
             <p>This website does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The logo introduction appears when the site loads and can be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.</p>
             <p>The portfolio images are original concept artwork. The case studies illustrate creative directions and do not represent commissioned client work.</p>
-            <p>The hero and footer films are served from the remote CloudFront URLs supplied for this site. Service photography is licensed from Unsplash and served locally. Loading the films makes ordinary media requests to their provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
+            <p>Our project and brand imagery includes original AI-generated concept artwork. The studio and product films are original NasyrTech compositions; the material study uses credited Mixkit footage. These assets are served locally. The hero and footer films use the remote CloudFront URLs supplied for this site, so loading them makes ordinary media requests to their provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
           </div>
         </div>
       </dialog>
