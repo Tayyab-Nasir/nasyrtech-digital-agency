@@ -11,7 +11,7 @@ npm run build
 npm run preview
 ```
 
-The production build pre-renders 17 complete pages: the homepage, five main inner pages, seven service pages and four concept studies, as readable HTML before React adds interactions. Run `npm run verify:seo` after building to check catalog coverage, metadata, structured data and responsive image availability. The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
+The production build pre-renders 35 complete pages: the homepage, five main inner pages, seven service families, twelve specialist pages and ten concept studies, as readable HTML before React adds interactions. Run `npm run verify:seo` after building to check catalog coverage, metadata, structured data and responsive image availability. The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
 
 ## Experience
 
@@ -20,7 +20,7 @@ The production build pre-renders 17 complete pages: the homepage, five main inne
 - Framer Motion drives repeatable character rolls, spring cursor feedback, hero depth and image motion. GSAP handles supporting entrances and the scroll-lit studio statement. Lenis smooths wheel input and preserves native touch scrolling; dialogs temporarily stop page smoothing.
 - The four hero service labels roll into view after the logo introduction. Two opposing typographic tickers follow the hero directly, then a capability carousel with drag, arrow keys, direct selection and previous/next controls. Its shared three-second clock drives the progress bar, countdown and smooth slide change. Manual selection restarts autoplay; explicit pause, focus inside a slide, hidden tabs, off-screen sections and global motion pause suspend it.
 - A logo introduction plays on every page load using the supplied NasyrTech artwork with a reveal, light sweep and animated orbits. It has skip, Escape and footer replay controls. With motion off, it shows a brief static introduction. The supplied artwork's native transparency preserves the exact logo in header, menu, footer and animated section marks.
-- Four concept studies, including the in-house NasyrTech identity, use a responsive grid with diagonal 12-by-8 pixel reveals, pointer-responsive squares and dedicated, accessible case-study pages.
+- The homepage retains four featured concept studies, including the in-house NasyrTech identity, use a responsive grid with diagonal 12-by-8 pixel reveals, pointer-responsive squares and dedicated, accessible case-study pages.
 - The exact supplied Skiper 19 SVG path draws on scroll in royal blue beside the connection section, with a complete static path when motion is off. Skiper UI is credited in the footer. The case-study marquee lists actual capabilities rather than unverified clients.
 - Seven hover-expanding service panels inspired by Skiper35, using genuine 4K source photographs and 720/1440/2560/3840px WebP variants. Mobile reflows to tap/focus accordions. Service selection still preselects the project brief.
 - Four process cards combine Framer Motion pointer tilt, animated geometric stage diagrams, and expandable explanations. Their animations pause offscreen and with motion disabled.
@@ -51,6 +51,17 @@ Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs
 
 ## Launch configuration
 
-The Sites deployment starts private. When a custom domain is connected, update canonical URL, Open Graph URL/image, structured data, robots.txt and sitemap.xml together. Search-engine metadata is present; indexing requires a public audience. Connect a real contact destination and replace concept work with approved client material when available.
+The Sites deployment is currently public (verified 2026-09-30); preserve that audience. When a custom domain is connected, update canonical URL, Open Graph URL/image, structured data, robots.txt and sitemap.xml together. Search-engine metadata is present; indexing requires a public audience. Connect a real contact destination and replace concept work with approved client material when available.
 
 Service-image source pages, licenses, original dimensions and responsive variants are recorded in `service-image-sources.json` and `catalog-image-sources.json`. The latter records the current AI and animation/video photos; it replaces the retired animation-motion family in the earlier manifest. Stock origins are embedded in the WebP files and their provenance sidecars. All selected originals exceed 3840 pixels on their long edge; none were upscaled.
+
+
+## Expanded portfolio and services — September 2026
+
+The portfolio includes VORA, FORME, PLAY/SHIFT, the NasyrTech identity, ORBIT (commerce), PULSE (mobile app), RELAY (AI), SIGNAL (campaign), LUMEN (SaaS UI), and MAKE IT MOVE (motion). Every item links to a dedicated concept study; nine filters expose the collection by discipline. No commissioned work or commercial outcomes are claimed.
+
+`src/showcase-content.ts` holds the specialist pages and service stories. `src/ShowcaseExperience.tsx` provides the portfolio, media controls, application selector, capability cards, process rail, tool marquee and FAQs. The existing homepage remains unchanged.
+
+The six new graphic/interface compositions were generated from original vector masters at 3840px. They ship 720/1440/2560/3840px WebP versions, SVG source and provenance. `scripts/create-showcase-media.cjs` reproduces this artwork with the local Sharp runtime and renders the original four-second kinetic-type film using ffmpeg; `--images-only` omits film rendering. Embedded provenance should be restored after regenerating files with Impeccable embed-prompt. The film defaults to a small 1920x1080 encode with optional 3840x2160 playback; it pauses offscreen, on hidden tabs and with the global motion switch.
+
+Build checks verify 35 unique pre-rendered documents, one H1/canonical per page, schema parsing, all internal links, service-preselected contact destinations, sitemap coverage, 404 noindex, all responsive media and the original concept disclosure. Browser checks cover mobile and desktop filters, film play/pause/4K, application selection, FAQs, contact preselection and console errors.

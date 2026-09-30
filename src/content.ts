@@ -1,3 +1,4 @@
+import { newConcepts } from "./showcase-content";
 export const projects = [
   {
     name: "VORA",
@@ -51,6 +52,7 @@ export const projects = [
       "Scope: brand application, logo motion and interactive website direction. This is our own identity study, not a commissioned client engagement."
     ],
   },
+  ...newConcepts,
 ];
 export const services = [
   {

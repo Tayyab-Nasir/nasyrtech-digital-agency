@@ -5,7 +5,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: { motion: ["framer-motion", "lenis"] },
+        manualChunks: { motion: ["framer-motion", "lenis"], timeline: ["gsap", "gsap/ScrollTrigger"] },
       },
     },
   },

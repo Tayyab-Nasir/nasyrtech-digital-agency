@@ -27,7 +27,7 @@ for (const image of ["branding-design", "websites-ecommerce", "apps-products", "
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 80 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
 const routes = JSON.parse(await readFile("dist/route-manifest.json", "utf8"));
-assert.equal(routes.length, 17, "Homepage, five index pages, seven services and four case studies must ship.");
+assert.equal(routes.length, 35, "Six main pages, seven service families, twelve specialties and ten case studies must ship.");
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/index.html" : `dist${route.path}index.html`, "utf8")])));
 const titles = new Set();
 const base = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
@@ -57,3 +57,18 @@ const sitemap = await readFile("dist/sitemap.xml", "utf8");
 for (const route of routes) assert(sitemap.includes(`<loc>${base}${route.path}</loc>`));
 assert((await readFile("dist/404.html", "utf8")).includes('content="noindex,follow"'));
 console.log(`Routes verified: ${routes.length} unique documents, ${checkedLinks} internal links, sitemap and 404.`);
+
+assert.equal(routes.filter(route=>route.kind==='specialty').length,12);
+assert.equal(routes.filter(route=>route.kind==='case').length,10);
+for(const route of routes.filter(route=>route.kind==='service'||route.kind==='specialty')) {
+  const document=pageHtml.get(route.path);
+  assert(document.includes('application/ld+json'), `${route.path}: structured data`);
+  assert(document.includes('FAQPage'), `${route.path}: service-specific questions`);
+  assert(document.includes('contact/?service='), `${route.path}: preselected brief destination`);
+}
+for(const concept of ['orbit','pulse','relay','signal','lumen','kinetic']) {
+  for(const width of [720,1440,2560,3840]) await access(`dist/images/portfolio/${concept}-${width}.webp`);
+}
+for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-motion-${quality}.mp4`);
+assert(pageHtml.get('/portfolio/').includes('original concept studies or in-house work'));
+console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 24 responsive artwork files and HD/4K motion films.');

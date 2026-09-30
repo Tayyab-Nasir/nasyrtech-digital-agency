@@ -98,6 +98,7 @@ typography:
     letterSpacing: "-0.02em"
 rounded:
   sharp: "0"
+  service-panel: "14px"
   dialog: "16px"
   process-card: "16px"
   footer-card: "28px"
@@ -119,6 +120,21 @@ spacing:
   gap-medium: "24px"
   gap-large: "40px"
 components:
+  service-capability:
+    backgroundColor: "{colors.footer-panel}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.service-panel}"
+    padding: "34px"
+  service-capability-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.service-panel}"
+    padding: "34px"
+  motion-film-control:
+    textColor: "{colors.paper}"
+    rounded: "{rounded.circle}"
+    width: "44px"
+    height: "44px"
   button-dark:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.white}"
@@ -320,7 +336,7 @@ The inner-display role carries index and detail page headings, with muted second
 
 The principal header, sections and footer share a centered maximum width of 1700px. The cinematic media field is full width. Gutters use the recorded responsive values: fluid on desktop, fixed at the 1700px cap, 24px at widths up to 800px, and 22px up to 520px. Standard section padding is 110px vertically, then 75px and 62px at those smaller breakpoints; individual transitions intentionally use less.
 
-The portfolio uses four equal 4:3 tiles in a two-column grid, capped at 1440px with an 18px gap. Its white section uses max(24px, 4vw) side padding; at 600px it becomes one column with a 26px gap and 22px gutters. The fourth tile is the in-house NasyrTech identity, alongside three original concepts. The menu trigger remains visible at every width; at 800px inline navigation hides and the contact region becomes a single-column layout. Inquiry fields become single-column at 520px.
+The homepage portfolio uses four equal 4:3 tiles in a two-column grid, capped at 1440px with an 18px gap. Its white section uses max(24px, 4vw) side padding; at 600px it becomes one column with a 26px gap and 22px gutters. The fourth tile is the in-house NasyrTech identity, alongside three original concepts. The menu trigger remains visible at every width; at 800px inline navigation hides and the contact region becomes a single-column layout. Inquiry fields become single-column at 520px.
 
 Services use seven side-by-side rails in a 530px-high gallery. Each rail occupies 76px while the selected panel receives the remaining width; at 1150px these values become 480px and 62px. The detail area below uses a .85fr / 1.4fr split, a 6% gap and a 310px minimum height. At 1000px the details become one column with a 26px gap. Each category has three purpose-led deliverable groups, arranged in three columns with a 24px gap, increasing to 30px at 1000px. At 500px the groups use two columns with a 22px row gap and 18px column gap. At 760px the gallery becomes stacked accordion rows with 72px horizontal controls and a 320px selected image; the image becomes 280px at 500px. Preserve all seven categories, their complete descriptions and 80 offerings.
 
@@ -335,6 +351,10 @@ The FAQ replaces the former Ideas list before the inquiry. Its introduction and 
 Keep generous separation between major ideas and tighter grouping within each one. Headings precede their metadata in reading order. Do not derive a universal spacing scale from isolated offsets.
 
 Inner pages keep the established gutters and generous spacing. Service pages pair wide media with grouped deliverables; study pages use brief, direction and application narratives with a blue takeaway. Indexes use ruled image/text rows or the established project grid. At 1050px, narrower compositions reflow; phones stack media and reading columns.
+
+The portfolio index and related-work sections share linked media cards with captions below the artwork. The index uses two equal columns with 70px row gaps and 30px column gaps; related work keeps the same two-column structure with a 30px gap. At 760px both become one column with 45px gaps. Media uses a 1.5 aspect ratio, reducing to 1.4 at 760px and 1.3 at 420px. The portfolio's discipline controls form a horizontally scrollable row on phones.
+
+Service-family and specialty pages share three capability links, a two-column application selector, a process rail and related concepts. Capability links use a 1.2fr / 1fr / 1fr desktop grid with 20px gaps and successive 55px offsets; at 1100px the columns become equal, and at 760px they stack without offsets. Process steps use four columns, two at 1100px and one at 420px. The application selector, specialty introduction and service FAQ become single-column at 760px.
 
 ## Elevation & Depth
 
@@ -354,6 +374,8 @@ Exact shadow and motion values live in the sidecar.
 ## Shapes
 
 Service photographs, study tiles, their white information plates and their small action controls have sharp corners. The diagonal reveal uses a 12-by-8 field of square cells; small royal-blue squares echo this geometry. Pills identify actions and selectable choices; service item lists are plain, unboxed text. Circular controls contain SVG icons. The privacy dialog retains its recorded radius; project details use full pages. The pinned extension adds gently rounded process cards (16px), paired footer cards (28px), a white footer action plate (18px), and the logo cube (20px, reducing to 18px on phones). Fine one-pixel rules separate lists and underline inputs.
+
+Inner-service capability links and selectable process steps share the service-panel radius. Their flat pale fill reuses Footer Paper; Royal Blue identifies the lead capability and selected process step. Portfolio-index media remains sharp, with a circular arrow control and an unboxed caption below it.
 
 ## Components
 
@@ -442,6 +464,18 @@ The decorative cursor responds to actual pointer capability, not viewport width.
 ### Inner-page navigation and collections
 
 The inner header is an in-flow paper navigation with royal-blue branding, dark text and active-page emphasis. Native links connect indexes, details, related services and calls to action. Portfolio filters the existing concept grid by discipline. Service project links preselect their category on Contact. Contact preserves the local brief download and FAQ; nothing is sent or stored. Project details use pages, while privacy and navigation retain dialogs.
+
+### Portfolio media and motion study
+
+The portfolio index and service-related work use the same native linked card. Its title, discipline and original-concept or in-house attribution sit below the image and remain available independently of motion. A circular arrow sits at the upper right; hover scales the artwork and clips a royal-blue invitation into the lower portion, while keyboard focus exposes the invitation across the image. Pointer tilt is limited to mouse input with motion enabled; departure recenters the image. The homepage keeps its separate pixel-reveal tiles.
+
+The reusable motion study uses a sharp 16:9 Night field and a solid Night control strip. Its circular controls provide pause and optional 4K selection, with pressed state on the quality choice. The local muted loop loads when visible and plays only while site motion is enabled, at least 20% of the player is in view, the document is active and the visitor has not paused it. Poster artwork provides the initial frame and a fallback if loading fails; media loading failure also exposes a text explanation. Site motion-off disables playback while preserving artwork and navigation.
+
+### Service chapters
+
+Capability panels are native links with a heading, supporting copy, decorative circular geometry and an arrow. They lead to the relevant specialty or to a service-preselected project brief; their accessible label states which action will occur. The lead panel uses Royal Blue with Paper text; adjacent panels use the existing pale Footer Paper. Hover lifts the panel with a spring, and keyboard focus retains the shared visible outline.
+
+Application choices are native pressed-state buttons on Night. Pale blue marks inactive choices and supporting copy; the selected choice becomes Paper, and its detail enters through vertical movement when motion is enabled. The process rail fills with scroll progress and is complete with motion off. Process buttons retain every stage's copy; selection changes the panel fill to Royal Blue. Specialist directories and related-work cards remain native links, while service FAQs use native expanded-state buttons and hidden answer regions.
 
 ## Do's and Don'ts
 

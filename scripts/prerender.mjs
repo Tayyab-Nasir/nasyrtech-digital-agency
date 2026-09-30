@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", ssr: { noExternal: ["gsap"] } });
 const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 try {
-  const { render, services, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
+  const { render, services, specialties, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
   const template = await readFile("dist/index.html", "utf8");
   if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
   const organization = {
@@ -29,6 +29,7 @@ try {
       "@id": origin + page.path, url: origin + page.path, name: page.title, description: page.description,
       isPartOf: { "@type": "WebSite", "@id": `${origin}/#website`, name: "NasyrTech", url: `${origin}/` },
       ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
+      ...(page.kind === "specialty" ? { mainEntity: { "@type":"Service", name:specialties[page.index].title, description:specialties[page.index].intro, serviceType:specialties[page.index].focus, provider:{"@id":`${origin}/#organization`} } } : {}),
       ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: "Concept study" } } : {}),
     };
     let result = template

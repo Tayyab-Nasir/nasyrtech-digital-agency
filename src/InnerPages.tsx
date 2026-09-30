@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { motion as m, useScroll, useTransform } from "framer-motion";
 import { ArrowLeft, ArrowUpRight, Asterisk } from "@phosphor-icons/react";
 import { AnimatedWords, useSiteMotion } from "./MotionExperience";
-import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
+import { PhysicsLink } from "./PhysicsControl";
 import { BrandLogo } from "./BrandLogo";
 import { projects, services } from "./content";
-import { StudyCard } from "./CaseStudies";
+import { ExpandedPortfolio, ServiceExperience, SpecialtyPage, MotionFilm, ProjectImage } from "./ShowcaseExperience";
+import { newConcepts } from "./showcase-content";
 import ServicesGallery from "./ServicesGallery";
 import AboutSection from "./AboutSection";
 import ProcessSection from "./ProcessSection";
@@ -38,23 +39,15 @@ function ProjectInvitation({ serviceId, title = "Your next big idea.", second = 
   </section>;
 }
 
-const projectServices = [[0, 1], [0, 1], [4, 5, 3], [0, 1, 4]];
+const projectServices = [[0, 1], [0, 1], [4, 5, 3], [0, 1, 4], ...newConcepts.map(p=>p.related)];
 const conceptNotes = [
   { challenge: "Make everyday listening feel like a personal statement. The concept asks how a new audio brand could stand out through a recognisable identity, without relying on a long list of technical claims.", application: "A bold packaging direction gives the product a clear presence on a shelf or a screen. The same typography, palette and image language carry into merchandise, campaign layouts and a proposed digital storefront.", takeaway: "One confident visual system, from the first impression to the product in your hands." },
   { challenge: "Create a skincare direction that makes choosing feel simple. The brief explores how restraint, useful product information and tactile materials could bring clarity to a crowded category.", application: "A packaging family and storefront direction share generous spacing and a clear hierarchy. Silver and chalk-white materials create continuity between the physical product and its digital presentation.", takeaway: "A calm, coherent identity that gives the product room to speak." },
   { challenge: "Turn the energy of gaming into a visual world people would want to enter. The concept explores a campaign that feels expressive across static images, motion and interactive touchpoints.", application: "The art direction establishes a language for campaign graphics, proposed motion sequences and interactive experiences. These are exploratory directions; they are not presented as a shipped game or measured campaign.", takeaway: "A visual invitation to participate, built around the energy of play." },
   { challenge: "Connect a broad creative and technology offering through one recognisable identity. The supplied circuit-inspired N and custom wordmark provide the starting point for the NasyrTech experience.", application: "The original mark appears in the opening animation, site navigation, editorial sections and dimensional footer. Royal blue, Archivo typography and repeatable motion connect the identity across the website.", takeaway: "A consistent digital identity with movement built into its expression." },
+  ...newConcepts.map(({challenge,application,takeaway})=>({challenge,application,takeaway})),
 ];
 
-const serviceApproach = [
-  ["Start with what makes you different.", "We explore your audience, positioning and existing brand before shaping the visual direction. The goal is an identity that feels like your business wherever it appears.", "Leave with a system you can use.", "Agreed deliverables can include production-ready artwork, practical brand guidance and application files. We define formats and usage needs with you before design begins."],
-  ["Design the journey. Build the detail.", "We map the content, customer actions and technical requirements together. That informs the site structure, interface design and platform choice—whether a business website, Shopify store or marketplace presence.", "A considered path to launch.", "Responsive behavior, accessible navigation, descriptive metadata and performance-minded media are part of the build. Walmart and eBay work stays within each platform’s available features."],
-  ["Make a useful idea easy to use.", "We turn your product goals into user journeys, wireframes and interactive designs. Features, integrations and the first release are scoped around the people who will use the product.", "From interface to working product.", "Web and mobile development brings the agreed design to life. Testing covers key journeys and device behavior; handover and ongoing improvements are planned around your project."],
-  ["Start with the audience, not the channel.", "We connect your positioning, offer and customer journey before selecting the right mix of search, social, paid campaigns, email and outreach.", "Make every iteration informed.", "Campaign structure, creative, measurement and reporting are agreed to suit your goals. Search positions, traffic and leads depend on many factors; the focus is on useful work and clear learning."],
-  ["Give your story a clear direction.", "We shape the message, script and storyboard before production. Whether an explainer, product animation, SaaS walkthrough or ad, the format follows the story and the audience.", "Built for where it will be seen.", "Aspect ratios, duration, captions and delivery formats are planned for your intended channels. Voice, character, product and AI-avatar requirements are agreed before the final production scope."],
-  ["An experience people can take part in.", "We explore the play loop, audience, platform and interaction model first. Art direction and prototypes help make the experience tangible before the full build.", "Design, test, refine.", "Game design and development connect interface, mechanics, art and implementation. Testing and iteration focus on how the experience feels, with platform and release requirements agreed in the brief."],
-  ["Start with the work worth automating.", "We map the task, data and systems involved before choosing a model or tool. That can mean an AI assistant, voice agent, WhatsApp workflow or a connected e-commerce process.", "Keep people in control.", "Integration boundaries, permissions, human review points and failure handling are part of the design. We test the workflow against real operating needs before planning rollout and improvements."],
-];
 
 function ServicesPage({ ready }: { ready: boolean }) {
   return <>
@@ -69,7 +62,7 @@ function ServicesPage({ ready }: { ready: boolean }) {
 }
 
 function ServicePage({ index, ready }: { index: number; ready: boolean }) {
-  const service = services[index], approach = serviceApproach[index];
+  const service = services[index];
   const next = services[(index + 1) % services.length];
   return <>
     <section className="section service-page-hero">
@@ -79,25 +72,9 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
       <div className="service-page-photo"><ImageStage src={`/images/services/${service.image}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${service.image}-${w}.webp ${w}w`).join(", ")} alt={service.alt} position={service.position} eager/></div>
     </section>
     <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}>{item}</li>)}</ul></div>)}</div></section>
-    <section className="section service-approach"><h2><AnimatedWords text="The thinking"/><br/><span className="soft-word"><AnimatedWords text="behind the making."/></span></h2><div>{[0,2].map(i=><article key={approach[i]}><h3><AnimatedWords text={approach[i]}/></h3><p>{approach[i+1]}</p></article>)}</div></section>
+    <ServiceExperience index={index}/>
     <ProjectInvitation serviceId={service.id}/>
     <section className="section related-direction"><a href={servicePath(next.id)}><h2><AnimatedWords text={next.title}/></h2><ArrowUpRight size={40}/></a><a className="text-link" href="/services/">View all services <ArrowUpRight size={18}/></a></section>
-  </>;
-}
-
-function PortfolioPage({ ready }: { ready: boolean }) {
-  const [filter,setFilter] = useState("All work");
-  const filters = ["All work", "Branding", "Digital", "Motion & play"];
-  const matches = (index:number) => filter==="All work" || (filter==="Branding" && index!==2) || (filter==="Digital" && [1,3].includes(index)) || (filter==="Motion & play" && [2,3].includes(index));
-  const visible = projects.map((_,index)=>index).filter(matches);
-  return <>
-    <PageHeading first="A little taste" second="of what’s possible." body="Original explorations in identity, digital experiences and motion. A collection of ideas that shows how we think, make and connect." ready={ready}/>
-    <section className="section portfolio-collection" aria-label="Portfolio">
-      <div className="portfolio-toolbar"><div className="portfolio-filters" aria-label="Filter projects">{filters.map(label=><PhysicsButton key={label} className={filter===label?"is-selected":""} aria-pressed={filter===label} onClick={()=>setFilter(label)}>{label}</PhysicsButton>)}</div><p role="status">{visible.length} concept {visible.length===1?"study":"studies"}</p></div>
-      <div className="studies-grid">{visible.map(index=><StudyCard key={projects[index].name} index={index}/>)}</div>
-      <p className="concept-disclosure">Self-initiated concepts and our in-house identity. Creative directions, not commissioned client projects.</p>
-    </section>
-    <ProjectInvitation title="Imagine your brand here." second="Let’s make it real."/>
   </>;
 }
 
@@ -117,8 +94,9 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
       <div className="case-title-row"><h1><AnimatedWords text={project.name} play={ready}/></h1><p>{project.description}</p></div>
       <div className="case-meta"><span>{project.type}</span><span>{index===3?"In-house identity":"Self-initiated concept"}</span><span>2026</span></div>
     </section>
-    <div className="case-cover"><ImageStage src={project.image} alt={project.alt} logo={index===3} eager/></div>
+    <div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={index>=4?[720,1440,2560,3840].map(w=>`/images/portfolio/${newConcepts[index-4].media}-${w}.webp ${w}w`).join(", "):undefined} logo={index===3} eager/></div>
     <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become."}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text="The application."/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
+    {index>=4&&<section className="case-extra-media" aria-label="Original concept showcase">{index===9?<MotionFilm/>:<ProjectImage index={index} wide/>}</section>}
     <section className="section case-takeaway"><Asterisk size={54} weight="bold" aria-hidden="true"/><h2><AnimatedWords text={notes.takeaway}/></h2></section>
     <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{projectServices[index].map(i=><a className="directory-row" key={services[i].id} href={servicePath(services[i].id)}><h3>{services[i].title}</h3><ArrowUpRight size={24}/></a>)}</div></section>
     <ProjectInvitation title="A direction for your brand." second="A place to begin."/>
@@ -139,7 +117,8 @@ function AboutPage({ ready }: { ready:boolean }) {
 export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
   if(page.kind==="services")return <ServicesPage ready={ready}/>;
   if(page.kind==="service")return <ServicePage index={page.index!} ready={ready}/>;
-  if(page.kind==="portfolio")return <PortfolioPage ready={ready}/>;
+  if(page.kind==="portfolio")return <ExpandedPortfolio ready={ready}/>;
+  if(page.kind==="specialty")return <SpecialtyPage index={page.index!} ready={ready}/>;
   if(page.kind==="cases")return <CasesPage ready={ready}/>;
   if(page.kind==="case")return <CasePage index={page.index!} ready={ready}/>;
   if(page.kind==="about")return <AboutPage ready={ready}/>;

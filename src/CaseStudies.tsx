@@ -53,7 +53,7 @@ export default function CaseStudies() {
       <h2 id="work-heading"><AnimatedWords text="A little taste"/><br/><span className="soft-word"><AnimatedWords text="of what’s possible."/></span></h2>
       <p>Selected concept studies / 2026</p>
     </div>
-    <div className="studies-grid">{projects.map((project,index)=><StudyCard key={project.name} index={index}/>)}</div>
+    <div className="studies-grid">{projects.slice(0,4).map((project,index)=><StudyCard key={project.name} index={index}/>)}</div>
     <div className="work-index-link"><a className="pill-button" href="/portfolio/">Explore the portfolio <ArrowUpRight size={20}/></a><a className="text-link" href="/case-studies/">Behind the work <ArrowUpRight size={20}/></a></div>
     <div className="studies-footer"><div className="studies-invitation"><BrandLogo symbolOnly tone="blue" animated/>
       <p>We bring your identity, website, and messaging together into one considered experience. These original concept studies show what that can look like.</p>
