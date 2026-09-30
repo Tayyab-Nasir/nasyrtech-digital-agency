@@ -1,3 +1,4 @@
+import { artSrc, artworkAlt, projectArt, serviceArt } from './media-catalog';
 import { newConcepts } from "./showcase-content";
 export const projects = [
   {
@@ -53,7 +54,7 @@ export const projects = [
     ],
   },
   ...newConcepts,
-];
+].map((project,index)=>({...project,image:artSrc(projectArt[index]),alt:artworkAlt[projectArt[index]]}));
 export const services = [
   {
     "id": "branding-design",
@@ -411,7 +412,7 @@ export const services = [
       "Data synchronization & integrations"
     ]
   }
-];
+].map((service,index)=>({...service,alt:artworkAlt[serviceArt[index]],position:'50% 50%'}));
 export const articles = [
   {
     title: "Your brand is more than your logo.",

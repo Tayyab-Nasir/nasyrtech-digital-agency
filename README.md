@@ -53,7 +53,7 @@ Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs
 
 The Sites deployment is currently public (verified 2026-09-30); preserve that audience. When a custom domain is connected, update canonical URL, Open Graph URL/image, structured data, robots.txt and sitemap.xml together. Search-engine metadata is present; indexing requires a public audience. Connect a real contact destination and replace concept work with approved client material when available.
 
-Service-image source pages, licenses, original dimensions and responsive variants are recorded in `service-image-sources.json` and `catalog-image-sources.json`. The latter records the current AI and animation/video photos; it replaces the retired animation-motion family in the earlier manifest. Stock origins are embedded in the WebP files and their provenance sidecars. All selected originals exceed 3840 pixels on their long edge; none were upscaled.
+The current generated-media sources, dimensions and prompts are documented in `MEDIA-SOURCES.md` and `assets/generation-manifest.json`. Earlier stock manifests are retained as historical source records; their images have been replaced in the active service gallery.
 
 
 ## Expanded portfolio and services — September 2026
@@ -62,6 +62,10 @@ The portfolio includes VORA, FORME, PLAY/SHIFT, the NasyrTech identity, ORBIT (c
 
 `src/showcase-content.ts` holds the specialist pages and service stories. `src/ShowcaseExperience.tsx` provides the portfolio, media controls, application selector, capability cards, process rail, tool marquee and FAQs. The existing homepage remains unchanged.
 
-The six new graphic/interface compositions were generated from original vector masters at 3840px. They ship 720/1440/2560/3840px WebP versions, SVG source and provenance. `scripts/create-showcase-media.cjs` reproduces this artwork with the local Sharp runtime and renders the original four-second kinetic-type film using ffmpeg; `--images-only` omits film rendering. Embedded provenance should be restored after regenerating files with Impeccable embed-prompt. The film defaults to a small 1920x1080 encode with optional 3840x2160 playback; it pauses offscreen, on hidden tabs and with the global motion switch.
+The current collection uses sixteen ChatGPT-generated scenes, with retained 1672x941 originals and responsive 720/1440/2560/3840px WebP files. The two larger sizes are upscaled. Four logo-referenced NasyrTech applications appear on About: studio, stationery, merchandise and packaging. The active videos are a twelve-second Remotion reel, an eight-second Hyperframes product film, and licensed Mixkit material footage; all have native 3840x2160 delivery and default HD playback. Original video source is in `motion/`. The older vector artwork and four-second film remain archived assets and are no longer active page media. Exact prompts and licensed origins are recorded in the asset manifest and sidecars.
 
 Build checks verify 35 unique pre-rendered documents, one H1/canonical per page, schema parsing, all internal links, service-preselected contact destinations, sitemap coverage, 404 noindex, all responsive media and the original concept disclosure. Browser checks cover mobile and desktop filters, film play/pause/4K, application selection, FAQs, contact preselection and console errors.
+
+## Shared visual interactions
+
+`src/PixelReveal.tsx` shares the homepage 12x8 diagonal pixel transition across linked portfolio, case-study, service and related-project cards, including keyboard focus. `VisualMedia.tsx` provides responsive artwork and bounded scroll parallax. All effects honor the site motion setting; native video controls pause when offscreen or in hidden tabs.

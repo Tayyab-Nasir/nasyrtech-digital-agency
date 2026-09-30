@@ -1,3 +1,4 @@
+import { artSrcSet, projectArt } from './media-catalog';
 import { useRef, useState } from "react";
 import { motion as m, useInView, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
 import type { MotionValue } from "framer-motion";
@@ -35,7 +36,7 @@ export function StudyCard({ index }: { index: number }) {
     onPointerMove={event=>{if(!enabled || event.pointerType==="touch")return;const r=event.currentTarget.getBoundingClientRect();x.set((event.clientX-r.left)/r.width);y.set((event.clientY-r.top)/r.height);}}
     onPointerEnter={event=>{if(event.pointerType!=="touch")setActive(true);}} onPointerLeave={()=>{setActive(false);x.set(.5);y.set(.5);}}
     onFocus={()=>setActive(true)} onBlur={()=>setActive(false)}>
-    <img src={project.image} alt={project.alt} width="1200" height="800" loading="lazy" />
+    <img src={project.image} srcSet={artSrcSet(projectArt[index])} sizes="(max-width:760px) 100vw, 50vw" alt={project.alt} width="1200" height="800" loading="lazy" />
     <div className="pixel-reveal" aria-hidden="true">{pixels.map(({row,col})=><i key={`${row}-${col}`} style={{left:`${col*100/12}%`,top:`${row*100/8}%`,transitionDelay:enabled ? `${active?(row+col)*.018:((8-row)+(12-col))*.012}s` : "0s"}} />)}</div>
     <span className="study-open" aria-hidden="true"><Plus size={18}/></span>
     <span className="study-reveal-copy" aria-hidden="true">Explore the<br/>concept.<ArrowUpRight size={38}/></span>

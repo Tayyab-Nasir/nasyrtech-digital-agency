@@ -51,7 +51,7 @@
 .service-approach h3 { font-size: 30px; font-weight: 500; line-height: 1.15; letter-spacing: -.03em; margin: 0 0 20px; }
 .service-approach p, .studio-introduction p, .studio-collaboration p, .contact-next p { font-size: 18px; line-height: 1.7; max-width: 66ch; color: var(--muted); }
 .related-direction { padding-top: 55px; }
-.next-case span { color: var(--muted); font-size: 14px; margin: 20px 0 0; }
+.next-case > div > span { color: var(--muted); font-size: 14px; margin: 20px 0 0; }
 .related-direction > a:first-of-type { display: flex; align-items: center; gap: 45px; justify-content: space-between; }
 .related-direction > a:last-of-type { display: inline-flex; align-items: center; gap: 12px; margin-top: 30px; }
 .related-direction > a:hover h2 { color: var(--accent); }
@@ -97,7 +97,7 @@
 .case-service-links h2 { font-size: clamp(36px,4vw,60px); }
 .case-service-links .directory-row { grid-template-columns: 1fr auto; }
 .next-case { display: grid; grid-template-columns: 1fr .7fr auto; align-items: center; gap: 50px; border-top: 1px solid var(--line); }
-.next-case span { display: block; }
+.next-case > div > span { display: block; }
 .next-case p { font-size: 18px; line-height: 1.6; max-width: 350px; color: var(--muted); margin: 20px 0 0; }
 .next-case img { width: 100%; aspect-ratio: 1.5; object-fit: cover; background: var(--night,#0b1026); }
 .next-case:hover h2 { color: var(--accent); }

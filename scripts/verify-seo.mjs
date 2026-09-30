@@ -66,9 +66,9 @@ for(const route of routes.filter(route=>route.kind==='service'||route.kind==='sp
   assert(document.includes('FAQPage'), `${route.path}: service-specific questions`);
   assert(document.includes('contact/?service='), `${route.path}: preselected brief destination`);
 }
-for(const concept of ['orbit','pulse','relay','signal','lumen','kinetic']) {
-  for(const width of [720,1440,2560,3840]) await access(`dist/images/portfolio/${concept}-${width}.webp`);
+for(const concept of ['vora','forme','play','orbit','pulse','relay','signal','lumen','kinetic','brandkit','animation','studio','nasyrtech-studio','nasyrtech-stationery','nasyrtech-merch','nasyrtech-packaging']) {
+  for(const width of [720,1440,2560,3840]) await access(`dist/images/generated/${concept}-${width}.webp`);
 }
-for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-motion-${quality}.mp4`);
+for(const film of ['studio','product','material']) for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-${film}-${quality}.mp4`);
 assert(pageHtml.get('/portfolio/').includes('original concept studies or in-house work'));
-console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 24 responsive artwork files and HD/4K motion films.');
+console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 64 responsive artwork files and three HD/4K films.');

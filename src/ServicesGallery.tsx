@@ -1,3 +1,4 @@
+import { PixelReveal } from './PixelReveal';
 import { useEffect, useRef, useState } from "react";
 import { motion as m } from "framer-motion";
 import { ArrowUpRight, Plus } from "@phosphor-icons/react";
@@ -29,10 +30,10 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
             <span className="rail-number">0{index+1}</span><span className="rail-title">{service.title}</span><Plus size={22}/>
           </button>
           <div className="service-panel-body" id={`service-detail-${index}`} inert={!selected} aria-hidden={!selected}>
-            <div className="service-media-clip">
+            <a className="service-media-clip pixel-target" href={servicePath(service.id)} aria-label={`Explore ${service.title}`}>
             <img src={`/images/services/${file}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${file}-${w}.webp ${w}w`).join(", ")} sizes="(max-width: 760px) 92vw, (max-width: 1150px) calc(92vw - 434px), (max-width: 1700px) calc(92vw - 532px), 1080px" alt={alt} style={{objectPosition:position}} width="3840" height="2560" loading="lazy" decoding="async"/>
-            <div className="service-photo-caption"><span>{service.preview}</span><ArrowUpRight size={26}/></div>
-            </div>
+            <div className="service-photo-caption"><span>{service.preview}</span><ArrowUpRight size={26}/></div><PixelReveal label="Explore the possibilities."/>
+            </a>
           </div>
         </m.article>;
       })}

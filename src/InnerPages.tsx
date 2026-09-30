@@ -1,3 +1,6 @@
+import { PixelReveal } from './PixelReveal';
+import { ScrollArtwork, projectArt, artSrcSet } from './VisualMedia';
+import { PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry } from '@phosphor-icons/react';
 import { useRef } from "react";
 import { motion as m, useScroll, useTransform } from "framer-motion";
 import { ArrowLeft, ArrowUpRight, Asterisk } from "@phosphor-icons/react";
@@ -55,14 +58,15 @@ function ServicesPage({ ready }: { ready: boolean }) {
     <ServicesGallery heading={false}/>
     <section className="section service-directory" aria-labelledby="directory-title">
       <div className="section-intro"><h2 id="directory-title"><AnimatedWords text="Find your"/><br/><span className="soft-word"><AnimatedWords text="next direction."/></span></h2><p>Explore the thinking, deliverables and possibilities<br/>behind each service.</p></div>
-      <div className="directory-list">{services.map(service => <a href={servicePath(service.id)} className="directory-row" key={service.id}><h3><AnimatedWords text={service.title}/></h3><p>{service.preview}</p><ArrowUpRight size={26}/></a>)}</div>
+      <div className="directory-list">{services.map(service => <a href={servicePath(service.id)} className="directory-row pixel-target" key={service.id}><h3><AnimatedWords text={service.title}/></h3><p>{service.preview}</p><ArrowUpRight size={26}/><PixelReveal compact label="Explore this service."/></a>)}</div>
     </section>
     <FAQSection/><ProjectInvitation/>
   </>;
 }
 
+const disciplineIcons=[PenNib,Code,DeviceMobile,Megaphone,FilmStrip,GameController,Circuitry];
 function ServicePage({ index, ready }: { index: number; ready: boolean }) {
-  const service = services[index];
+  const service = services[index], DisciplineIcon=disciplineIcons[index];
   const next = services[(index + 1) % services.length];
   return <>
     <section className="section service-page-hero">
@@ -71,7 +75,7 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
       <div className="service-hero-grid"><p className="inner-lede">{service.description}</p><PhysicsLink href={contactPath(service.id)} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div>
       <div className="service-page-photo"><ImageStage src={`/images/services/${service.image}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${service.image}-${w}.webp ${w}w`).join(", ")} alt={service.alt} position={service.position} eager/></div>
     </section>
-    <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}>{item}</li>)}</ul></div>)}</div></section>
+    <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><DisciplineIcon size={30} weight="light" aria-hidden="true"/><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}>{item}</li>)}</ul></div>)}</div></section>
     <ServiceExperience index={index}/>
     <ProjectInvitation serviceId={service.id}/>
     <section className="section related-direction"><a href={servicePath(next.id)}><h2><AnimatedWords text={next.title}/></h2><ArrowUpRight size={40}/></a><a className="text-link" href="/services/">View all services <ArrowUpRight size={18}/></a></section>
@@ -81,7 +85,7 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
 function CasesPage({ ready }: { ready: boolean }) {
   return <>
     <PageHeading first="Behind the work." second="Inside the thinking." body="From the first question to a connected visual direction. Explore the briefs, decisions and applications behind our original concept studies." ready={ready}/>
-    <section className="section case-index" aria-label="Case studies">{projects.map((project,index)=><a key={project.name} href={projectPath(index)} className="case-index-row" data-cursor="READ"><div className={`case-index-image ${index===3?"is-logo":""}`}><img src={project.image} alt={project.alt} width="1200" height="800" loading="lazy"/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">Explore the concept <ArrowUpRight size={22}/></span><span className="concept-label">{index===3?"In-house identity":"Self-initiated concept"} / 2026</span></div></a>)}</section>
+    <section className="section case-index" aria-label="Case studies">{projects.map((project,index)=><a key={project.name} href={projectPath(index)} className="case-index-row pixel-target" data-cursor="READ"><div className="case-index-image"><ProjectImage index={index}/><PixelReveal/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">Explore the concept <ArrowUpRight size={22}/></span><span className="concept-label">{index===3?"In-house identity":"Self-initiated concept"} / 2026</span></div></a>)}</section>
     <ProjectInvitation/>
   </>;
 }
@@ -94,22 +98,24 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
       <div className="case-title-row"><h1><AnimatedWords text={project.name} play={ready}/></h1><p>{project.description}</p></div>
       <div className="case-meta"><span>{project.type}</span><span>{index===3?"In-house identity":"Self-initiated concept"}</span><span>2026</span></div>
     </section>
-    <div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={index>=4?[720,1440,2560,3840].map(w=>`/images/portfolio/${newConcepts[index-4].media}-${w}.webp ${w}w`).join(", "):undefined} logo={index===3} eager/></div>
+    <div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={artSrcSet(projectArt[index])} eager/></div>
     <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become."}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text="The application."/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
-    {index>=4&&<section className="case-extra-media" aria-label="Original concept showcase">{index===9?<MotionFilm/>:<ProjectImage index={index} wide/>}</section>}
+    {(index===0||index===2||index===9)&&<section className="case-extra-media" aria-label="Original concept motion showcase"><MotionFilm film={index===0?"product":"studio"}/></section>}
     <section className="section case-takeaway"><Asterisk size={54} weight="bold" aria-hidden="true"/><h2><AnimatedWords text={notes.takeaway}/></h2></section>
-    <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{projectServices[index].map(i=><a className="directory-row" key={services[i].id} href={servicePath(services[i].id)}><h3>{services[i].title}</h3><ArrowUpRight size={24}/></a>)}</div></section>
+    <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{projectServices[index].map(i=><a className="directory-row pixel-target" key={services[i].id} href={servicePath(services[i].id)}><h3>{services[i].title}</h3><ArrowUpRight size={24}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>
     <ProjectInvitation title="A direction for your brand." second="A place to begin."/>
-    <a className="next-case section" href={projectPath(next)}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next concept</span><p>{projects[next].description}</p></div><img src={projects[next].image} alt={projects[next].alt} width="1200" height="800" loading="lazy"/><ArrowUpRight size={42}/></a>
+    <a className="next-case section pixel-target" href={projectPath(next)}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next concept</span><p>{projects[next].description}</p></div><span className="next-case-media"><ProjectImage index={next}/><PixelReveal compact/></span><ArrowUpRight size={42}/></a>
   </>;
 }
 
 function AboutPage({ ready }: { ready:boolean }) {
   return <>
     <PageHeading first="Independent minds." second="Shared ambition." body="We’re NasyrTech. A creative and technology studio bringing thoughtful design and technical craft to the same table." ready={ready}/>
-    <section className="section studio-introduction"><div className="studio-identity"><BrandLogo tone="blue" animated/><p>Ideas. Identity. Impact.</p></div><div><h2><AnimatedWords text="One studio."/><br/><span className="soft-word"><AnimatedWords text="Connected thinking."/></span></h2><p>A brand is more than what it looks like. It’s the way a website works, the story a film tells, the conversation a campaign starts and the time a better workflow gives back.</p><p>Our services bring those pieces together. Start with one challenge, or connect design, development, marketing and AI around a bigger idea.</p><PhysicsLink href="/services/" className="text-link">Explore what we do <ArrowUpRight size={20}/></PhysicsLink></div></section>
+    <section className="section studio-visual"><ScrollArtwork name="nasyrtech-studio"/><p className="visual-caption">NasyrTech, imagined in space. A brand-environment concept.</p></section><section className="section studio-introduction"><ScrollArtwork name="nasyrtech-stationery" className="studio-brand-art"/><div><h2><AnimatedWords text="One studio."/><br/><span className="soft-word"><AnimatedWords text="Connected thinking."/></span></h2><p>A brand is more than what it looks like. It’s the way a website works, the story a film tells, the conversation a campaign starts and the time a better workflow gives back.</p><p>Our services bring those pieces together. Start with one challenge, or connect design, development, marketing and AI around a bigger idea.</p><PhysicsLink href="/services/" className="text-link">Explore what we do <ArrowUpRight size={20}/></PhysicsLink></div></section>
+    <section className="section brand-world" aria-labelledby="brand-world-title"><div className="section-intro"><h2 id="brand-world-title"><AnimatedWords text="Our identity."/><br/><span className="soft-word"><AnimatedWords text="In every detail."/></span></h2><p>A circuit-inspired mark. A confident blue.<br/>One unmistakable NasyrTech.</p></div><div className="brand-world-grid"><figure><ScrollArtwork name="nasyrtech-merch"/><figcaption><h3><AnimatedWords text="A little studio spirit."/></h3><p>Our identity takes shape in everyday objects: tactile cotton, embroidered details and a signature worth carrying.</p></figcaption></figure><figure><ScrollArtwork name="nasyrtech-packaging"/><figcaption><h3><AnimatedWords text="The first impression."/></h3><p>From the first reveal to the smallest finish, packaging and print share the same attention to material, proportion and clarity.</p></figcaption></figure></div><div className="brand-signature"><BrandLogo tone="blue" animated/><p>Ideas. Identity. Impact.</p><a className="text-link" href="/case-studies/nasyrtech/">Explore our identity study <ArrowUpRight size={20}/></a></div><p className="visual-caption">Original NasyrTech brand-application concepts, created with our supplied logo.</p></section>
     <AboutSection standalone/>
     <ProcessSection/>
+    <section className="section studio-material"><div className="section-intro"><h2><AnimatedWords text="Movement is a material."/></h2><p>Light, texture and rhythm.<br/>Small details that change the feeling.</p></div><MotionFilm film="material"/><p className="visual-caption">A material study featuring <a href="https://mixkit.co/free-stock-video/ink-swirling-in-blue-tones-underwater-229/" target="_blank" rel="noreferrer">blue ink footage from Mixkit</a>.</p></section>
     <section className="section studio-collaboration"><h2><AnimatedWords text="Good work starts"/><br/><span className="soft-word"><AnimatedWords text="with a conversation."/></span></h2><div><p>You bring the context: your audience, ambition and the things that need to work better. We bring questions, creative directions and a practical plan for making the right thing.</p><p>Scope, deliverables and feedback points are agreed together. The result should feel like your business, with a clear path from first idea to final handover.</p><PhysicsLink className="pill-button" href="/contact/">Plan your next chapter <ArrowUpRight size={20}/></PhysicsLink></div></section>
   </>;
 }
@@ -122,7 +128,7 @@ export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
   if(page.kind==="cases")return <CasesPage ready={ready}/>;
   if(page.kind==="case")return <CasePage index={page.index!} ready={ready}/>;
   if(page.kind==="about")return <AboutPage ready={ready}/>;
-  if(page.kind==="contact")return <><ContactSection standalone ready={ready}/><section className="section contact-next"><h2><AnimatedWords text="A clear place to start."/></h2><div><p>Choose the services you need, describe the idea and download your brief. You can keep it, refine it, and use it to prepare for a project conversation.</p><p>Direct inquiries and social-profile links are being set up. The brief stays on your device; this form does not send or store your details.</p><a className="text-link" href="/services/">Not sure where to begin? Explore our services <ArrowUpRight size={20}/></a></div></section><FAQSection/></>;
+  if(page.kind==="contact")return <><ContactSection standalone ready={ready}/><section className="section contact-art"><ScrollArtwork name="studio"/></section><section className="section contact-next"><h2><AnimatedWords text="A clear place to start."/></h2><div><p>Choose the services you need, describe the idea and download your brief. You can keep it, refine it, and use it to prepare for a project conversation.</p><p>Direct inquiries and social-profile links are being set up. The brief stays on your device; this form does not send or store your details.</p><a className="text-link" href="/services/">Not sure where to begin? Explore our services <ArrowUpRight size={20}/></a></div></section><FAQSection/></>;
   return <><PageHeading first="A different direction." second="This page isn’t here." body="The page may have moved, or the address may be incomplete. The studio, services and portfolio are ready to explore." ready={ready}/><div className="section not-found-actions"><PhysicsLink href="/" className="pill-button dark"><ArrowLeft size={19}/>Back to the homepage</PhysicsLink><PhysicsLink href="/services/" className="pill-button">Explore services <ArrowUpRight size={19}/></PhysicsLink></div></>;
 }
 
