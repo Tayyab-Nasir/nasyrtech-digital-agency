@@ -14,12 +14,11 @@ export function ProjectImage({index,eager=false,wide=false}:{index:number;eager?
   return <ArtImage name={projectArt[index]} eager={eager} wide={wide}/>;
 }
 
-type FilmKind = 'studio' | 'product' | 'material' | 'explainer';
+type FilmKind = 'studio' | 'product' | 'material';
 const filmDetails = {
   studio: { title: 'NasyrTech / motion reel', label: 'Original NasyrTech studio motion reel', poster: artSrc('kinetic'), duration: '00:12' },
   product: { title: 'Product motion study', label: 'Original VORA product campaign motion study', poster: artSrc('vora'), duration: '00:08' },
   material: { title: 'Material in motion / Mixkit', label: 'Blue ink moving underwater — footage from Mixkit', poster: '/images/material-poster.webp', duration: '00:12' },
-  explainer: { title: 'AI workflow / explainer concept', label: 'Original NasyrTech AI workflow explainer: request, assistant, human review and CRM update', poster: '/images/ai-explainer-poster.webp', duration: '00:18' },
 };
 export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?:FilmKind}) {
   const detail=filmDetails[film];
@@ -27,20 +26,13 @@ export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?
   const visible=useInView(ref,{amount:.2}),enabled=useSiteMotion();
   const reached=useInView(ref,{margin:'200px',once:true});
   const [paused,setPaused]=useState(false),[quality,setQuality]=useState('hd'),[failed,setFailed]=useState(false);
-  const [portrait,setPortrait]=useState(()=>film==='explainer'&&typeof window!=='undefined'&&window.matchMedia('(max-width:760px)').matches);
-  useEffect(()=>{
-    if(film!=='explainer'){setPortrait(false);return;}
-    const query=window.matchMedia('(max-width:760px)'),sync=()=>setPortrait(query.matches);
-    sync();query.addEventListener('change',sync);return()=>query.removeEventListener('change',sync);
-  },[film]);
-  const poster=portrait?'/images/ai-explainer-mobile-poster.webp':detail.poster;
   useEffect(()=>{
     const el=video.current;if(!el)return;
     const sync=()=>{if(enabled&&visible&&!paused&&!document.hidden){el.play().catch(error=>{if(error.name!=="AbortError")setPaused(true);});}else el.pause();};
     sync();el.addEventListener('loadeddata',sync);document.addEventListener('visibilitychange',sync);return()=>{el.removeEventListener('loadeddata',sync);document.removeEventListener('visibilitychange',sync);el.pause();};
-  },[visible,enabled,paused,quality,reached,film,portrait]);
-  return <div className={`motion-film ${compact?'is-compact':''} ${film==='explainer'?'is-explainer':''}`} ref={ref}>
-    {!failed?<video ref={video} src={reached?`/videos/nasyrtech-${film}${portrait?'-mobile':''}-${quality}.mp4`:undefined} poster={poster} muted loop playsInline preload="none" onError={()=>setFailed(true)} aria-label={detail.label}/>:<img src={poster} alt={detail.label} width={portrait?'1080':'1920'} height={portrait?'1920':'1080'}/>}
+  },[visible,enabled,paused,quality,reached,film]);
+  return <div className={`motion-film ${compact?'is-compact':''}`} ref={ref}>
+    {!failed?<video ref={video} src={reached?`/videos/nasyrtech-${film}-${quality}.mp4`:undefined} poster={detail.poster} muted loop playsInline preload="none" onError={()=>setFailed(true)} aria-label={detail.label}/>:<img src={detail.poster} alt={detail.label} width="1920" height="1080"/>}
     <div className="film-controls"><span>{detail.title} <span className="film-duration">/ {detail.duration}</span></span><div>
       <button aria-label={!enabled?'Motion study paused with page motion':paused?'Play motion study':'Pause motion study'} disabled={!enabled||failed} onClick={()=>setPaused(v=>!v)}>{paused||!enabled?<Play size={18} weight="fill"/>:<Pause size={18} weight="fill"/>}</button>
       <button aria-label="4K video quality" aria-pressed={quality==='4k'} title={quality==='4k'?'Switch to HD video':'Switch to 4K video'} onClick={()=>setQuality(v=>v==='4k'?'hd':'4k')} disabled={failed}>4K</button>
@@ -51,12 +43,11 @@ export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?
 
 function AnimationPortfolio() {
   return <div className="animation-collection">
-    <figure className="animation-lead"><MotionFilm film="explainer"/><figcaption><div><h3><AnimatedWords text="Less busywork. More momentum." singleVisibleRow/></h3><p>An original 2D explainer following a customer request through an AI assistant, human review and a CRM update. Vector animation and kinetic type, rendered at 4K.</p></div><a href="/videos/nasyrtech-explainer-hd.mp4" className="text-link">Watch the film <ArrowUpRight size={20}/></a></figcaption></figure>
     <div className="animation-film-pair">
       <figure><MotionFilm film="product"/><figcaption><h3><AnimatedWords text="VORA in motion." singleVisibleRow/></h3><p>Product imagery, camera-style movement and typography in an original campaign concept.</p><a href="/case-studies/vora/" className="text-link">Explore the concept <ArrowUpRight size={20}/></a></figcaption></figure>
       <figure><MotionFilm/><figcaption><h3><AnimatedWords text="The studio, in twelve seconds." singleVisibleRow/></h3><p>An original brand reel connecting identity, digital products and motion art direction.</p><a href="/case-studies/kinetic/" className="text-link">Explore the motion study <ArrowUpRight size={20}/></a></figcaption></figure>
     </div>
-    <p className="concept-disclosure">These films are original NasyrTech concept compositions made with Remotion and Hyperframes. They are creative samples, not commissioned client projects or demonstrations of a live AI system. Sound off; the message is carried by on-screen text.</p>
+    <p className="concept-disclosure">These films are original NasyrTech concept compositions made with Remotion and Hyperframes. They are creative samples, not commissioned client projects. Sound off; the message is carried by on-screen text.</p>
   </div>;
 }
 
@@ -79,7 +70,6 @@ export function ExpandedPortfolio({ready}:{ready:boolean}) {
     <section className="section portfolio-intro"><h1><AnimatedWords text="Ideas in action." play={ready}/><br/><span className="soft-word"><AnimatedWords text="Possibilities on show." play={ready}/></span></h1><div><p>Brand worlds. Digital products. Stories in motion. Explore original work across the NasyrTech studio.</p><p className="concept-note">Self-initiated concepts and our own identity. A view of our creative direction.</p></div></section>
     <section className="section portfolio-exhibition" aria-label="NasyrTech portfolio"><div className="portfolio-filter-bar"><div className="portfolio-filters" aria-label="Filter projects">{portfolioCategories.map(label=><PhysicsButton key={label} aria-pressed={filter===label} className={filter===label?'is-selected':''} onClick={()=>setFilter(label)}>{label}</PhysicsButton>)}</div><p role="status">{visible.length} {visible.length===1?'project':'projects'}</p></div>
       {filter==='All work'&&<div className="portfolio-film-feature"><MotionFilm/><div><h2><AnimatedWords text="Made to move."/></h2><p>Brand worlds, products and digital ideas in motion. An original 4K studio reel, made for this collection.</p><a href={projectPath(9)} className="text-link">Explore the motion study <ArrowUpRight size={20}/></a></div></div>}
-      {filter==='Motion & video'&&<AnimationPortfolio/>}
       <div className="portfolio-exhibition-grid">{visible.map((index,i)=><PortfolioCard key={index} index={index} eager={i<2}/>)}</div>
       <p className="concept-disclosure">All projects in this collection are original concept studies or in-house work. They demonstrate creative approaches and do not imply commissioned client engagements or measured commercial results.</p>
     </section>

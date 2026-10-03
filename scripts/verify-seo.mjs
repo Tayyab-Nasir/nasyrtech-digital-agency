@@ -74,10 +74,15 @@ for(const route of routes.filter(route=>route.kind==='service'||route.kind==='sp
 for(const concept of ['vora','forme','play','orbit','pulse','relay','signal','lumen','kinetic','brandkit','animation','studio','nasyrtech-studio','nasyrtech-stationery','nasyrtech-merch','nasyrtech-packaging']) {
   for(const width of [720,1440,2560,3840]) await access(`dist/images/generated/${concept}-${width}.webp`);
 }
-for(const film of ['studio','product','material','explainer']) for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-${film}-${quality}.mp4`);
-for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-explainer-mobile-${quality}.mp4`);
-for(const poster of ['ai-explainer-poster','ai-explainer-mobile-poster']) await access(`dist/images/${poster}.webp`);
+for(const film of ['studio','product','material']) for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-${film}-${quality}.mp4`);
+for(const withdrawn of ['videos/nasyrtech-explainer-hd.mp4','videos/nasyrtech-explainer-4k.mp4','videos/nasyrtech-explainer-mobile-hd.mp4','videos/nasyrtech-explainer-mobile-4k.mp4','images/ai-explainer-poster.webp','images/ai-explainer-mobile-poster.webp']) {
+  await assert.rejects(access(`dist/${withdrawn}`), {code:'ENOENT'}, `Withdrawn media must not ship: ${withdrawn}`);
+}
 assert(pageHtml.get('/portfolio/').includes('original concept studies or in-house work'));
-assert(pageHtml.get('/services/animation-video/').includes('AI workflow / explainer concept'));
+for(const document of pageHtml.values()) assert(!document.includes('AI workflow / explainer concept')&&!document.includes('Less busywork. More momentum.'), 'Withdrawn explainer must not remain on any route.');
 assert(pageHtml.get('/services/animated-explainer-videos/').includes('These films are original NasyrTech concept compositions'));
-console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 64 responsive artwork files and four HD/4K film families, including a portrait explainer edit.');
+const reel=html.match(/<div[^>]*class="reel-tabs"[\s\S]*?<\/div>/)?.[0];
+assert(reel, 'Homepage capability selector must be rendered.');
+assert.equal((reel.match(/<button\b/g)||[]).length,7,'Homepage reel must expose all seven service families.');
+assert(/class="reel-count"[\s\S]*?\/\s*07/.test(html.replace(/<!--[\s\S]*?-->/g,'')), 'Homepage reel total must match the seven service families.');
+console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 64 responsive artwork files, three HD/4K film families and seven homepage service slides. Withdrawn video and posters are absent.');

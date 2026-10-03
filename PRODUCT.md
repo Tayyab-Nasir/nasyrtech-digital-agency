@@ -71,3 +71,13 @@ User confirmed original concept projects for now. The portfolio now contains ten
 The owner targets the US, UK, Australia and GCC, serving individuals and companies of all sizes. Position the business as an AI digital agency while keeping its broader creative and technology service range. Use service- and problem-specific acquisition pages; do not invent local offices, client results, search volumes or ranking guarantees. Email and real social URLs remain pending.
 
 This audit pass adds an original 18-second native-4K AI workflow motion concept to the animation portfolio. It is a visual explanation, not a deployed AI product. The existing original product and studio films accompany it; no downloaded competitor project is represented as NasyrTech work. A separate QA report and proposed keyword/page map record commercial gaps without silently implementing all recommendations.
+
+## Homepage reel and video withdrawal — latest direction, 2026-10-03
+
+The owner requested removal of the AI workflow / Less busywork video. The shared animation portfolio now contains only the original VORA product and NasyrTech studio films; the unwanted explainer's public exports and posters are removed. This supersedes the preceding audit addition. Unpublished composition source remains for history.
+
+The homepage One studio / Endless possibilities reel now has seven slides: Branding, Websites, Apps, Marketing, Animation, Games, and AI & automation. Each gives service-specific copy and key offerings from the confirmed catalog, an Explore this service link to the relevant family page and a relevant existing concept image linking to its case study. Preserve the three-second automatic advance, countdown, drag, arrows, pause and reduced-motion behavior. Mobile tabs scroll horizontally and the seven progress markers occupy their own control row. Public access and the download-only contact workflow are unchanged.
+
+### Portfolio filter clarification — 2026-10-03
+
+The owner subsequently clarified that Motion & video must behave like the other portfolio discipline tabs, with no video-player block. It now displays only its three matching original project cards in the shared portfolio grid. The VORA and studio films remain on animation service pages and other previously established placements. This supersedes the retained-film portfolio composition described above.

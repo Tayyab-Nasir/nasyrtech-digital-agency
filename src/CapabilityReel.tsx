@@ -11,36 +11,72 @@ import {
 import { AnimatedWords, useSiteMotion } from "./MotionExperience";
 import { projects } from "./content";
 import { artSrcSet, projectArt } from "./media-catalog";
-import { contactPath, projectPath } from "./routes";
+import { projectPath } from "./routes";
 import { PixelReveal } from "./PixelReveal";
 
 const slides = [
   {
-    label: "Brand",
+    label: "Branding",
     title: "Make your mark.",
     lines: ["Make your", "mark."],
-    body: "An identity people recognise. A story they remember. From your first logo to every detail your customers hold.",
-    tags: ["Identity", "Packaging", "Merchandise"],
+    body: "An identity people recognise. A story they remember. Logo design, brand guidelines, packaging, print and merchandise, considered together from the first sketch to the final detail.",
+    tags: ["Logo & guidelines", "Packaging", "Print", "Merchandise"],
     project: 0,
     service: "branding-design",
   },
   {
-    label: "Digital",
-    title: "Make it work.",
-    lines: ["Make it", "work."],
-    body: "Websites, stores and apps built for real people. Custom AI and automation that connect your tools and make everyday work simpler.",
-    tags: ["Websites & apps", "E-commerce", "AI & automation"],
+    label: "Websites",
+    title: "Build your digital home.",
+    lines: ["Build your", "digital home."],
+    body: "Website design and development that puts people first. From custom sites and landing pages to Shopify stores, WordPress, Webflow and Walmart or eBay storefronts, built around your business.",
+    tags: ["Custom websites", "Shopify", "WordPress / Webflow", "Marketplace stores"],
     project: 4,
     service: "websites-ecommerce",
   },
   {
-    label: "Motion & play",
-    title: "Make them feel it.",
-    lines: ["Make them", "feel it."],
-    body: "Give your ideas a life of their own. Campaigns, animation, and interactive worlds that invite people to take part.",
-    tags: ["Animation", "Marketing", "Games"],
-    project: 2,
+    label: "Apps",
+    title: "From idea to everyday.",
+    lines: ["From idea", "to everyday."],
+    body: "Turn a useful idea into a digital product. UI/UX design, web app development, mobile apps and SaaS interfaces, shaped around the people who will use them every day.",
+    tags: ["UI/UX design", "Web apps", "Mobile apps", "SaaS products"],
+    project: 5,
+    service: "apps-products",
+  },
+  {
+    label: "Marketing",
+    title: "Reach the right people.",
+    lines: ["Reach the", "right people."],
+    body: "Connect your brand with its next audience. SEO, Google Ads and PPC, paid social campaigns, social media management, email marketing, cold outreach and lead generation, with a clear plan behind the creative.",
+    tags: ["SEO", "Google Ads / PPC", "Social media", "Email & outreach", "Lead generation"],
+    project: 7,
+    service: "marketing-growth",
+  },
+  {
+    label: "Animation",
+    title: "Stories that move people.",
+    lines: ["Stories that", "move people."],
+    body: "Make your message easy to see and remember. 2D and whiteboard explainers, 3D product animation, motion graphics, SaaS videos, promotional films, UGC ad creative and AI avatar videos.",
+    tags: ["2D & whiteboard", "3D product", "Motion graphics", "SaaS videos", "UGC & avatars"],
+    project: 9,
     service: "animation-video",
+  },
+  {
+    label: "Games",
+    title: "Built to play.",
+    lines: ["Built to", "play."],
+    body: "Give people a world to take part in. Game design and development, 2D and 3D prototypes, browser and mobile games, WebGL experiences and playful brand interactions, from the first mechanic to the final build.",
+    tags: ["2D & 3D games", "Browser & mobile", "WebGL", "Playable brands"],
+    project: 2,
+    service: "games-experiences",
+  },
+  {
+    label: "AI & automation",
+    title: "Make work flow.",
+    lines: ["Make work", "flow."],
+    body: "Connect the tools and tasks behind your business. Custom AI solutions, chatbots, voice agents, WhatsApp bots and workflow automation, including inventory, customer support and e-commerce operations, with people in control.",
+    tags: ["Custom AI", "Chatbots & voice", "WhatsApp bots", "Workflow automation", "Inventory & commerce"],
+    project: 6,
+    service: "ai-automation",
   },
 ];
 
@@ -75,6 +111,7 @@ export function CreativeTicker() {
 export default function CapabilityReel() {
   const enabled = useSiteMotion();
   const ref = useRef<HTMLElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.3 });
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -95,6 +132,18 @@ export default function CapabilityReel() {
     setIndex((next + slides.length) % slides.length);
   }
   useEffect(()=>{const sync=()=>setTabVisible(!document.hidden);document.addEventListener("visibilitychange",sync);return()=>document.removeEventListener("visibilitychange",sync);},[]);
+  useEffect(() => {
+    const revealSelected = () => {
+      const rail = tabs.current, selected = rail?.children[index] as HTMLElement | undefined;
+      if (!rail || !selected) return;
+      const bounds = rail.getBoundingClientRect(), item = selected.getBoundingClientRect();
+      if (item.left < bounds.left || item.right > bounds.right)
+        rail.scrollTo({ left: rail.scrollLeft + item.left - bounds.left - (rail.clientWidth - item.width) / 2, behavior: enabled ? "smooth" : "auto" });
+    };
+    revealSelected();
+    window.addEventListener("resize", revealSelected);
+    return () => window.removeEventListener("resize", revealSelected);
+  }, [index, enabled]);
   useEffect(() => {
     if (!playing) return;
     let frame=0, previous=performance.now();
@@ -151,7 +200,7 @@ export default function CapabilityReel() {
           <span>Drag to explore, or pick a direction.</span>
         </p>
       </div>
-      <div className="reel-tabs" role="group" aria-label="Choose a capability">
+      <div ref={tabs} className="reel-tabs" role="group" aria-label="Choose a capability" data-native-scroll>
         {slides.map((item, i) => (
           <button
             key={item.label}
@@ -195,7 +244,7 @@ export default function CapabilityReel() {
           >
             <div className="capability-copy">
               <span className="reel-count">
-                0{index + 1} <span>/ 03</span>
+                {String(index + 1).padStart(2, "0")} <span>/ {String(slides.length).padStart(2, "0")}</span>
               </span>
               <h3 aria-label={slide.title}>
                 {slide.lines.map((line, i) => (
@@ -211,8 +260,8 @@ export default function CapabilityReel() {
                   <span key={tag}>{tag}</span>
                 ))}
               </div>
-              <a className="reel-cta" href={contactPath(slide.service)} data-cursor="↗">
-                Let’s make it happen <ArrowUpRight size={23} />
+              <a className="reel-cta" href={`/services/${slide.service}/`} data-cursor="↗">
+                Explore this service <ArrowUpRight size={23} />
               </a>
             </div>
             <a className="capability-art pixel-target" href={projectPath(slide.project)} aria-label={`Explore ${project.name} concept study`} draggable={false} data-cursor="VIEW">
@@ -246,7 +295,7 @@ export default function CapabilityReel() {
         </div>
         <span className="reel-timer" aria-hidden="true">{playing ? `${remaining}s` : "Paused"}<span> / 3s</span></span>
         <span className="sr-only" aria-live={auto ? "off" : "polite"}>
-          {slide.label}, slide {index + 1} of 3
+          {slide.label}, slide {index + 1} of {slides.length}
         </span>
         <button
           className="reel-play"
