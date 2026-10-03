@@ -19,3 +19,10 @@ Motion players load when visible, pause offscreen and in hidden tabs, respect th
 ## References
 
 Buzz Interactive, 10Pearls and Pixel Studios informed the portfolio hierarchy, service storytelling and product-media presentation. Their client work is not represented as NasyrTech work. The existing user-selected hero footage and supplied NasyrTech logo are preserved.
+# AI workflow explainer — 2026-10-03
+
+`nasyrtech-explainer-{hd,4k}.mp4` is an original 18-second NasyrTech composition rendered with Remotion from `motion/remotion/ai-explainer.tsx`. The master is native 3840 × 2160 at 30 fps. It uses the supplied logo, self-hosted Archivo, original vector diagrams and kinetic typography. HD is a downsample of that master. There is no audio or third-party footage. The poster is frame 365, delivered at 1920 × 1080. Sidecar files record provenance.
+
+The sample illustrates a customer request, AI assistant, human approval and CRM update. It is labeled as a motion concept; it is not a functioning AI system, a commissioned client project or a claim of measured commercial results. It accompanies the existing original VORA product concept (Hyperframes) and studio reel (Remotion) in the animation service portfolio and the portfolio's Motion & video filter. Downloaded competitor client work is not used as NasyrTech work.
+
+`nasyrtech-explainer-mobile-{hd,4k}.mp4` is an original portrait edit of the same story, authored in the same source at native 2160 × 3840 / 30fps. HD is 1080 × 1920. The mobile poster is frame 365, downsampled to 1080 × 1920. Larger typography and a vertical four-step diagram preserve readability on phones; the player selects it at widths of 760px or less. It is not a crop or an upscaled landscape generation.

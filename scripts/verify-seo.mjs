@@ -47,6 +47,11 @@ for (const route of routes) {
   for (const match of document.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
     const url = new URL(match[1].replaceAll("&amp;", "&"), base + route.path);
     if (url.origin !== base) continue;
+    if (/\.(mp4|webp|png|pdf)$/.test(url.pathname)) {
+      await access(`dist${url.pathname}`);
+      checkedLinks++;
+      continue;
+    }
     const target = pageHtml.get(url.pathname);
     assert(target, `${route.path}: missing destination ${url.pathname}`);
     if (url.hash) assert(target.includes(`id="${decodeURIComponent(url.hash.slice(1))}"`), `${route.path}: missing fragment ${url.pathname}${url.hash}`);
@@ -69,6 +74,10 @@ for(const route of routes.filter(route=>route.kind==='service'||route.kind==='sp
 for(const concept of ['vora','forme','play','orbit','pulse','relay','signal','lumen','kinetic','brandkit','animation','studio','nasyrtech-studio','nasyrtech-stationery','nasyrtech-merch','nasyrtech-packaging']) {
   for(const width of [720,1440,2560,3840]) await access(`dist/images/generated/${concept}-${width}.webp`);
 }
-for(const film of ['studio','product','material']) for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-${film}-${quality}.mp4`);
+for(const film of ['studio','product','material','explainer']) for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-${film}-${quality}.mp4`);
+for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-explainer-mobile-${quality}.mp4`);
+for(const poster of ['ai-explainer-poster','ai-explainer-mobile-poster']) await access(`dist/images/${poster}.webp`);
 assert(pageHtml.get('/portfolio/').includes('original concept studies or in-house work'));
-console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 64 responsive artwork files and three HD/4K films.');
+assert(pageHtml.get('/services/animation-video/').includes('AI workflow / explainer concept'));
+assert(pageHtml.get('/services/animated-explainer-videos/').includes('These films are original NasyrTech concept compositions'));
+console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 64 responsive artwork files and four HD/4K film families, including a portrait explainer edit.');

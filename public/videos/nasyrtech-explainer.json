@@ -1,0 +1,14 @@
+{
+  "origin": "Original NasyrTech AI workflow motion concept",
+  "generator": "motion/remotion/ai-explainer.tsx",
+  "master": "3840x2160",
+  "fps": 30,
+  "seconds": 18,
+  "audio": false,
+  "delivery": [
+    "4k",
+    "hd"
+  ],
+  "portraitEdit": {"master":"2160x3840","hd":"1080x1920","seconds":18,"fps":30,"selection":"Automatic at viewport widths of 760px or less; same story with larger text and vertical workflow"},
+  "disclosure": "Illustrative workflow; no live AI system, client commission or customer data."
+}

@@ -81,13 +81,16 @@ export function MotionExperience({
   );
 }
 
-function RollLetters({ text }: { text: string }) {
+function RollLetters({ text, singleVisibleRow = false }: { text: string; singleVisibleRow?: boolean }) {
   const enabled = useSiteMotion();
   let position = 0;
   return <><span className="sr-only">{text}</span><span aria-hidden="true">{text.split(" ").map((word, wi, words) => {
     const start = position;
     position += word.length + 1;
-    return <span className="roll-word" key={wi}>{[...word].map((letter, i) => <span className="roll-window" key={i}><m.span className="roll-glyph" variants={{rest:{y:"0%"},rolled:{y:enabled?"-50%":"0%"}}} transition={{duration:enabled?.65:0, delay:enabled?Math.min(.24, Math.abs(start+i-(text.length-1)/2)*.018):0,ease:[.22,1,.36,1]}}><span>{letter}</span><span>{letter}</span></m.span></span>)}{wi < words.length-1 ? " " : ""}</span>;
+    return <span className="roll-word" key={wi}>{[...word].map((letter, i) => {
+      const delay=enabled?Math.min(.24, Math.abs(start+i-(text.length-1)/2)*.018):0;
+      return <span className="roll-window" key={i}><m.span className="roll-glyph" variants={{rest:{y:"0%"},rolled:{y:enabled?"-50%":"0%"}}} transition={{duration:enabled?.65:0,delay,ease:[.22,1,.36,1]}}>{singleVisibleRow?<m.span variants={{rest:{opacity:1},rolled:{opacity:enabled?0:1}}} transition={{duration:0,delay}}>{letter}</m.span>:<span>{letter}</span>}<span>{letter}</span></m.span></span>;
+    })}{wi < words.length-1 ? " " : ""}</span>;
   })}</span></>;
 }
 
@@ -95,7 +98,7 @@ export function RollingLink({ children, ...props }: Omit<HTMLMotionProps<"a">, "
   return <m.a {...props} className={`roll-link ${props.className||""}`} initial="rest" whileHover="rolled" whileFocus="rolled"><span className="word-group"><RollLetters text={children}/></span></m.a>;
 }
 
-export function AnimatedWords({ text, play = true }: { text: string; play?: boolean }) {
+export function AnimatedWords({ text, play = true, singleVisibleRow = false }: { text: string; play?: boolean; singleVisibleRow?: boolean }) {
   const enabled = useSiteMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { margin: "0px 0px -8% 0px" });
@@ -105,7 +108,7 @@ export function AnimatedWords({ text, play = true }: { text: string; play?: bool
     controls.set("rest");
     if (inView && enabled && play) void controls.start("rolled");
   }, [inView, enabled, play, controls, text]);
-  return <m.span className="word-group" ref={ref} initial="rest" animate={controls} onPointerEnter={roll}><RollLetters text={text}/></m.span>;
+  return <m.span className="word-group" ref={ref} initial="rest" animate={controls} onPointerEnter={roll}><RollLetters text={text} singleVisibleRow={singleVisibleRow}/></m.span>;
 }
 
 const heroWords = ["matter", "inspire", "connect", "perform"];
