@@ -20,7 +20,7 @@ React, TypeScript, Vite, Framer Motion, GSAP, Lenis and Three.js. Engineering ad
 The user requested a stronger royal blue (#2447ff), persistent type-and-delete hero copy, visible parallax, a cursor effect, tickers and a slider immediately after the second section. The hero cycles through matter, inspire, connect and perform. The royal-blue showcase leads into opposing typographic tickers and a draggable three-direction capability reel. Framer Motion controls parallax, viewport text, cursor springs and carousel transitions; Lenis smooths mouse-wheel scrolling while touch remains native. Motion defaults to the system preference on first visit, but an explicit visitor choice overrides that preference consistently and is remembered locally. No form entries are stored.
 
 ## Evidence on Hand
-The agency name and service range are supplied. No client list, completed projects, testimonials, business address or receiving email has been supplied. Portfolio work is labelled as concept studies. No unverified client or award claims.
+The agency name and service range are supplied. The owner confirms two completed projects: an independent Cybertruck 3D website showcase and CDRC's branding, website and SEO foundations. Their actual site captures and footage are used with explicit attribution. The remaining ten entries are concept studies or in-house work. No verified commercial metrics, testimonials, business address or receiving email have been supplied. No unverified client or award claims.
 
 ## Open Decisions
 The user confirmed that email is not set up yet. The inquiry form validates and downloads a project brief locally; it never claims to send. Add a verified receiving address and a delivery integration before enabling direct inquiries.
@@ -81,3 +81,7 @@ The homepage One studio / Endless possibilities reel now has seven slides: Brand
 ### Portfolio filter clarification — 2026-10-03
 
 The owner subsequently clarified that Motion & video must behave like the other portfolio discipline tabs, with no video-player block. It now displays only its three matching original project cards in the shared portfolio grid. The VORA and studio films remain on animation service pages and other previously established placements. This supersedes the retained-film portfolio composition described above.
+
+## Completed work addition — 2026-10-06
+
+Add the owner-confirmed independent Cybertruck 3D showcase and CDRC branding/website/SEO project. Show actual site screenshots, imagery and footage; completed projects lead Portfolio and Case Studies and are featured on the homepage. Preserve the existing visual world, original concept attribution, card-only Motion & video filter and local-only contact brief. No unverified commission or outcome claims. New routes: `/case-studies/tesla-cybertruck/` and `/case-studies/cdrc/`.

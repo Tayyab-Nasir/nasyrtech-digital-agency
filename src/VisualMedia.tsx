@@ -2,11 +2,12 @@ import { useRef } from 'react';
 import { motion as m, useScroll, useTransform } from 'framer-motion';
 import { useSiteMotion } from './MotionExperience';
 
-import { artSrc, artSrcSet, artworkAlt } from './media-catalog';
+import { artSrc, artSrcSet, artworkAlt, artDimensions } from './media-catalog';
 export { artSrc, artSrcSet, artworkAlt, projectArt, serviceArt } from './media-catalog';
 
 export function ArtImage({ name, eager = false, wide = false }: { name: string; eager?: boolean; wide?: boolean }) {
-  return <img src={artSrc(name)} srcSet={artSrcSet(name)} sizes={wide ? '100vw' : '(max-width:760px) 100vw, 50vw'} alt={artworkAlt[name]} width="3840" height="2160" loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+  const dimensions=artDimensions(name);
+  return <img src={artSrc(name)} srcSet={artSrcSet(name)} sizes={wide ? '100vw' : '(max-width:760px) 100vw, 50vw'} alt={artworkAlt[name]} width={dimensions.width} height={dimensions.height} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
 }
 
 export function ScrollArtwork({ name, className = '', children }: { name:string; className?:string; children?:React.ReactNode }) {

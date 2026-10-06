@@ -30,7 +30,7 @@ try {
       isPartOf: { "@type": "WebSite", "@id": `${origin}/#website`, name: "NasyrTech", url: `${origin}/` },
       ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
       ...(page.kind === "specialty" ? { mainEntity: { "@type":"Service", name:specialties[page.index].title, description:specialties[page.index].intro, serviceType:specialties[page.index].focus, provider:{"@id":`${origin}/#organization`} } } : {}),
-      ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: "Concept study" } } : {}),
+      ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: page.projectStatus || "Concept study", ...(page.liveUrl?{url:page.liveUrl}: {}) } } : {}),
     };
     let result = template
       .replace('<div id="root"></div>', () => `<div id="root">${html}</div>`)

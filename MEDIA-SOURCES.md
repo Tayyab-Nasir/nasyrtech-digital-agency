@@ -6,7 +6,7 @@ Sixteen original concept images were generated with the ChatGPT image tool for t
 
 The tool does not expose a model selector. Its returned originals are 1672 × 941 pixels, retained in `assets/generated/`. The 2560px and 3840px delivery files are upscaled, not native 4K generations. Responsive WebP files at 720, 1440, 2560 and 3840 pixels prevent mobile visitors downloading desktop-size media. Exact prompts, actual dimensions and output paths are recorded in `assets/generation-manifest.json` and per-file provenance sidecars. Supplied NasyrTech branding is rendered separately as the original logo; generated stationery is not a replacement wordmark.
 
-Portfolio projects are original visual concepts, not completed client engagements. Generated workspace imagery is an art-direction study, not a photograph of NasyrTech's premises. Product interfaces and their displayed data are illustrative.
+The generated portfolio artwork above represents original visual concepts, not completed client engagements. Generated workspace imagery is an art-direction study, not a photograph of NasyrTech's premises. Product interfaces and their displayed data are illustrative. Owner-confirmed completed work is documented separately below.
 
 ## Motion
 
@@ -34,3 +34,14 @@ The owner requested removal of the AI workflow explainer shown in the Motion & v
 The homepage service reel now uses existing responsive generated concept artwork for all seven service families: VORA for branding, ORBIT for websites, PULSE for apps, SIGNAL for marketing, MAKE IT MOVE for animation, PLAY/SHIFT for games and RELAY for AI. Existing resolution and provenance disclosures apply.
 
 The owner then clarified that Motion & video should match the other portfolio discipline tabs. Its entire film collection is removed from that filter; it now shows the shared project-card grid directly. The product/studio delivery files are still required by animation services and their established placements, so they are retained.
+
+## Completed websites — 2026-10-06
+
+The owner confirms Cybertruck 3D and CDRC as completed projects. Two new studies use actual media from the supplied live websites. Existing concepts retain their original labels. No third-party commission, original architectural photography, rankings or measured business results are implied.
+
+- [Cybertruck independent showcase](https://tesla-3d.framer.website/): actual home and scroll-driven 3D-scene captures at 1265x712; vehicle photography from the site's Framer asset at 2752x1536; native 1920x1080 / 24fps / 10.03s vehicle footage. The live site's footer identifies an independent Cybertruck concept. The rendered 3D scene is demonstrated in screenshots and via a live link; the locally hosted video is the source site's vehicle footage, not a screen recording of WebGL.
+- [CDRC](https://cdrc-design-studio.netlify.app/): actual home and selected-work captures at 1265x712; original site logo at 400x188; project interior photograph at 1500x1000; source film poster and sequence at 3840x2160 / 25fps / 24.36s. The film combines user-supplied architecture clips and CDRC logo animation. Architecture content belongs to CDRC's portfolio; NasyrTech's scope is branding, web design/development and SEO foundations.
+
+Original rasters and source URLs are retained in `assets/completed-projects/manifest.json`. Responsive WebP variants in `public/images/projects/` are resized only at or below native resolution, with origin sidecars. `project-cybertruck-hd.mp4` is the actual HD clip; `project-cdrc-hd.mp4` is an optimized HD version and `project-cdrc-4k.mp4` retains the actual site's 4K source. Adjacent video JSON records attribution and playback dimensions. Films load near the viewport, play only while visible with motion enabled, pause offscreen/hidden-tab, and provide manual controls. CDRC has an optional 4K switch; Tesla is accurately labeled HD.
+
+Portfolio Motion & video remains a card collection; the new films are confined to their dedicated case pages. Homepage features the two completed sites, VORA and NasyrTech identity. The source-gathering reference captures and media records are saved with the October 6 review evidence.

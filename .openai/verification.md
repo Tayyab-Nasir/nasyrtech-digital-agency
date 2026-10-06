@@ -106,3 +106,12 @@ Final review disposition: ship for the three scored corrections. The hero explic
 - Detector ran once; type-scale advisories were reviewed against the established editorial identity and the reused inner-display role was recorded. Reviewer corrections moved metadata below headings and updated route-based component behavior in DESIGN.md and the schema-2 sidecar. Site access remains owner-private.
 
 Final review disposition: ship. Both scored fixes—metadata hierarchy and route-based design persistence—are resolved with no remaining material finding in this bounded review.
+
+## Completed-project extension — 2026-10-06
+
+- Added owner-confirmed Cybertruck 3D independent showcase and CDRC branding, website and SEO case studies. Both lead Portfolio and Case Studies and are featured on the homepage. Actual source-site captures, imagery and films include source/dimension records; no invented results or Tesla commission claims.
+- Build and SEO checks passed: 37 readable pages plus 404, 1,363 internal links, two completed-work schemas, responsive media, seven homepage service slides and withdrawn-media absence.
+- Desktop1280x720/mobile375x812 rendered checks passed for collection/detail layout, images, live links, source-film playback/controls, Motion & video card-only rendering, no document overflow and no console errors. Screenshots and QA report retained. CDRC offers original4K footage with HD default; Tesla is nativeHD.
+- Actual new raster provenance scan: 23 rasters,0 missing. Detector ran once:26 advisories (25type-ramp,1pre-existing radius),0severe; incumbent design files preserved.
+- Fresh independent full finish review: disposition ship for the captured extension,23required captures and4source references valid,no material findings. Builder's functional checks are separately documented in QA-COMPLETED-PROJECTS-2026-10-06.md.
+- Site audience verified public before publishing, preserving existing access. Contact/social configuration remains pending, not silently activated.

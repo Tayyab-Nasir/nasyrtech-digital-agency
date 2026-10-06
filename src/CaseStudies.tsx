@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { motion as m, useInView, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
 import type { MotionValue } from "framer-motion";
 import { ArrowUpRight, Plus, Code, PenNib, Cube, GameController, Megaphone } from "@phosphor-icons/react";
-import { projects } from "./content";
+import { projects, projectAttribution } from "./content";
 import { AnimatedWords, useSiteMotion } from "./MotionExperience";
 import { BrandLogo } from "./BrandLogo";
 import { projectPath } from "./routes";
@@ -31,17 +31,17 @@ export function StudyCard({ index }: { index: number }) {
   const x = useMotionValue(.5), y = useMotionValue(.5);
   const [active,setActive] = useState(false);
   return <m.a className={`study-card ${active ? "is-active" : ""}`} data-project={project.name} data-cursor="VIEW"
-    aria-label={`Explore ${project.name} concept study`} href={projectPath(index)}
-    initial={{y:enabled ? 35 : 0}} whileInView={{y:0}} viewport={{once:true,amount:.12}} transition={{duration:enabled ? .7 : 0,delay:index*.07,ease}}
+    aria-label={`Explore ${project.name} ${project.status==='completed'?'case study':'concept study'}`} href={projectPath(index)}
+    initial={{y:enabled ? 35 : 0}} whileInView={{y:0}} viewport={{once:true,amount:.12}} transition={{duration:enabled ? .7 : 0,delay:Math.min(index,3)*.07,ease}}
     onPointerMove={event=>{if(!enabled || event.pointerType==="touch")return;const r=event.currentTarget.getBoundingClientRect();x.set((event.clientX-r.left)/r.width);y.set((event.clientY-r.top)/r.height);}}
     onPointerEnter={event=>{if(event.pointerType!=="touch")setActive(true);}} onPointerLeave={()=>{setActive(false);x.set(.5);y.set(.5);}}
     onFocus={()=>setActive(true)} onBlur={()=>setActive(false)}>
     <img src={project.image} srcSet={artSrcSet(projectArt[index])} sizes="(max-width:760px) 100vw, 50vw" alt={project.alt} width="1200" height="800" loading="lazy" />
     <div className="pixel-reveal" aria-hidden="true">{pixels.map(({row,col})=><i key={`${row}-${col}`} style={{left:`${col*100/12}%`,top:`${row*100/8}%`,transitionDelay:enabled ? `${active?(row+col)*.018:((8-row)+(12-col))*.012}s` : "0s"}} />)}</div>
     <span className="study-open" aria-hidden="true"><Plus size={18}/></span>
-    <span className="study-reveal-copy" aria-hidden="true">Explore the<br/>concept.<ArrowUpRight size={38}/></span>
+    <span className="study-reveal-copy" aria-hidden="true">Explore the<br/>{project.status==='completed'?'project.':'concept.'}<ArrowUpRight size={38}/></span>
     <span className="case-magnets" aria-hidden="true">{Array.from({length:6},(_,i)=><MagneticSquare key={i} index={i} x={x} y={y}/>)}</span>
-    <span className="study-info"><span className="study-title">{project.name}</span><span className="study-category">{project.type}<span>2026</span></span></span>
+    <span className="study-info"><span className="study-title">{project.name}</span><span className="study-category">{index===10?'Website, 3D & motion':index===11?'Branding, web & SEO':project.type}<span>{projectAttribution(index)}</span></span></span>
   </m.a>;
 }
 const capabilities = [ [PenNib,"Brand strategy"],[Code,"Websites"],[Cube,"Digital products"],[Megaphone,"Marketing"],[GameController,"Interactive"],[PenNib,"Identity"],[Cube,"Motion"],[Code,"Development"],[Code,"AI automation"] ] as const;
@@ -52,12 +52,12 @@ export default function CaseStudies() {
   return <section id="work" ref={ref} className="case-studies" data-visible={visible} aria-labelledby="work-heading">
     <div className="case-heading"><div className="case-floaters" aria-hidden="true">{squarePositions.map((item,index)=><FloatingSquare key={index} item={item} index={index} progress={scrollYProgress}/>)}</div>
       <h2 id="work-heading"><AnimatedWords text="A little taste"/><br/><span className="soft-word"><AnimatedWords text="of what’s possible."/></span></h2>
-      <p>Selected concept studies / 2026</p>
+      <p>Selected projects / 2026</p>
     </div>
-    <div className="studies-grid">{projects.slice(0,4).map((project,index)=><StudyCard key={project.name} index={index}/>)}</div>
+    <div className="studies-grid">{[10,11,0,3].map(index=><StudyCard key={projects[index].name} index={index}/>)}</div>
     <div className="work-index-link"><a className="pill-button" href="/portfolio/">Explore the portfolio <ArrowUpRight size={20}/></a><a className="text-link" href="/case-studies/">Behind the work <ArrowUpRight size={20}/></a></div>
     <div className="studies-footer"><div className="studies-invitation"><BrandLogo symbolOnly tone="blue" animated/>
-      <p>We bring your identity, website, and messaging together into one considered experience. These original concept studies show what that can look like.</p>
+      <p>We bring your identity, website, and messaging together into one considered experience. Explore completed projects and original studies from our studio.</p>
       <a className="study-cta" href="/contact/"><span>Let’s work together</span><ArrowUpRight size={21}/></a>
     </div><div className="studies-marquee" aria-label="Our creative capabilities"><div className="studies-marquee-track" aria-hidden="true">{[0,1].map(copy=><div className="studies-marquee-copy" key={copy}>{capabilities.map(([Icon,label])=><span key={label}><Icon size={23}/>{label}</span>)}</div>)}</div></div></div>
   </section>;

@@ -1,6 +1,12 @@
 import { artSrc, artworkAlt, projectArt, serviceArt } from './media-catalog';
 import { newConcepts } from "./showcase-content";
-export const projects = [
+import { completedProjects } from './completed-projects';
+import type { CompletedProject } from './completed-projects';
+export type Project = {
+  name:string;description:string;type:string;image:string;alt:string;tags:string[];body:string[];
+  status:'concept'|'in-house'|'completed';
+} & Partial<Omit<CompletedProject,'name'|'description'|'type'|'image'|'alt'|'tags'|'body'|'status'>>;
+export const projects: Project[] = [
   {
     name: "VORA",
     description: "Turning up the volume on a new identity.",
@@ -54,7 +60,10 @@ export const projects = [
     ],
   },
   ...newConcepts,
-].map((project,index)=>({...project,image:artSrc(projectArt[index]),alt:artworkAlt[projectArt[index]]}));
+  ...completedProjects,
+].map((project,index):Project=>({...project,status:index>=10?'completed':index===3?'in-house':'concept',image:artSrc(projectArt[index]),alt:artworkAlt[projectArt[index]]}));
+export const projectAttribution = (index:number) => projects[index].attribution || (projects[index].status==='in-house'?'In-house identity':'Original concept');
+export const projectOrder = () => projects.map((_,index)=>index).sort((a,b)=>Number(projects[b].status==='completed')-Number(projects[a].status==='completed'));
 export const services = [
   {
     "id": "branding-design",

@@ -1,5 +1,5 @@
 import { PixelReveal } from './PixelReveal';
-import { ScrollArtwork, projectArt, artSrcSet } from './VisualMedia';
+import { ScrollArtwork, ArtImage, projectArt, artSrcSet } from './VisualMedia';
 import { PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry } from '@phosphor-icons/react';
 import { useRef } from "react";
 import { motion as m, useScroll, useTransform } from "framer-motion";
@@ -7,9 +7,10 @@ import { ArrowLeft, ArrowUpRight, Asterisk } from "@phosphor-icons/react";
 import { AnimatedWords, useSiteMotion } from "./MotionExperience";
 import { PhysicsLink } from "./PhysicsControl";
 import { BrandLogo } from "./BrandLogo";
-import { projects, services } from "./content";
+import { projects, services, projectAttribution, projectOrder } from "./content";
 import { ExpandedPortfolio, ServiceExperience, SpecialtyPage, MotionFilm, ProjectImage } from "./ShowcaseExperience";
 import { newConcepts } from "./showcase-content";
+import { completedProjects } from './completed-projects';
 import ServicesGallery from "./ServicesGallery";
 import AboutSection from "./AboutSection";
 import ProcessSection from "./ProcessSection";
@@ -25,13 +26,13 @@ function PageHeading({ first, second, body, ready }: { first: string; second: st
   </section>;
 }
 
-function ImageStage({ src, alt, logo = false, eager = false, srcSet, position }: { src: string; alt: string; logo?: boolean; eager?: boolean; srcSet?: string; position?: string }) {
+function ImageStage({ src, alt, logo = false, eager = false, srcSet, position, preserveFrame = false }: { src: string; alt: string; logo?: boolean; eager?: boolean; srcSet?: string; position?: string; preserveFrame?:boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const enabled = useSiteMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
-  return <div ref={ref} className={`inner-image-stage ${logo ? "is-logo" : ""}`}>
-    <m.img src={src} srcSet={srcSet} sizes={srcSet ? "(max-width: 800px) 100vw, 92vw" : undefined} alt={alt} width="3840" height="2160" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" style={{ y: enabled ? y : 0, scale: enabled && !logo ? 1.14 : 1, objectPosition:position }}/>
+  return <div ref={ref} className={`inner-image-stage ${logo ? "is-logo" : ""} ${preserveFrame?'is-site-capture':''}`}>
+    <m.img src={src} srcSet={srcSet} sizes={srcSet ? "(max-width: 800px) 100vw, 92vw" : undefined} alt={alt} width="3840" height="2160" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" style={{ y: enabled && !preserveFrame ? y : 0, scale: enabled && !logo && !preserveFrame ? 1.14 : 1, objectPosition:position }}/>
   </div>;
 }
 
@@ -42,13 +43,14 @@ function ProjectInvitation({ serviceId, title = "Your next big idea.", second = 
   </section>;
 }
 
-const projectServices = [[0, 1], [0, 1], [4, 5, 3], [0, 1, 4], ...newConcepts.map(p=>p.related)];
+const projectServices = [[0, 1], [0, 1], [4, 5, 3], [0, 1, 4], ...newConcepts.map(p=>p.related), ...completedProjects.map(p=>p.related)];
 const conceptNotes = [
   { challenge: "Make everyday listening feel like a personal statement. The concept asks how a new audio brand could stand out through a recognisable identity, without relying on a long list of technical claims.", application: "A bold packaging direction gives the product a clear presence on a shelf or a screen. The same typography, palette and image language carry into merchandise, campaign layouts and a proposed digital storefront.", takeaway: "One confident visual system, from the first impression to the product in your hands." },
   { challenge: "Create a skincare direction that makes choosing feel simple. The brief explores how restraint, useful product information and tactile materials could bring clarity to a crowded category.", application: "A packaging family and storefront direction share generous spacing and a clear hierarchy. Silver and chalk-white materials create continuity between the physical product and its digital presentation.", takeaway: "A calm, coherent identity that gives the product room to speak." },
   { challenge: "Turn the energy of gaming into a visual world people would want to enter. The concept explores a campaign that feels expressive across static images, motion and interactive touchpoints.", application: "The art direction establishes a language for campaign graphics, proposed motion sequences and interactive experiences. These are exploratory directions; they are not presented as a shipped game or measured campaign.", takeaway: "A visual invitation to participate, built around the energy of play." },
   { challenge: "Connect a broad creative and technology offering through one recognisable identity. The supplied circuit-inspired N and custom wordmark provide the starting point for the NasyrTech experience.", application: "The original mark appears in the opening animation, site navigation, editorial sections and dimensional footer. Royal blue, Archivo typography and repeatable motion connect the identity across the website.", takeaway: "A consistent digital identity with movement built into its expression." },
   ...newConcepts.map(({challenge,application,takeaway})=>({challenge,application,takeaway})),
+  ...completedProjects.map(({challenge,application,takeaway})=>({challenge,application,takeaway})),
 ];
 
 
@@ -84,27 +86,31 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
 
 function CasesPage({ ready }: { ready: boolean }) {
   return <>
-    <PageHeading first="Behind the work." second="Inside the thinking." body="From the first question to a connected visual direction. Explore the briefs, decisions and applications behind our original concept studies." ready={ready}/>
-    <section className="section case-index" aria-label="Case studies">{projects.map((project,index)=><a key={project.name} href={projectPath(index)} className="case-index-row pixel-target" data-cursor="READ"><div className="case-index-image"><ProjectImage index={index}/><PixelReveal/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">Explore the concept <ArrowUpRight size={22}/></span><span className="concept-label">{index===3?"In-house identity":"Self-initiated concept"} / 2026</span></div></a>)}</section>
+    <PageHeading first="Behind the work." second="Inside the thinking." body="From the first question to a finished experience. Explore completed websites, brand work and the thinking behind our original concept studies." ready={ready}/>
+    <section className="section case-index" aria-label="Case studies">{projectOrder().map(index=>{const project=projects[index];return <a key={project.name} href={projectPath(index)} className="case-index-row pixel-target" data-cursor="READ"><div className="case-index-image"><ProjectImage index={index}/><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">{project.status==='completed'?'Explore the case study':'Explore the concept'} <ArrowUpRight size={22}/></span><span className="concept-label">{projectAttribution(index)} / 2026</span></div></a>;})}</section>
     <ProjectInvitation/>
   </>;
 }
 
 function CasePage({ index, ready }: { index:number; ready:boolean }) {
   const project=projects[index], notes=conceptNotes[index], next=(index+1)%projects.length;
+  const completed=project.status==='completed';
   return <>
     <section className="section case-page-hero">
       <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/case-studies/">Case studies</a><span>/</span><span aria-current="page">{project.name}</span></nav>
       <div className="case-title-row"><h1><AnimatedWords text={project.name} play={ready}/></h1><p>{project.description}</p></div>
-      <div className="case-meta"><span>{project.type}</span><span>{index===3?"In-house identity":"Self-initiated concept"}</span><span>2026</span></div>
+      <div className="case-meta"><span>{project.type}</span><span>{projectAttribution(index)}</span><span>2026</span></div>
+      {project.liveUrl&&<div className="case-live-link"><PhysicsLink href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">Explore the live website <ArrowUpRight size={22}/><span className="sr-only"> (opens in a new tab)</span></PhysicsLink><span>{new URL(project.liveUrl).hostname}</span></div>}
     </section>
-    <div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={artSrcSet(projectArt[index])} eager/></div>
-    <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become."}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text="The application."/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
+    <div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={artSrcSet(projectArt[index])} preserveFrame={completed} eager/></div>
+    <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{project.brief || (index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become.")}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text={completed?"The delivery.":"The application."}/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
+    {project.gallery&&<section className="section completed-project-gallery" aria-labelledby="project-gallery-title"><div className="section-intro"><h2 id="project-gallery-title"><AnimatedWords text="The work."/><br/><span className="soft-word"><AnimatedWords text="In focus."/></span></h2><p>Actual imagery and captures<br/>from the completed website.</p></div><div className="completed-gallery-grid">{project.gallery.map(item=><figure key={item.art}>{item.identity?<div className="completed-identity-frame"><ArtImage name={item.art}/></div>:<ScrollArtwork name={item.art}/>}<figcaption><h3><AnimatedWords text={item.title}/></h3><p>{item.copy}</p></figcaption></figure>)}</div></section>}
+    {project.film&&<section className="section completed-project-film" aria-label={`${project.name} website footage`}><MotionFilm film={project.film}/><p className="visual-caption">{project.filmCaption}</p></section>}
     {(index===0||index===2||index===9)&&<section className="case-extra-media" aria-label="Original concept motion showcase"><MotionFilm film={index===0?"product":"studio"}/></section>}
     <section className="section case-takeaway"><Asterisk size={54} weight="bold" aria-hidden="true"/><h2><AnimatedWords text={notes.takeaway}/></h2></section>
     <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{projectServices[index].map(i=><a className="directory-row pixel-target" key={services[i].id} href={servicePath(services[i].id)}><h3>{services[i].title}</h3><ArrowUpRight size={24}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>
     <ProjectInvitation title="A direction for your brand." second="A place to begin."/>
-    <a className="next-case section pixel-target" href={projectPath(next)}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next concept</span><p>{projects[next].description}</p></div><span className="next-case-media"><ProjectImage index={next}/><PixelReveal compact/></span><ArrowUpRight size={42}/></a>
+    <a className="next-case section pixel-target" href={projectPath(next)}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next project</span><p>{projects[next].description}</p></div><span className="next-case-media"><ProjectImage index={next}/><PixelReveal compact label={projects[next].status==='completed'?'Explore the project.':'Explore the concept.'}/></span><ArrowUpRight size={42}/></a>
   </>;
 }
 

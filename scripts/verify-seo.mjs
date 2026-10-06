@@ -27,7 +27,7 @@ for (const image of ["branding-design", "websites-ecommerce", "apps-products", "
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 80 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
 const routes = JSON.parse(await readFile("dist/route-manifest.json", "utf8"));
-assert.equal(routes.length, 35, "Six main pages, seven service families, twelve specialties and ten case studies must ship.");
+assert.equal(routes.length, 37, "Six main pages, seven service families, twelve specialties and twelve case studies must ship.");
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/index.html" : `dist${route.path}index.html`, "utf8")])));
 const titles = new Set();
 const base = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
@@ -64,7 +64,7 @@ assert((await readFile("dist/404.html", "utf8")).includes('content="noindex,foll
 console.log(`Routes verified: ${routes.length} unique documents, ${checkedLinks} internal links, sitemap and 404.`);
 
 assert.equal(routes.filter(route=>route.kind==='specialty').length,12);
-assert.equal(routes.filter(route=>route.kind==='case').length,10);
+assert.equal(routes.filter(route=>route.kind==='case').length,12);
 for(const route of routes.filter(route=>route.kind==='service'||route.kind==='specialty')) {
   const document=pageHtml.get(route.path);
   assert(document.includes('application/ld+json'), `${route.path}: structured data`);
@@ -78,11 +78,21 @@ for(const film of ['studio','product','material']) for(const quality of ['hd','4
 for(const withdrawn of ['videos/nasyrtech-explainer-hd.mp4','videos/nasyrtech-explainer-4k.mp4','videos/nasyrtech-explainer-mobile-hd.mp4','videos/nasyrtech-explainer-mobile-4k.mp4','images/ai-explainer-poster.webp','images/ai-explainer-mobile-poster.webp']) {
   await assert.rejects(access(`dist/${withdrawn}`), {code:'ENOENT'}, `Withdrawn media must not ship: ${withdrawn}`);
 }
-assert(pageHtml.get('/portfolio/').includes('original concept studies or in-house work'));
+assert(pageHtml.get('/portfolio/').includes('Cybertruck 3D and CDRC are completed website projects'));
+for (const [slug, live] of [['tesla-cybertruck','https://tesla-3d.framer.website/'],['cdrc','https://cdrc-design-studio.netlify.app/']]) {
+  const page = pageHtml.get(`/case-studies/${slug}/`);
+  assert(page.includes(`href="${live}"`), `${slug}: live project destination`);
+  assert(page.includes('"creativeWorkStatus":"Completed"'), `${slug}: truthful completed-work schema`);
+  assert(page.includes('The delivery.'), `${slug}: completed scope is visible`);
+  assert(!page.includes('An independent exploration of what a brand could become.'), `${slug}: no concept-only brief`);
+}
+const actualMedia = JSON.parse(await readFile('assets/completed-projects/manifest.json','utf8'));
+for (const asset of actualMedia) for (const file of asset.outputs) { await access(file.replace(/^public\//,'dist/')); await access(file.replace(/^public\//,'dist/')+'.json'); }
+for (const file of ['project-cybertruck-hd.mp4','project-cdrc-hd.mp4','project-cdrc-4k.mp4']) await access(`dist/videos/${file}`);
 for(const document of pageHtml.values()) assert(!document.includes('AI workflow / explainer concept')&&!document.includes('Less busywork. More momentum.'), 'Withdrawn explainer must not remain on any route.');
 assert(pageHtml.get('/services/animated-explainer-videos/').includes('These films are original NasyrTech concept compositions'));
 const reel=html.match(/<div[^>]*class="reel-tabs"[\s\S]*?<\/div>/)?.[0];
 assert(reel, 'Homepage capability selector must be rendered.');
 assert.equal((reel.match(/<button\b/g)||[]).length,7,'Homepage reel must expose all seven service families.');
 assert(/class="reel-count"[\s\S]*?\/\s*07/.test(html.replace(/<!--[\s\S]*?-->/g,'')), 'Homepage reel total must match the seven service families.');
-console.log('Expanded catalog verified: 12 specialties, 10 disclosed concept studies, 64 responsive artwork files, three HD/4K film families and seven homepage service slides. Withdrawn video and posters are absent.');
+console.log('Expanded catalog verified: 12 specialties, 10 disclosed original/in-house studies, 2 completed website case studies, actual sourced media and seven homepage service slides. Withdrawn video and posters are absent.');

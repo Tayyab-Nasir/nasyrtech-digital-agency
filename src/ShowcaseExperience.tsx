@@ -3,7 +3,7 @@ import { motion as m, useInView, useMotionValue, useScroll, useSpring } from 'fr
 import { ArrowUpRight, ArrowRight, Play, Pause, Plus, Minus, Check, PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry, Lightbulb, PencilRuler, RocketLaunch, TrendUp } from '@phosphor-icons/react';
 import { AnimatedWords, useSiteMotion } from './MotionExperience';
 import { PhysicsLink, PhysicsButton } from './PhysicsControl';
-import { projects, services } from './content';
+import { projects, services, projectAttribution, projectOrder } from './content';
 import { projectPath, contactPath } from './routes';
 import { categoriesForProject, portfolioCategories, serviceStories, specialties, specialtyPath } from './showcase-content';
 import type { ServiceStory } from './showcase-content';
@@ -14,11 +14,13 @@ export function ProjectImage({index,eager=false,wide=false}:{index:number;eager?
   return <ArtImage name={projectArt[index]} eager={eager} wide={wide}/>;
 }
 
-type FilmKind = 'studio' | 'product' | 'material';
+type FilmKind = 'studio' | 'product' | 'material' | 'tesla' | 'cdrc';
 const filmDetails = {
-  studio: { title: 'NasyrTech / motion reel', label: 'Original NasyrTech studio motion reel', poster: artSrc('kinetic'), duration: '00:12' },
-  product: { title: 'Product motion study', label: 'Original VORA product campaign motion study', poster: artSrc('vora'), duration: '00:08' },
-  material: { title: 'Material in motion / Mixkit', label: 'Blue ink moving underwater — footage from Mixkit', poster: '/images/material-poster.webp', duration: '00:12' },
+  studio: { title: 'NasyrTech / motion reel', label: 'Original NasyrTech studio motion reel', poster: artSrc('kinetic'), duration: '00:12', fileStem:'nasyrtech-studio', fourK:true },
+  product: { title: 'Product motion study', label: 'Original VORA product campaign motion study', poster: artSrc('vora'), duration: '00:08', fileStem:'nasyrtech-product', fourK:true },
+  material: { title: 'Material in motion / Mixkit', label: 'Blue ink moving underwater — footage from Mixkit', poster: '/images/material-poster.webp', duration: '00:12', fileStem:'nasyrtech-material', fourK:true },
+  tesla: { title: 'Cybertruck / website footage', label: 'Vehicle footage from the completed Cybertruck showcase website', poster: artSrc('cybertruck-film'), duration:'00:10', fileStem:'project-cybertruck', fourK:false },
+  cdrc: { title: 'CDRC / website film', label:'Architecture and CDRC logo animation from the completed website', poster:artSrc('cdrc-film'), duration:'00:24', fileStem:'project-cdrc', fourK:true },
 };
 export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?:FilmKind}) {
   const detail=filmDetails[film];
@@ -32,10 +34,10 @@ export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?
     sync();el.addEventListener('loadeddata',sync);document.addEventListener('visibilitychange',sync);return()=>{el.removeEventListener('loadeddata',sync);document.removeEventListener('visibilitychange',sync);el.pause();};
   },[visible,enabled,paused,quality,reached,film]);
   return <div className={`motion-film ${compact?'is-compact':''}`} ref={ref}>
-    {!failed?<video ref={video} src={reached?`/videos/nasyrtech-${film}-${quality}.mp4`:undefined} poster={detail.poster} muted loop playsInline preload="none" onError={()=>setFailed(true)} aria-label={detail.label}/>:<img src={detail.poster} alt={detail.label} width="1920" height="1080"/>}
+    {!failed?<video ref={video} src={reached?`/videos/${detail.fileStem}-${quality}.mp4`:undefined} poster={detail.poster} muted loop playsInline preload="none" onError={()=>setFailed(true)} aria-label={detail.label}/>:<img src={detail.poster} alt={detail.label} width="1920" height="1080"/>}
     <div className="film-controls"><span>{detail.title} <span className="film-duration">/ {detail.duration}</span></span><div>
-      <button aria-label={!enabled?'Motion study paused with page motion':paused?'Play motion study':'Pause motion study'} disabled={!enabled||failed} onClick={()=>setPaused(v=>!v)}>{paused||!enabled?<Play size={18} weight="fill"/>:<Pause size={18} weight="fill"/>}</button>
-      <button aria-label="4K video quality" aria-pressed={quality==='4k'} title={quality==='4k'?'Switch to HD video':'Switch to 4K video'} onClick={()=>setQuality(v=>v==='4k'?'hd':'4k')} disabled={failed}>4K</button>
+      <button aria-label={!enabled?'Film paused with page motion':paused?'Play film':'Pause film'} disabled={!enabled||failed} onClick={()=>setPaused(v=>!v)}>{paused||!enabled?<Play size={18} weight="fill"/>:<Pause size={18} weight="fill"/>}</button>
+      {detail.fourK&&<button aria-label="4K video quality" aria-pressed={quality==='4k'} title={quality==='4k'?'Switch to HD video':'Switch to 4K video'} onClick={()=>setQuality(v=>v==='4k'?'hd':'4k')} disabled={failed}>4K</button>}
     </div></div>
     {failed&&<p className="film-error">The film could not load. The original artwork is shown instead.</p>}
   </div>;
@@ -55,23 +57,23 @@ export function PortfolioCard({index,eager=false}:{index:number;eager?:boolean})
   const enabled=useSiteMotion(), x=useMotionValue(0),y=useMotionValue(0);
   const rx=useSpring(y,{stiffness:150,damping:22}),ry=useSpring(x,{stiffness:150,damping:22});
   const project=projects[index];
-  return <m.a href={projectPath(index)} className="portfolio-piece pixel-target" data-cursor="VIEW" aria-label={`Explore ${project.name} concept study`}
+  return <m.a href={projectPath(index)} className="portfolio-piece pixel-target" data-cursor="VIEW" aria-label={`Explore ${project.name} ${project.status==='completed'?'case study':'concept study'}`}
     initial={false} whileInView={enabled?{clipPath:['inset(0 0 12% 0)','inset(0 0 0% 0)']}:undefined} viewport={{once:true,amount:.16}} transition={{duration:.85,ease:[.22,1,.36,1]}}
     onPointerMove={e=>{if(!enabled||e.pointerType!=='mouse')return;const r=e.currentTarget.getBoundingClientRect();x.set(((e.clientX-r.left)/r.width-.5)*7);y.set(-((e.clientY-r.top)/r.height-.5)*5);}} onPointerLeave={()=>{x.set(0);y.set(0);}}>
-    <m.div className="portfolio-media" style={{rotateX:enabled?rx:0,rotateY:enabled?ry:0}}><ProjectImage index={index} eager={eager}/><span className="portfolio-view"><ArrowUpRight size={30}/></span><PixelReveal/></m.div>
-    <div className="portfolio-caption"><h2><AnimatedWords text={project.name}/></h2><p>{project.type}</p><span>{index===3?'In-house identity':'Original concept'} / 2026</span></div>
+    <m.div className="portfolio-media" style={{rotateX:enabled?rx:0,rotateY:enabled?ry:0}}><ProjectImage index={index} eager={eager}/><span className="portfolio-view"><ArrowUpRight size={30}/></span><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></m.div>
+    <div className="portfolio-caption"><h2><AnimatedWords text={project.name}/></h2><p>{project.type}</p><span>{projectAttribution(index)} / 2026</span></div>
   </m.a>;
 }
 
 export function ExpandedPortfolio({ready}:{ready:boolean}) {
   const [filter,setFilter]=useState('All work');
-  const visible=projects.map((_,i)=>i).filter(i=>filter==='All work'||categoriesForProject(i).includes(filter));
+  const visible=projectOrder().filter(i=>filter==='All work'||categoriesForProject(i).includes(filter));
   return <>
-    <section className="section portfolio-intro"><h1><AnimatedWords text="Ideas in action." play={ready}/><br/><span className="soft-word"><AnimatedWords text="Possibilities on show." play={ready}/></span></h1><div><p>Brand worlds. Digital products. Stories in motion. Explore original work across the NasyrTech studio.</p><p className="concept-note">Self-initiated concepts and our own identity. A view of our creative direction.</p></div></section>
+    <section className="section portfolio-intro"><h1><AnimatedWords text="Ideas in action." play={ready}/><br/><span className="soft-word"><AnimatedWords text="Possibilities on show." play={ready}/></span></h1><div><p>Brand worlds. Digital products. Stories in motion. Explore completed websites and original work across the NasyrTech studio.</p><p className="concept-note">Completed projects, our own identity and clearly labeled concept studies.</p></div></section>
     <section className="section portfolio-exhibition" aria-label="NasyrTech portfolio"><div className="portfolio-filter-bar"><div className="portfolio-filters" aria-label="Filter projects">{portfolioCategories.map(label=><PhysicsButton key={label} aria-pressed={filter===label} className={filter===label?'is-selected':''} onClick={()=>setFilter(label)}>{label}</PhysicsButton>)}</div><p role="status">{visible.length} {visible.length===1?'project':'projects'}</p></div>
-      {filter==='All work'&&<div className="portfolio-film-feature"><MotionFilm/><div><h2><AnimatedWords text="Made to move."/></h2><p>Brand worlds, products and digital ideas in motion. An original 4K studio reel, made for this collection.</p><a href={projectPath(9)} className="text-link">Explore the motion study <ArrowUpRight size={20}/></a></div></div>}
       <div className="portfolio-exhibition-grid">{visible.map((index,i)=><PortfolioCard key={index} index={index} eager={i<2}/>)}</div>
-      <p className="concept-disclosure">All projects in this collection are original concept studies or in-house work. They demonstrate creative approaches and do not imply commissioned client engagements or measured commercial results.</p>
+      <p className="concept-disclosure">Cybertruck 3D and CDRC are completed website projects. The remaining entries are original concept studies or in-house work. Each project is labeled; no unverified commercial results are claimed.</p>
+      {filter==='All work'&&<div className="portfolio-film-feature portfolio-film-after-work"><MotionFilm/><div><h2><AnimatedWords text="Made to move."/></h2><p>Brand worlds, products and digital ideas in motion. An original 4K studio reel, made for this collection.</p><a href={projectPath(9)} className="text-link">Explore the motion study <ArrowUpRight size={20}/></a></div></div>}
     </section>
     <section className="section page-invitation"><h2><AnimatedWords text="Your next chapter."/><br/><span className="soft-word"><AnimatedWords text="Let’s create it."/></span></h2><PhysicsLink className="pill-button dark" href="/contact/">Plan your project <ArrowUpRight size={20}/></PhysicsLink></section>
   </>;

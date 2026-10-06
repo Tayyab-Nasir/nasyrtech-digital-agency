@@ -1,4 +1,5 @@
-export const projectArt = ['vora','forme','play','nasyrtech-stationery','orbit','pulse','relay','signal','lumen','kinetic'];
+import { completedMedia } from './completed-media';
+export const projectArt = ['vora','forme','play','nasyrtech-stationery','orbit','pulse','relay','signal','lumen','kinetic','cybertruck','cdrc'];
 export const serviceArt = ['brandkit','orbit','pulse','signal','animation','play','relay'];
 export const artworkAlt: Record<string,string> = {
   'nasyrtech-studio': 'NasyrTech circuit N and custom wordmark in royal blue and brushed metal in a conceptual studio interior',
@@ -17,6 +18,21 @@ export const artworkAlt: Record<string,string> = {
   kinetic: 'Sculptural metallic M and dimensional cobalt ribbons in a cinematic motion-design scene',
   animation: 'An animation production desk with storyboard frames, character sketches and a dimensional product scene',
   studio: 'An art-directed creative workspace with material samples, design books and a blue workstation',
+  cybertruck: 'Actual Cybertruck showcase homepage with the rendered 3D vehicle, illuminated light bar and product interface',
+  'cybertruck-scroll': 'Actual Cybertruck website capture showing the changing 3D vehicle angle and Built Different chapter',
+  'cybertruck-detail': 'Cybertruck vehicle detail imagery used on the completed independent showcase website',
+  'cybertruck-film': 'A frame from the actual vehicle footage used on the Cybertruck showcase website',
+  cdrc: 'Actual CDRC architecture and interior design homepage with its emblem, editorial headline and cinematic architecture imagery',
+  'cdrc-work': 'Actual CDRC website capture showing the selected interior project collection and brand navigation',
+  'cdrc-identity': 'CDRC emblem and Canadian Design Resource Center wordmark used in the completed website branding',
+  'cdrc-interior': 'London residence interior photograph from the CDRC website portfolio',
+  'cdrc-film': 'Architecture still from the actual CDRC website film',
 };
-export const artSrc = (name: string, width = 1440) => `/images/generated/${name}-${width}.webp`;
-export const artSrcSet = (name: string) => [720,1440,2560,3840].map(w => `${artSrc(name,w)} ${w}w`).join(', ');
+export const artSrc = (name: string, width = 1440) => {
+  const media = completedMedia[name];
+  if (!media) return `/images/generated/${name}-${width}.webp`;
+  const delivery = media.widths.find(w=>w>=width) || media.width;
+  return `/images/projects/${name}-${delivery}.webp`;
+};
+export const artSrcSet = (name: string) => (completedMedia[name]?.widths || [720,1440,2560,3840]).map(w => `${artSrc(name,w)} ${w}w`).join(', ');
+export const artDimensions = (name:string) => completedMedia[name] || {width:3840,height:2160};
