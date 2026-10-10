@@ -87,7 +87,31 @@ for(const [route,document] of pageHtml) {
 for(const category of organization.hasOfferCatalog.itemListElement)for(const offer of category.itemListElement){const destination=new URL(offer.itemOffered.url).pathname;assert(pageHtml.has(destination),`Missing dedicated service page: ${offer.itemOffered.name}`);assert(html.includes(`href="${destination}"`),`Homepage offering must be linked: ${offer.itemOffered.name}`);}
 for(const slug of ['logo-design','website-design','google-ads-ppc','flutter-app-development','ai-chatbots','ai-voice-agents','whatsapp-automation','seo'])assert(pageHtml.has(`/services/${slug}/`),`Required service ${slug}`);
 assert.equal(routes.filter(r=>r.kind==='offering').length,73);
-const pricing=pageHtml.get('/pricing/');assert(pricing.includes('Custom quote')&&pricing.includes('Focused')&&pricing.includes('Complete')&&pricing.includes('Connected'),'Custom-quote packages must be present.');assert.equal((pricing.match(/id="pricing-category-/g)||[]).length,7);assert(pricing.includes('package=Focused')&&pricing.includes('package=Complete')&&pricing.includes('package=Connected'),'Package choices must enter the brief.');
+const pricing=pageHtml.get('/pricing/');assert(pricing.includes('USD / one-time project')&&pricing.includes('Focused')&&pricing.includes('Complete')&&pricing.includes('Connected'),'Priced package cards must be present.');assert.equal((pricing.match(/id="pricing-category-/g)||[]).length,7);assert(pricing.includes('package=Focused')&&pricing.includes('package=Complete')&&pricing.includes('package=Connected'),'Package choices must enter the brief.');
+for(const [route,document] of pageHtml) assert(!/custom[- ]quote/i.test(document),`${route}: obsolete custom-quote pricing must not ship`);
+const packageSchema=JSON.parse([...pricing.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)][0][1]).mainEntity;
+assert.equal(packageSchema['@type'],'OfferCatalog');assert.equal(packageSchema.itemListElement.length,85,'Every specific service must have numeric prices');
+let pricedPackages=0;
+for(const category of packageSchema.itemListElement){
+ const packagePrices=category.itemListElement;
+ assert.equal(packagePrices.length,3,`${category.name}: three package levels`);
+ let previous=0;
+ for(const offer of packagePrices){
+  assert.equal(offer.priceCurrency,'USD');assert(Number.isFinite(offer.price)&&offer.price>previous,`${offer.name}: valid ascending USD price`);previous=offer.price;
+  assert(['month','project','one-time setup'].includes(offer.priceSpecification.unitText),`${offer.name}: billing period`);
+  assert(offer.description.length>150,`${offer.name}: defined package scope`);pricedPackages++;
+ }
+ const destination=new URL(category.url).pathname;
+ const document=pageHtml.get(destination);assert(document,`${category.name}: dedicated service document`);
+ const serviceSchema=[...document.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match=>JSON.parse(match[1])).find(item=>item.mainEntity?.['@type']==='Service');
+ assert.deepEqual(serviceSchema.mainEntity.offers.map(offer=>[offer.price,offer.priceCurrency,offer.priceSpecification.unitText]),packagePrices.map(offer=>[offer.price,offer.priceCurrency,offer.priceSpecification.unitText]),`${destination}: service prices must match pricing catalog`);
+}
+assert.equal(pricedPackages,255);
+for(const [slug,billing] of [['seo','month'],['social-media-management','month'],['website-design','project'],['2d-animation','project'],['ai-chatbots','one-time setup']]) {
+ const category=packageSchema.itemListElement.find(item=>new URL(item.url).pathname===`/services/${slug}/`);
+ assert(category.itemListElement.every(offer=>offer.priceSpecification.unitText===billing),`${slug}: correct billing cadence`);
+}
+console.log(`Pricing verified: ${pricedPackages} numeric USD packages across 85 services; correct billing periods and matching service-page offers.`);
 for (const [slug, live] of [['tesla-cybertruck','https://tesla-3d.framer.website/'],['cdrc','https://cdrc-design-studio.netlify.app/']]) {
   const page = pageHtml.get(`/case-studies/${slug}/`);
   assert(page.includes(`href="${live}"`), `${slug}: live project destination`);
@@ -130,4 +154,4 @@ for(const file of ['videos/whatsapp-workflow-hd.mp4','videos/whatsapp-workflow-4
 for(const [route,document] of pageHtml) {
  for(const match of document.matchAll(/<(?:img|video)\b[^>]*(?:src|poster)="(\/[^"?]+)"/g)) await access(`dist${match[1]}`).catch(()=>assert.fail(`${route}: missing media ${match[1]}`));
 }
-console.log('Catalog verified: 81 linked offerings, 85 specific service pages, 24 case studies, custom-quote pricing, four captured walkthroughs, six embedded client films and seven service slides. Removed attribution, external watch links and portfolio closing reel do not ship.');
+console.log('Catalog verified: 81 linked offerings, 85 specific service pages, 24 case studies, priced packages, four captured walkthroughs, six embedded client films and seven service slides. Removed attribution, external watch links and portfolio closing reel do not ship.');

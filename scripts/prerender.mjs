@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", ssr: { noExternal: ["gsap"] } });
 const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 try {
-  const { render, services, specialties, offerings, offeringLink, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
+  const { render, services, specialties, offerings, offeringLink, plansFor, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
   const template = await readFile("dist/index.html", "utf8");
   if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
   const organization = {
@@ -20,19 +20,29 @@ try {
       }))
     })) }
   };
+  const packageOffers = item => plansFor(item).map(plan => ({
+    '@type':'Offer', name:`${item.title} — ${plan.name}`, price:plan.price, priceCurrency:plan.currency,
+    description:[plan.summary,...plan.features,plan.revisions,plan.note].join('. '),
+    url:`${origin}/pricing/?category=${services[item.parent].id}&service=${item.slug}#packages`,
+    priceSpecification:{'@type':'UnitPriceSpecification',price:plan.price,priceCurrency:plan.currency,unitText:plan.billing==='month'?'month':plan.billing==='setup'?'one-time setup':'project'},
+    seller:{'@id':`${origin}/#organization`},
+  }));
   for (const page of [...pages, resolvePage("/404/")]) {
     const html = render(page.path);
     if (!html.includes("<h1") || /^<div[^>]*inert=/.test(html)) throw new Error(`Unreadable route: ${page.path}`);
+    const specificOffering=offerings.find(item=>page.path===`/services/${item.slug}/`);
     const schema = page.kind === "home" ? organization : {
       "@context": "https://schema.org",
       "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services","pricing"].includes(page.kind) ? "CollectionPage" : "WebPage",
       "@id": origin + page.path, url: origin + page.path, name: page.title, description: page.description,
       isPartOf: { "@type": "WebSite", "@id": `${origin}/#website`, name: "NasyrTech", url: `${origin}/` },
+      ...(page.kind === 'pricing' ? {mainEntity:{'@type':'OfferCatalog',name:'NasyrTech USD service packages',itemListElement:offerings.map(item=>({'@type':'OfferCatalog',name:item.title,url:`${origin}/services/${item.slug}/`,itemListElement:packageOffers(item)}))}} : {}),
       ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
       ...(page.kind === "specialty" ? { mainEntity: { "@type":"Service", name:specialties[page.index].title, description:specialties[page.index].intro, serviceType:specialties[page.index].focus, provider:{"@id":`${origin}/#organization`} } } : {}),
       ...(page.kind === 'offering' ? {mainEntity:{'@type':'Service',name:offerings[page.index].title,description:offerings[page.index].intro,serviceType:offerings[page.index].scope,provider:{'@id':`${origin}/#organization`},areaServed:['United States','United Kingdom','Australia','GCC']}} : {}),
       ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: page.projectStatus || "Concept study", ...(page.liveUrl?{url:page.liveUrl}: {}) } } : {}),
     };
+    if(specificOffering&&schema.mainEntity) schema.mainEntity.offers=packageOffers(specificOffering);
     let result = template
       .replace('<div id="root"></div>', () => `<div id="root">${html}</div>`)
       .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escape(page.title)}</title>`)

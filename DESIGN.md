@@ -516,3 +516,7 @@ Application choices are native pressed-state buttons on Night. Pale blue marks i
 Retain the royal-blue editorial agency direction, Archivo scale, paper surfaces and pixel interactions. The main new anchors are the scroll-controlled seven-service gallery and the two-level package selector. DFII: impact 4, context 5, feasibility 4, performance 4, consistency risk 3 = 14.
 
 A homepage visit has a short, skippable intro once per browser session; inner routes never start it automatically. The service sequence uses natural scroll and sticky positioning, compact tabs on mobile, and manual controls when motion is disabled. Pricing uses the same spacing and heading rolls, with one royal-blue Complete card framed by paper cards. Category, service and package choices remain visible and keyboard accessible.
+
+### Numeric package pricing — 10 October 2026
+
+Keep the existing two-level tabs and three-card layout. A 39–62px Archivo price with tabular numerals replaces the quote placeholder; a small USD billing label distinguishes monthly work, projects and setup. Each package shows its deliverable limit, delivery window, revision rounds and expandable inclusions. Scope notes remain visible outside the cards. One royal-blue Complete card stays between paper Focused and Connected cards, with the existing springs and pixel invitation. Mobile stacks the cards and horizontally scrolls the selected service tabs. Keyboard arrows, Home and End preserve tab focus. The project brief repeats the actual service, package, amount and scope.

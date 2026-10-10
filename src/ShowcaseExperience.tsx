@@ -7,7 +7,8 @@ import { projects, services, projectAttribution, projectOrder } from './content'
 import { projectPath, contactPath } from './routes';
 import { categoriesForProject, portfolioCategories, serviceStories, specialties, specialtyPath } from './showcase-content';
 import type { ServiceStory } from './showcase-content';
-import { pricingPath } from './service-offerings';
+import { offerings, pricingPath } from './service-offerings';
+import { plansFor, priceSummary } from './pricing-data';
 import { PixelReveal } from './PixelReveal';
 import { ArtImage, projectArt, artSrc } from './VisualMedia';
 
@@ -98,7 +99,8 @@ const readableService = (value:string) => value.toLowerCase().replace(/\b(ai|ui\
 
 export function ServiceFaq({index,slug}:{index:number;slug?:string}) {
   const story=serviceStories[index], specialty=specialties.find(s=>s.slug===slug);
-  const items=specialty?[{title:`What is included in ${readableService(specialty.title)}?`,copy:specialty.detail},...story.faqs]:story.faqs;
+  const offering=offerings.find(item=>item.slug===slug);
+  const items=specialty?[{title:`What is included in ${readableService(specialty.title)}?`,copy:specialty.detail},...(offering?[{title:'What are the package prices?',copy:`${plansFor(offering).map(plan=>`${plan.name}: ${priceSummary(plan)}`).join('; ')}. Each package has defined deliverables and review rounds. Compare the complete inclusions on our pricing page. ${plansFor(offering)[0].note}`}]:[]),...story.faqs]:story.faqs;
   const [open,setOpen]=useState<number|null>(0);
   return <section className="section specific-faq"><div><h2><AnimatedWords text="A few useful"/><br/><span className="soft-word"><AnimatedWords text="answers."/></span></h2><p>About {readableService(specialty?.title||services[index].title)}, the scope and where to start.</p></div><div>{items.map((item,i)=><article key={item.title}><h3><button aria-expanded={open===i} aria-controls={`specific-answer-${i}`} onClick={()=>setOpen(open===i?null:i)}>{item.title}{open===i?<Minus size={21}/>:<Plus size={21}/>}</button></h3><div id={`specific-answer-${i}`} className="specific-answer" hidden={open!==i}><p>{item.copy}</p></div></article>)}</div><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'FAQPage',mainEntity:items.map(i=>({'@type':'Question',name:i.title,acceptedAnswer:{'@type':'Answer',text:i.copy}}))}).replace(/</g,'\\u003c')}}/></section>;
 }

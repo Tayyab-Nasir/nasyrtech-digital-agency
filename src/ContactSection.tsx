@@ -5,12 +5,13 @@ import { services } from "./content";
 import { AnimatedWords } from "./MotionExperience";
 import { PhysicsButton } from "./PhysicsControl";
 import { offerings } from './service-offerings';
+import { planNames, requestedPlan, priceSummary } from './pricing-data';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
   const Heading = standalone ? "h1" : "h2";
   const [briefReady, setBriefReady] = useState(false);
   const [formError, setFormError] = useState("");
-  const [packageRequest]=useState(()=>{if(typeof window==='undefined')return null;const query=new URLSearchParams(window.location.search),item=offerings.find(o=>o.slug===query.get('offering'));if(!item)return null;const plan=query.get('package');return {item,plan:plan&&['Focused','Complete','Connected','Custom'].includes(plan)?plan:null};});
+  const [packageRequest]=useState(()=>{if(typeof window==='undefined')return null;const query=new URLSearchParams(window.location.search),item=offerings.find(o=>o.slug===query.get('offering'));if(!item)return null;const name=query.get('package');return {item,plan:planNames.some(plan=>plan===name)?requestedPlan(item,name):undefined};});
   const [selectedServices, setSelectedServices] = useState<string[]>(() => {
     if(typeof window === "undefined") return [];
     const id = new URLSearchParams(window.location.search).get("service");
@@ -26,7 +27,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
       return;
     }
     const form = new FormData(event.currentTarget);
-    const packageDetails=packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)?`\nSelected offering: ${packageRequest.item.title}\nPackage: ${packageRequest.plan||'Custom scope'}`:'';
+    const packageDetails=packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)?`\nSelected offering: ${packageRequest.item.title}${packageRequest.plan?`\nPackage: ${packageRequest.plan.name}\nListed price: ${priceSummary(packageRequest.plan)} (excluding applicable taxes)\nScope: ${packageRequest.plan.summary}\nDelivery: ${packageRequest.plan.delivery}\nReviews: ${packageRequest.plan.revisions}\nInclusions:\n${packageRequest.plan.features.map(feature=>`- ${feature}`).join('\n')}\nScope notes: ${packageRequest.plan.note}`:'\nPackage: Not selected'}`:'';
     const text = `NASYRTECH — PROJECT BRIEF\n\nName: ${form.get("name")}\nEmail: ${form.get("email")}\nCompany: ${form.get("company") || "Not specified"}\nServices: ${selectedServices.join(", ")}${packageDetails}\nBudget: ${form.get("budget")}\n\nProject overview:\n${form.get("message")}\n\nThis brief was prepared locally. It has not been submitted to NasyrTech.`;
     const url = URL.createObjectURL(
       new Blob([text], { type: "text/plain;charset=utf-8" }),
@@ -79,7 +80,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 onSubmit={downloadBrief}
                 onChange={() => setBriefReady(false)}
               >
-                {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your starting point</span><strong>{packageRequest.item.title}</strong><p>{packageRequest.plan?`${packageRequest.plan} package / custom quote`:'Custom project scope'}</p></div>}
+                {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{packageRequest.item.title}</strong>{packageRequest.plan?<><p>{packageRequest.plan.name} / {priceSummary(packageRequest.plan)}</p><p>{packageRequest.plan.summary}</p><small>No payment is taken. This package will be included in your downloaded brief.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
                 <div className="field-grid">
                   <label>
                     Your name
