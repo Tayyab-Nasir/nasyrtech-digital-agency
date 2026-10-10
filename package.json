@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@remotion/cli": "^4.0.530",
+    "@remotion/fonts": "^4.0.530",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@types/three": "^0.180.0",

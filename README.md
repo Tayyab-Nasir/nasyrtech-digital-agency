@@ -11,7 +11,9 @@ npm run build
 npm run preview
 ```
 
-The production build pre-renders 37 complete pages: the homepage, five main inner pages, seven service families, twelve specialist pages and twelve project studies, as readable HTML before React adds interactions. Two are owner-confirmed completed projects; ten are concepts or in-house work. Run `npm run verify:seo` after building to check catalog coverage, metadata, structured data and responsive image availability. The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
+The production build pre-renders 49 complete pages: the homepage, five main inner pages, seven service families, twelve specialist pages and 24 project studies, as readable HTML before React adds interactions. The collection includes six completed website, app and game projects, six published animation films, original concepts and the in-house identity. Run `npm run verify:seo` after building to check catalog coverage, metadata, structured data and responsive image availability. The production output is `dist`. Sites deployment identity and static-directory configuration live in `.openai/hosting.json`.
+
+The October portfolio expansion includes real scrolling homepage walkthroughs, full-homepage capture composites, on-demand live embeds, actual app/game imagery, six credited Vimeo films and two interactive original automation concepts. Portfolio tabs retain consistent project cards; video playback belongs on the corresponding case page. Retained source records and regeneration instructions are in [the media guide](assets/portfolio-expansion/README.md). Existing concept logo masters and usage rules are in [the identity guide](assets/concept-identities.md).
 
 ## Experience
 

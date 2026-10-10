@@ -27,7 +27,7 @@ for (const image of ["branding-design", "websites-ecommerce", "apps-products", "
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 80 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
 const routes = JSON.parse(await readFile("dist/route-manifest.json", "utf8"));
-assert.equal(routes.length, 37, "Six main pages, seven service families, twelve specialties and twelve case studies must ship.");
+assert.equal(routes.length, 49, "Six main pages, seven service families, twelve specialties and twenty-four case studies must ship.");
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/index.html" : `dist${route.path}index.html`, "utf8")])));
 const titles = new Set();
 const base = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
@@ -64,7 +64,7 @@ assert((await readFile("dist/404.html", "utf8")).includes('content="noindex,foll
 console.log(`Routes verified: ${routes.length} unique documents, ${checkedLinks} internal links, sitemap and 404.`);
 
 assert.equal(routes.filter(route=>route.kind==='specialty').length,12);
-assert.equal(routes.filter(route=>route.kind==='case').length,12);
+assert.equal(routes.filter(route=>route.kind==='case').length,24);
 for(const route of routes.filter(route=>route.kind==='service'||route.kind==='specialty')) {
   const document=pageHtml.get(route.path);
   assert(document.includes('application/ld+json'), `${route.path}: structured data`);
@@ -78,7 +78,7 @@ for(const film of ['studio','product','material']) for(const quality of ['hd','4
 for(const withdrawn of ['videos/nasyrtech-explainer-hd.mp4','videos/nasyrtech-explainer-4k.mp4','videos/nasyrtech-explainer-mobile-hd.mp4','videos/nasyrtech-explainer-mobile-4k.mp4','images/ai-explainer-poster.webp','images/ai-explainer-mobile-poster.webp']) {
   await assert.rejects(access(`dist/${withdrawn}`), {code:'ENOENT'}, `Withdrawn media must not ship: ${withdrawn}`);
 }
-assert(pageHtml.get('/portfolio/').includes('Cybertruck 3D and CDRC are completed website projects'));
+assert(pageHtml.get('/portfolio/').includes('FastestVPN')&&pageHtml.get('/portfolio/').includes('Zoox')&&pageHtml.get('/portfolio/').includes('Liquid Animations'));
 for (const [slug, live] of [['tesla-cybertruck','https://tesla-3d.framer.website/'],['cdrc','https://cdrc-design-studio.netlify.app/']]) {
   const page = pageHtml.get(`/case-studies/${slug}/`);
   assert(page.includes(`href="${live}"`), `${slug}: live project destination`);
@@ -90,9 +90,34 @@ const actualMedia = JSON.parse(await readFile('assets/completed-projects/manifes
 for (const asset of actualMedia) for (const file of asset.outputs) { await access(file.replace(/^public\//,'dist/')); await access(file.replace(/^public\//,'dist/')+'.json'); }
 for (const file of ['project-cybertruck-hd.mp4','project-cdrc-hd.mp4','project-cdrc-4k.mp4']) await access(`dist/videos/${file}`);
 for(const document of pageHtml.values()) assert(!document.includes('AI workflow / explainer concept')&&!document.includes('Less busywork. More momentum.'), 'Withdrawn explainer must not remain on any route.');
-assert(pageHtml.get('/services/animated-explainer-videos/').includes('These films are original NasyrTech concept compositions'));
+assert(pageHtml.get('/services/animated-explainer-videos/').includes('Liquid Animations'));
 const reel=html.match(/<div[^>]*class="reel-tabs"[\s\S]*?<\/div>/)?.[0];
 assert(reel, 'Homepage capability selector must be rendered.');
 assert.equal((reel.match(/<button\b/g)||[]).length,7,'Homepage reel must expose all seven service families.');
 assert(/class="reel-count"[\s\S]*?\/\s*07/.test(html.replace(/<!--[\s\S]*?-->/g,'')), 'Homepage reel total must match the seven service families.');
-console.log('Expanded catalog verified: 12 specialties, 10 disclosed original/in-house studies, 2 completed website case studies, actual sourced media and seven homepage service slides. Withdrawn video and posters are absent.');
+for(const slug of ['fastestvpn','zoox','boddle','cobra-kai','whatsapp-workflow','email-outreach','animation-cashopera','animation-petlea','animation-philips','animation-quality-homes','animation-mediaone','animation-straightsource']) {
+ const page=pageHtml.get(`/case-studies/${slug}/`);
+ assert(page,`Missing required case ${slug}`);
+ assert(!/<iframe\b/.test(page),`${slug}: third-party content must load only after activation`);
+ assert(!/<video\b[^>]*src=/.test(page),`${slug}: new media must not preload before activation`);
+}
+for(const name of ['cybertruck','cdrc','fastestvpn','zoox']) {
+ const slug=name==='cybertruck'?'tesla-cybertruck':name;
+ const page=pageHtml.get(`/case-studies/${slug}/`);
+ assert(page.includes('Watch the walkthrough')&&page.includes('Full homepage')&&page.includes('Live website'),`${slug}: all three accepted media views`);
+ await access(`dist/videos/${name}-homepage-walkthrough.mp4`);
+ await access(`dist/images/projects/${name}-full-homepage.webp`);
+ const capture=JSON.parse(await readFile(`assets/project-captures/${name}/capture.json`,'utf8'));
+ assert(capture.frames.length>80,`${slug}: genuine source scroll sequence retained`);
+}
+for(const slug of ['whatsapp-workflow','email-outreach']) {
+ const page=pageHtml.get(`/case-studies/${slug}/`);
+ assert(page.includes('Synthetic')||page.includes('synthetic'),`${slug}: sample data disclosure`);
+ assert(page.includes('concept')&&page.includes('Replay'),`${slug}: interactive original concept`);
+ assert(page.includes('Play the film'),`${slug}: original motion study available on request`);
+}
+for(const file of ['videos/whatsapp-workflow-hd.mp4','videos/whatsapp-workflow-4k.mp4','videos/email-outreach-hd.mp4','images/projects/whatsapp-film-poster.webp','images/projects/email-outreach-film-poster.webp']) await access(`dist/${file}`);
+for(const [route,document] of pageHtml) {
+ for(const match of document.matchAll(/<(?:img|video)\b[^>]*(?:src|poster)="(\/[^"?]+)"/g)) await access(`dist${match[1]}`).catch(()=>assert.fail(`${route}: missing media ${match[1]}`));
+}
+console.log('Expanded catalog verified: 24 case studies, 12 specialties, original AI workflows, credited animation films, four captured homepage walkthroughs and seven homepage service slides. Provider content is inactive in initial HTML.');

@@ -1,9 +1,12 @@
+import { addedCompletedProjects } from './project-expansion';
 export type CompletedProject = {
   slug: string; name: string; description: string; type: string; image: string; alt: string;
   tags: string[]; body: string[]; challenge: string; application: string; takeaway: string;
   related: number[]; categories: string[]; status: 'completed'; attribution: string;
-  liveUrl: string; brief: string; gallery: { art: string; title: string; copy: string; identity?: boolean }[];
-  film: 'tesla' | 'cdrc'; filmCaption: string;
+  liveUrl?: string; brief: string; gallery?: { art: string; title: string; copy: string; identity?: boolean }[];
+  film?: 'tesla' | 'cdrc'; filmCaption?: string;
+  art?: string; year?: string; sourceUrl?: string; vimeoId?: string; workflow?: 'whatsapp' | 'email';
+  websiteMedia?: { walkthrough:string; fullImage:string; captured:string };
 };
 
 export const completedProjects: CompletedProject[] = [
@@ -14,6 +17,7 @@ export const completedProjects: CompletedProject[] = [
     tags: ['Website design', 'Development', '3D modeling', 'Animation', 'Motion graphics'],
     status: 'completed', attribution: 'Completed independent showcase',
     liveUrl: 'https://tesla-3d.framer.website/',
+    art: 'cybertruck-web', websiteMedia: {walkthrough:'/videos/cybertruck-homepage-walkthrough.mp4',fullImage:'/images/projects/cybertruck-full-homepage.webp',captured:'10 October 2026'},
     brief: 'Create a complete digital experience around the Cybertruck, with a 3D vehicle model and motion built into the story.',
     body: [
       'A completed independent Cybertruck website bringing web design, development, 3D vehicle modeling, animation and motion graphics into one immersive product experience.',
@@ -37,6 +41,7 @@ export const completedProjects: CompletedProject[] = [
     tags: ['Branding', 'Website design', 'Development', 'SEO'],
     status: 'completed', attribution: 'Completed project',
     liveUrl: 'https://cdrc-design-studio.netlify.app/',
+    art: 'cdrc-web', websiteMedia: {walkthrough:'/videos/cdrc-homepage-walkthrough.mp4',fullImage:'/images/projects/cdrc-full-homepage.webp',captured:'10 October 2026'},
     brief: 'Bring Canadian Design Resource Center’s brand, architecture portfolio and services together in a complete digital presence.',
     body: [
       'A completed branding, website design, development and SEO project for Canadian Design Resource Center. The experience connects the studio’s identity with its architecture, interiors and design expertise.',
@@ -54,4 +59,5 @@ export const completedProjects: CompletedProject[] = [
     ],
     film: 'cdrc', filmCaption: 'The actual CDRC website film combines supplied architecture footage with the studio’s logo animation. HD playback is the default, with the original 4K version available.',
   },
+  ...addedCompletedProjects,
 ];

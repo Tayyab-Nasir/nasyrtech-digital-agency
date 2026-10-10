@@ -9,6 +9,7 @@ import { categoriesForProject, portfolioCategories, serviceStories, specialties,
 import type { ServiceStory } from './showcase-content';
 import { PixelReveal } from './PixelReveal';
 import { ArtImage, projectArt, artSrc } from './VisualMedia';
+import { ProjectMedia } from './ProjectMedia';
 
 export function ProjectImage({index,eager=false,wide=false}:{index:number;eager?:boolean;wide?:boolean}) {
   return <ArtImage name={projectArt[index]} eager={eager} wide={wide}/>;
@@ -27,16 +28,16 @@ export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?
   const ref=useRef<HTMLDivElement>(null), video=useRef<HTMLVideoElement>(null);
   const visible=useInView(ref,{amount:.2}),enabled=useSiteMotion();
   const reached=useInView(ref,{margin:'200px',once:true});
-  const [paused,setPaused]=useState(false),[quality,setQuality]=useState('hd'),[failed,setFailed]=useState(false);
+  const [paused,setPaused]=useState(false),[quality,setQuality]=useState('hd'),[failed,setFailed]=useState(false),[requested,setRequested]=useState(false);
   useEffect(()=>{
     const el=video.current;if(!el)return;
-    const sync=()=>{if(enabled&&visible&&!paused&&!document.hidden){el.play().catch(error=>{if(error.name!=="AbortError")setPaused(true);});}else el.pause();};
+    const sync=()=>{if((enabled||requested)&&visible&&!paused&&!document.hidden){el.play().catch(error=>{if(error.name!=="AbortError")setPaused(true);});}else el.pause();};
     sync();el.addEventListener('loadeddata',sync);document.addEventListener('visibilitychange',sync);return()=>{el.removeEventListener('loadeddata',sync);document.removeEventListener('visibilitychange',sync);el.pause();};
-  },[visible,enabled,paused,quality,reached,film]);
+  },[visible,enabled,paused,quality,reached,film,requested]);
   return <div className={`motion-film ${compact?'is-compact':''}`} ref={ref}>
     {!failed?<video ref={video} src={reached?`/videos/${detail.fileStem}-${quality}.mp4`:undefined} poster={detail.poster} muted loop playsInline preload="none" onError={()=>setFailed(true)} aria-label={detail.label}/>:<img src={detail.poster} alt={detail.label} width="1920" height="1080"/>}
     <div className="film-controls"><span>{detail.title} <span className="film-duration">/ {detail.duration}</span></span><div>
-      <button aria-label={!enabled?'Film paused with page motion':paused?'Play film':'Pause film'} disabled={!enabled||failed} onClick={()=>setPaused(v=>!v)}>{paused||!enabled?<Play size={18} weight="fill"/>:<Pause size={18} weight="fill"/>}</button>
+      <button aria-label={paused||(!enabled&&!requested)?'Play film':'Pause film'} disabled={failed} onClick={()=>{if(!enabled&&!requested){setRequested(true);setPaused(false);}else setPaused(v=>!v);}}>{paused||(!enabled&&!requested)?<Play size={18} weight="fill"/>:<Pause size={18} weight="fill"/>}</button>
       {detail.fourK&&<button aria-label="4K video quality" aria-pressed={quality==='4k'} title={quality==='4k'?'Switch to HD video':'Switch to 4K video'} onClick={()=>setQuality(v=>v==='4k'?'hd':'4k')} disabled={failed}>4K</button>}
     </div></div>
     {failed&&<p className="film-error">The film could not load. The original artwork is shown instead.</p>}
@@ -44,13 +45,8 @@ export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?
 }
 
 function AnimationPortfolio() {
-  return <div className="animation-collection">
-    <div className="animation-film-pair">
-      <figure><MotionFilm film="product"/><figcaption><h3><AnimatedWords text="VORA in motion." singleVisibleRow/></h3><p>Product imagery, camera-style movement and typography in an original campaign concept.</p><a href="/case-studies/vora/" className="text-link">Explore the concept <ArrowUpRight size={20}/></a></figcaption></figure>
-      <figure><MotionFilm/><figcaption><h3><AnimatedWords text="The studio, in twelve seconds." singleVisibleRow/></h3><p>An original brand reel connecting identity, digital products and motion art direction.</p><a href="/case-studies/kinetic/" className="text-link">Explore the motion study <ArrowUpRight size={20}/></a></figcaption></figure>
-    </div>
-    <p className="concept-disclosure">These films are original NasyrTech concept compositions made with Remotion and Hyperframes. They are creative samples, not commissioned client projects. Sound off; the message is carried by on-screen text.</p>
-  </div>;
+  const first=projects.find(p=>p.vimeoId);
+  return <div className="animation-collection">{first&&<ProjectMedia project={first}/>}<p className="concept-disclosure">Explore personal animation work published on Liquid Animations INC’s Vimeo channel, alongside original NasyrTech motion concepts. Each entry keeps its project and publishing context.</p></div>;
 }
 
 export function PortfolioCard({index,eager=false}:{index:number;eager?:boolean}) {
@@ -61,7 +57,7 @@ export function PortfolioCard({index,eager=false}:{index:number;eager?:boolean})
     initial={false} whileInView={enabled?{clipPath:['inset(0 0 12% 0)','inset(0 0 0% 0)']}:undefined} viewport={{once:true,amount:.16}} transition={{duration:.85,ease:[.22,1,.36,1]}}
     onPointerMove={e=>{if(!enabled||e.pointerType!=='mouse')return;const r=e.currentTarget.getBoundingClientRect();x.set(((e.clientX-r.left)/r.width-.5)*7);y.set(-((e.clientY-r.top)/r.height-.5)*5);}} onPointerLeave={()=>{x.set(0);y.set(0);}}>
     <m.div className="portfolio-media" style={{rotateX:enabled?rx:0,rotateY:enabled?ry:0}}><ProjectImage index={index} eager={eager}/><span className="portfolio-view"><ArrowUpRight size={30}/></span><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></m.div>
-    <div className="portfolio-caption"><h2><AnimatedWords text={project.name}/></h2><p>{project.type}</p><span>{projectAttribution(index)} / 2026</span></div>
+    <div className="portfolio-caption"><h2><AnimatedWords text={project.name}/></h2><p>{project.type}</p><span>{projectAttribution(index)}{project.year?` / ${project.year}`:''}</span></div>
   </m.a>;
 }
 
@@ -72,7 +68,7 @@ export function ExpandedPortfolio({ready}:{ready:boolean}) {
     <section className="section portfolio-intro"><h1><AnimatedWords text="Ideas in action." play={ready}/><br/><span className="soft-word"><AnimatedWords text="Possibilities on show." play={ready}/></span></h1><div><p>Brand worlds. Digital products. Stories in motion. Explore completed websites and original work across the NasyrTech studio.</p><p className="concept-note">Completed projects, our own identity and clearly labeled concept studies.</p></div></section>
     <section className="section portfolio-exhibition" aria-label="NasyrTech portfolio"><div className="portfolio-filter-bar"><div className="portfolio-filters" aria-label="Filter projects">{portfolioCategories.map(label=><PhysicsButton key={label} aria-pressed={filter===label} className={filter===label?'is-selected':''} onClick={()=>setFilter(label)}>{label}</PhysicsButton>)}</div><p role="status">{visible.length} {visible.length===1?'project':'projects'}</p></div>
       <div className="portfolio-exhibition-grid">{visible.map((index,i)=><PortfolioCard key={index} index={index} eager={i<2}/>)}</div>
-      <p className="concept-disclosure">Cybertruck 3D and CDRC are completed website projects. The remaining entries are original concept studies or in-house work. Each project is labeled; no unverified commercial results are claimed.</p>
+      <p className="concept-disclosure">Completed websites, app and game contributions, published animation work and clearly labeled original concepts. Source context is preserved in every case study; no unverified commercial results are claimed.</p>
       {filter==='All work'&&<div className="portfolio-film-feature portfolio-film-after-work"><MotionFilm/><div><h2><AnimatedWords text="Made to move."/></h2><p>Brand worlds, products and digital ideas in motion. An original 4K studio reel, made for this collection.</p><a href={projectPath(9)} className="text-link">Explore the motion study <ArrowUpRight size={20}/></a></div></div>}
     </section>
     <section className="section page-invitation"><h2><AnimatedWords text="Your next chapter."/><br/><span className="soft-word"><AnimatedWords text="Let’s create it."/></span></h2><PhysicsLink className="pill-button dark" href="/contact/">Plan your project <ArrowUpRight size={20}/></PhysicsLink></section>
@@ -117,7 +113,7 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
     {related.length>0&&<section className="section specialist-directory"><div><h2><AnimatedWords text="Find your focus."/></h2><p>Explore the services in more detail.</p></div><div>{related.map(item=><a className="specialist-link pixel-target" href={specialtyPath(item.slug)} key={item.slug}><h3>{item.title}</h3><ArrowUpRight size={22}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>}
     <UseCaseStage story={story}/><ServiceProcess story={story}/>
     <div className="service-tool-tape" aria-label="Areas and tools considered for the project"><div>{[0,1].map(copy=><div key={copy} aria-hidden={copy===1?true:undefined}>{story.tools.map(tool=><span key={tool}>{tool}<i/></span>)}</div>)}</div></div>
-    <section className="section service-selected-work"><div className="section-intro"><h2><AnimatedWords text="See the possibilities."/></h2><a className="text-link" href="/portfolio/">Explore all work <ArrowUpRight size={20}/></a></div><p className="selected-work-note">Original concept studies from the studio.</p>{index===4&&<AnimationPortfolio/>}<div className="related-project-grid">{story.projects.slice(0,2).map(i=><PortfolioCard key={i} index={i}/>)}</div></section>
+    <section className="section service-selected-work"><div className="section-intro"><h2><AnimatedWords text="See the possibilities."/></h2><a className="text-link" href="/portfolio/">Explore all work <ArrowUpRight size={20}/></a></div><p className="selected-work-note">Selected project work and original concepts.</p>{index===4&&<AnimationPortfolio/>}<div className="related-project-grid">{(index===2?[12,13]:index===5?[14,15]:index===6?[16,17]:index===1?[10,11]:story.projects.slice(0,2)).map(i=><PortfolioCard key={i} index={i}/>)}</div></section>
     <ServiceFaq index={index} slug={slug}/>
   </>;
 }

@@ -2,6 +2,7 @@ import { artSrc, artworkAlt, projectArt, serviceArt } from './media-catalog';
 import { newConcepts } from "./showcase-content";
 import { completedProjects } from './completed-projects';
 import type { CompletedProject } from './completed-projects';
+import { expansionProjects } from './project-expansion';
 export type Project = {
   name:string;description:string;type:string;image:string;alt:string;tags:string[];body:string[];
   status:'concept'|'in-house'|'completed';
@@ -61,7 +62,8 @@ export const projects: Project[] = [
   },
   ...newConcepts,
   ...completedProjects,
-].map((project,index):Project=>({...project,status:index>=10?'completed':index===3?'in-house':'concept',image:artSrc(projectArt[index]),alt:artworkAlt[projectArt[index]]}));
+  ...expansionProjects,
+].map((project,index):Project=>({...project,status:'status' in project?project.status:index===3?'in-house':'concept',image:artSrc(projectArt[index]),alt:artworkAlt[projectArt[index]] || project.alt}));
 export const projectAttribution = (index:number) => projects[index].attribution || (projects[index].status==='in-house'?'In-house identity':'Original concept');
 export const projectOrder = () => projects.map((_,index)=>index).sort((a,b)=>Number(projects[b].status==='completed')-Number(projects[a].status==='completed'));
 export const services = [

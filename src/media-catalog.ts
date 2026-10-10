@@ -1,5 +1,9 @@
 import { completedMedia } from './completed-media';
-export const projectArt = ['vora','forme','play','nasyrtech-stationery','orbit','pulse','relay','signal','lumen','kinetic','cybertruck','cdrc'];
+import { expansionMedia } from './expansion-media';
+import { addedCompletedProjects, expansionProjects } from './project-expansion';
+const sourceMedia={...completedMedia,...expansionMedia};
+export const isSourceArt=(name:string)=>Boolean(sourceMedia[name]);
+export const projectArt = ['vora','forme','play','nasyrtech-stationery','orbit','pulse','relay','signal','lumen','kinetic','cybertruck-web','cdrc-web',...addedCompletedProjects.map(p=>p.art!),...expansionProjects.map(p=>p.art!)];
 export const serviceArt = ['brandkit','orbit','pulse','signal','animation','play','relay'];
 export const artworkAlt: Record<string,string> = {
   'nasyrtech-studio': 'NasyrTech circuit N and custom wordmark in royal blue and brushed metal in a conceptual studio interior',
@@ -29,10 +33,12 @@ export const artworkAlt: Record<string,string> = {
   'cdrc-film': 'Architecture still from the actual CDRC website film',
 };
 export const artSrc = (name: string, width = 1440) => {
-  const media = completedMedia[name];
+  const media = sourceMedia[name];
   if (!media) return `/images/generated/${name}-${width}.webp`;
   const delivery = media.widths.find(w=>w>=width) || media.width;
   return `/images/projects/${name}-${delivery}.webp`;
 };
-export const artSrcSet = (name: string) => (completedMedia[name]?.widths || [720,1440,2560,3840]).map(w => `${artSrc(name,w)} ${w}w`).join(', ');
-export const artDimensions = (name:string) => completedMedia[name] || {width:3840,height:2160};
+export const artSrcSet = (name: string) => (sourceMedia[name]?.widths || [720,1440,2560,3840]).map(w => `${artSrc(name,w)} ${w}w`).join(', ');
+export const artDimensions = (name:string) => sourceMedia[name] || {width:3840,height:2160};
+for(const p of [...addedCompletedProjects,...expansionProjects])artworkAlt[p.art!]=p.alt;
+Object.assign(artworkAlt,{'cybertruck-web':artworkAlt.cybertruck,'cdrc-web':artworkAlt.cdrc,'fastestvpn-app':'Actual FastestVPN mobile app interface published on its website','fastestvpn-devices':'Actual FastestVPN multi-device product artwork','zoox-ride':'Published Zoox passenger and robotaxi product photograph','zoox-technology':'Actual Zoox robotaxi technology illustration','zoox-app-1':'Actual Zoox rider app preview from Google Play','zoox-app-2':'Actual Zoox rider app interface from Google Play','zoox-app-3':'Actual Zoox rider journey screen from Google Play','boddle-game':'Actual Boddle game interface published by FRAG Games','boddle-world':'Actual Boddle educational game world','cobra-kai-game':'Actual Cobra Kai arcade game view published by FRAG Games'});

@@ -11,6 +11,8 @@ import { projects, services, projectAttribution, projectOrder } from "./content"
 import { ExpandedPortfolio, ServiceExperience, SpecialtyPage, MotionFilm, ProjectImage } from "./ShowcaseExperience";
 import { newConcepts } from "./showcase-content";
 import { completedProjects } from './completed-projects';
+import { ProjectMedia, WorkflowConcept, LocalFilm } from './ProjectMedia';
+import { ConceptIdentity } from './ConceptIdentity';
 import ServicesGallery from "./ServicesGallery";
 import AboutSection from "./AboutSection";
 import ProcessSection from "./ProcessSection";
@@ -86,29 +88,33 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
 
 function CasesPage({ ready }: { ready: boolean }) {
   return <>
-    <PageHeading first="Behind the work." second="Inside the thinking." body="From the first question to a finished experience. Explore completed websites, brand work and the thinking behind our original concept studies." ready={ready}/>
-    <section className="section case-index" aria-label="Case studies">{projectOrder().map(index=>{const project=projects[index];return <a key={project.name} href={projectPath(index)} className="case-index-row pixel-target" data-cursor="READ"><div className="case-index-image"><ProjectImage index={index}/><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">{project.status==='completed'?'Explore the case study':'Explore the concept'} <ArrowUpRight size={22}/></span><span className="concept-label">{projectAttribution(index)} / 2026</span></div></a>;})}</section>
+    <PageHeading first="Behind the work." second="Inside the thinking." body="From the first question to a finished experience. Explore websites, apps, games and animation work, alongside our original brand and AI concept studies." ready={ready}/>
+    <section className="section case-index" aria-label="Case studies">{projectOrder().map(index=>{const project=projects[index];return <a key={project.name} href={projectPath(index)} className="case-index-row pixel-target" data-cursor="READ"><div className="case-index-image"><ProjectImage index={index}/><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">{project.status==='completed'?'Explore the case study':'Explore the concept'} <ArrowUpRight size={22}/></span><span className="concept-label">{projectAttribution(index)}{project.year&&` / ${project.year}`}</span></div></a>;})}</section>
     <ProjectInvitation/>
   </>;
 }
 
 function CasePage({ index, ready }: { index:number; ready:boolean }) {
-  const project=projects[index], notes=conceptNotes[index], next=(index+1)%projects.length;
+  const project=projects[index], notes=project.challenge?{challenge:project.challenge,application:project.application,takeaway:project.takeaway}:conceptNotes[index], next=(index+1)%projects.length;
   const completed=project.status==='completed';
   return <>
     <section className="section case-page-hero">
       <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/case-studies/">Case studies</a><span>/</span><span aria-current="page">{project.name}</span></nav>
       <div className="case-title-row"><h1><AnimatedWords text={project.name} play={ready}/></h1><p>{project.description}</p></div>
-      <div className="case-meta"><span>{project.type}</span><span>{projectAttribution(index)}</span><span>2026</span></div>
-      {project.liveUrl&&<div className="case-live-link"><PhysicsLink href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">Explore the live website <ArrowUpRight size={22}/><span className="sr-only"> (opens in a new tab)</span></PhysicsLink><span>{new URL(project.liveUrl).hostname}</span></div>}
+      <div className="case-meta"><span>{project.type}</span><span>{projectAttribution(index)}</span>{project.year&&<span>{project.year}</span>}</div>
+      {project.liveUrl&&<div className="case-live-link"><PhysicsLink href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">{project.vimeoId?'Watch on Vimeo':'Explore the live website'} <ArrowUpRight size={22}/><span className="sr-only"> (opens in a new tab)</span></PhysicsLink><span>{new URL(project.liveUrl).hostname}</span></div>}
     </section>
-    <div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={artSrcSet(projectArt[index])} preserveFrame={completed} eager/></div>
+    {project.websiteMedia||project.vimeoId?<ProjectMedia key={project.name} project={project}/>:<div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={artSrcSet(projectArt[index])} preserveFrame={completed||Boolean(project.workflow)} eager/></div>}
     <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{project.brief || (index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become.")}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text={completed?"The delivery.":"The application."}/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
-    {project.gallery&&<section className="section completed-project-gallery" aria-labelledby="project-gallery-title"><div className="section-intro"><h2 id="project-gallery-title"><AnimatedWords text="The work."/><br/><span className="soft-word"><AnimatedWords text="In focus."/></span></h2><p>Actual imagery and captures<br/>from the completed website.</p></div><div className="completed-gallery-grid">{project.gallery.map(item=><figure key={item.art}>{item.identity?<div className="completed-identity-frame"><ArtImage name={item.art}/></div>:<ScrollArtwork name={item.art}/>}<figcaption><h3><AnimatedWords text={item.title}/></h3><p>{item.copy}</p></figcaption></figure>)}</div></section>}
+    <ConceptIdentity index={index}/>
+    {project.workflow&&<WorkflowConcept kind={project.workflow}/>}
+    {project.workflow==='whatsapp'&&<><LocalFilm src="/videos/whatsapp-workflow-hd.mp4" fourK="/videos/whatsapp-workflow-4k.mp4" poster="/images/projects/whatsapp-film-poster.webp" label="Conversation workflow / original concept film"/><p className="section visual-caption">Original vector motion composition. Synthetic examples; no messages or live automations. Native 4K master available.</p></>}
+    {project.workflow==='email'&&<><LocalFilm src="/videos/email-outreach-hd.mp4" poster="/images/projects/email-outreach-film-poster.webp" label="Email outreach / original concept film"/><p className="section visual-caption">An original 15-second motion study with cinematic concept artwork and a human review interface. Synthetic examples; no emails are sent. HD presentation.</p></>}
+    {project.gallery&&<section className="section completed-project-gallery" aria-labelledby="project-gallery-title"><div className="section-intro"><h2 id="project-gallery-title"><AnimatedWords text="The work."/><br/><span className="soft-word"><AnimatedWords text="In focus."/></span></h2><p>Actual published project imagery.<br/>{project.sourceUrl&&<a href={project.sourceUrl} target="_blank" rel="noopener noreferrer">Explore the source <ArrowUpRight size={15}/></a>}</p></div><div className="completed-gallery-grid">{project.gallery.map(item=><figure key={item.art}>{item.identity?<div className="completed-identity-frame"><ArtImage name={item.art}/></div>:<ScrollArtwork name={item.art}/>}<figcaption><h3><AnimatedWords text={item.title}/></h3><p>{item.copy}</p></figcaption></figure>)}</div></section>}
     {project.film&&<section className="section completed-project-film" aria-label={`${project.name} website footage`}><MotionFilm film={project.film}/><p className="visual-caption">{project.filmCaption}</p></section>}
     {(index===0||index===2||index===9)&&<section className="case-extra-media" aria-label="Original concept motion showcase"><MotionFilm film={index===0?"product":"studio"}/></section>}
-    <section className="section case-takeaway"><Asterisk size={54} weight="bold" aria-hidden="true"/><h2><AnimatedWords text={notes.takeaway}/></h2></section>
-    <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{projectServices[index].map(i=><a className="directory-row pixel-target" key={services[i].id} href={servicePath(services[i].id)}><h3>{services[i].title}</h3><ArrowUpRight size={24}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>
+    <section className="section case-takeaway"><Asterisk size={54} weight="bold" aria-hidden="true"/><h2><AnimatedWords text={notes.takeaway!}/></h2></section>
+    <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{(project.related||projectServices[index]).map(i=><a className="directory-row pixel-target" key={services[i].id} href={servicePath(services[i].id)}><h3>{services[i].title}</h3><ArrowUpRight size={24}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>
     <ProjectInvitation title="A direction for your brand." second="A place to begin."/>
     <a className="next-case section pixel-target" href={projectPath(next)}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next project</span><p>{projects[next].description}</p></div><span className="next-case-media"><ProjectImage index={next}/><PixelReveal compact label={projects[next].status==='completed'?'Explore the project.':'Explore the concept.'}/></span><ArrowUpRight size={42}/></a>
   </>;

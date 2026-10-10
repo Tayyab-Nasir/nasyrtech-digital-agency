@@ -6,3 +6,4 @@ dist/
 *.zip
 .impeccable/cache/
 .impeccable/review/
+motion/**/.hyperframes/
