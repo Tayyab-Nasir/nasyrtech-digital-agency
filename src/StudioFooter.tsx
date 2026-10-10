@@ -22,7 +22,7 @@ function FooterFilm() {
   return <video ref={ref} src={near?footerFilm:undefined} muted loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1}/>;
 }
 
-export default function StudioFooter({onReplay,onPrivacy,onToggleMotion,onExplore}:{onReplay:()=>void;onPrivacy:()=>void;onToggleMotion:()=>void;onExplore:()=>void}) {
+export default function StudioFooter({onReplay,onPrivacy,onToggleMotion}:{onReplay:()=>void;onPrivacy:()=>void;onToggleMotion:()=>void}) {
   const enabled=useSiteMotion();
   const [socialNote, setSocialNote] = useState("Social profiles coming soon.");
   return <footer className="studio-footer" id="footer">
@@ -33,7 +33,7 @@ export default function StudioFooter({onReplay,onPrivacy,onToggleMotion,onExplor
         <div className="footer-film-bottom"><span className="handwritten">Let’s make it happen.</span><PhysicsLink className="footer-project-link" href="/contact/">Start a project <ArrowUpRight size={22}/></PhysicsLink></div>
       </div></div>
       <div className="footer-navigation-card">
-        <PhysicsButton className="lucky-brand" onClick={onExplore} aria-label="Feeling lucky? Explore a project"><span className="handwritten">Feeling lucky?</span><span className="brand-cube"><BrandLogo symbolOnly tone="white"/></span></PhysicsButton>
+        <PhysicsLink className="lucky-brand" href="/contact/" aria-label="Contact NasyrTech"><span className="handwritten">Let’s connect.</span><span className="brand-cube"><BrandLogo symbolOnly tone="white"/></span></PhysicsLink>
         <div className="footer-link-columns"><nav aria-label="Explore NasyrTech"><h3 className="handwritten">Explore</h3>{[["The studio","/about/"],["Portfolio","/portfolio/"],["Case studies","/case-studies/"],["Services","/services/"],["Pricing","/pricing/"],["Our process","/about/#process"],["FAQs","/contact/#faq"]].map(([label,id])=><RollingLink key={id} href={id}>{label}</RollingLink>)}</nav>
         <nav aria-label="Studio actions"><h3 className="handwritten">Make a connection</h3><RollingLink href="/contact/">Start a project</RollingLink><PhysicsButton onClick={onReplay}><ArrowCounterClockwise size={16}/>Replay intro</PhysicsButton><PhysicsButton onClick={onToggleMotion}>{enabled?<Pause size={16}/>:<Play size={16}/>} {enabled?"Pause motion":"Enable motion"}</PhysicsButton><PhysicsButton onClick={onPrivacy}>Your privacy</PhysicsButton><a href="#top">Back to top <ArrowUp size={16}/></a></nav></div>
         <div className="footer-socials" aria-label="NasyrTech social profiles">

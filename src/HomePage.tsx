@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUpRight, Pause, Play } from "@phosphor-icons/react";
 import { AnimatedWords, HeroBackdrop, TypewriterWord } from "./MotionExperience";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
-import CapabilityReel, { CreativeTicker } from "./CapabilityReel";
+import { CreativeTicker } from "./CapabilityReel";
 import CaseStudies from "./CaseStudies";
 import ServicesGallery from "./ServicesGallery";
 import AboutSection from "./AboutSection";
@@ -48,7 +48,7 @@ export default function HomePage({intro,motion,toggleMotion}: {intro:boolean;mot
               </p>
               <div className="hero-bottom-line">
                 <span>Independent minds. Extraordinary possibilities.</span>
-                <PhysicsLink href="#possibilities" className="hero-discover">
+                <PhysicsLink href="#work" className="hero-discover">
                   Explore the possibilities <ArrowDown size={18} />
                 </PhysicsLink>
                 <PhysicsButton
@@ -67,7 +67,6 @@ export default function HomePage({intro,motion,toggleMotion}: {intro:boolean;mot
             </div>
           </section>
           <CreativeTicker />
-          <CapabilityReel />
           <CaseStudies />
           <ServicesGallery />
           <AboutSection />

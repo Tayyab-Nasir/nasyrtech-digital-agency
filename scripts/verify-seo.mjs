@@ -11,7 +11,7 @@ assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
 assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
 assert(!/<div id="root"><\/div>/.test(html), "Initial HTML must contain the homepage.");
 assert(!html.includes('id="showcase"') && !html.includes("Good is expected."), "Removed second section must not remain in the initial HTML.");
-assert(html.includes('href="#possibilities"'), "Hero discovery link must target the next capability section.");
+assert(html.includes('href="#work"'), "Hero discovery link must target the featured work.");
 assert.equal((html.match(/class="hero-service-pair"/g) || []).length, 4);
 assert(/<div data-motion="off">/.test(html), "The pre-rendered content root must remain readable.");
 const required = ["brand guidelines", "packaging design", "merchandise design", "Shopify store design", "Walmart storefront", "eBay store design", "Web app design", "Mobile app design", "game development", "whiteboard animation", "3D product animation", "3D explainer videos", "SaaS product videos", "UGC ad creative", "AI avatar videos", "Google Ads", "email marketing", "cold outreach", "go-to-market strategy", "lead generation", "custom AI solutions", "AI chatbots", "AI voice agents", "WhatsApp bots", "inventory automation", "e-commerce automation"];
@@ -41,6 +41,7 @@ for (const route of routes) {
   assert(title && !titles.has(title), `${route.path}: unique title`);
   titles.add(title);
   assert(!document.includes('<div id="root"></div>'), `${route.path}: readable initial content`);
+  assert(/<a[^>]*class="lucky-brand"[^>]*href="\/contact\/"/.test(document), `${route.path}: footer brand cube must link to Contact`);
   const ids = [...document.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, `${route.path}: unique element IDs`);
   for (const match of document.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(match[1]);
@@ -78,7 +79,7 @@ for(const film of ['studio','product','material']) for(const quality of ['hd','4
 for(const withdrawn of ['videos/nasyrtech-explainer-hd.mp4','videos/nasyrtech-explainer-4k.mp4','videos/nasyrtech-explainer-mobile-hd.mp4','videos/nasyrtech-explainer-mobile-4k.mp4','images/ai-explainer-poster.webp','images/ai-explainer-mobile-poster.webp']) {
   await assert.rejects(access(`dist/${withdrawn}`), {code:'ENOENT'}, `Withdrawn media must not ship: ${withdrawn}`);
 }
-assert(pageHtml.get('/portfolio/').includes('FastestVPN')&&pageHtml.get('/portfolio/').includes('Zoox')&&pageHtml.get('/portfolio/').includes('Client animation'));
+assert(pageHtml.get('/portfolio/').includes('FastestVPN')&&pageHtml.get('/portfolio/').includes('Zoox')&&pageHtml.get('/portfolio/').includes('/case-studies/animation-philips/'));
 assert(!pageHtml.get('/portfolio/').includes('portfolio-film-after-work')&&!pageHtml.get('/portfolio/').includes('NasyrTech / motion reel'),'Portfolio closing reel must be removed.');
 for(const [route,document] of pageHtml) {
  assert(!/personal (?:project|work|animation|authorship)|\bFRAG\b|Liquid Animations|Watch on Vimeo/i.test(document),`${route}: removed attribution must not ship`);
@@ -123,11 +124,21 @@ const actualMedia = JSON.parse(await readFile('assets/completed-projects/manifes
 for (const asset of actualMedia) for (const file of asset.outputs) { await access(file.replace(/^public\//,'dist/')); await access(file.replace(/^public\//,'dist/')+'.json'); }
 for (const file of ['project-cybertruck-hd.mp4','project-cdrc-hd.mp4','project-cdrc-4k.mp4']) await access(`dist/videos/${file}`);
 for(const document of pageHtml.values()) assert(!document.includes('AI workflow / explainer concept')&&!document.includes('Less busywork. More momentum.'), 'Withdrawn explainer must not remain on any route.');
-assert(pageHtml.get('/services/animated-explainer-videos/').includes('Client animation'));
-const reel=html.match(/<div[^>]*class="reel-tabs"[\s\S]*?<\/div>/)?.[0];
-assert(reel, 'Homepage capability selector must be rendered.');
-assert.equal((reel.match(/<button\b/g)||[]).length,7,'Homepage reel must expose all seven service families.');
-assert(/class="reel-count"[\s\S]*?\/\s*07/.test(html.replace(/<!--[\s\S]*?-->/g,'')), 'Homepage reel total must match the seven service families.');
+assert(pageHtml.get('/services/animated-explainer-videos/').includes('/case-studies/animation-philips/'));
+assert(!html.includes('class="reel-tabs"')&&!html.includes('id="possibilities"'), 'Withdrawn homepage capability carousel must be absent.');
+assert.deepEqual([...html.matchAll(/class="study-card[^"]*"[^>]*data-project="([^"]+)"/g)].map(match=>match[1]), ['CDRC','Zoox','Boddle','Philips'], 'Homepage must feature exactly the four selected client projects in order.');
+const ancestors=[];
+for(const match of html.matchAll(/<\/?([a-z][a-z0-9-]*)\b[^>]*>/g)) {
+ const tag=match[1], markup=match[0];
+ if(markup.startsWith('</')) { const index=ancestors.findLastIndex(node=>node.tag===tag); if(index>=0)ancestors.splice(index); continue; }
+ if(markup.includes('class="service-copy-collection"')) assert(ancestors.some(node=>node.markup.includes('class="service-scroll-sticky"')), 'Service sub-services and actions must be inside the sticky sequence.');
+ if(!['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'].includes(tag)&&!markup.endsWith('/>'))ancestors.push({tag,markup});
+}
+const studioPage=pageHtml.get('/about/');
+assert(!studioPage.includes('studio-material')&&!studioPage.includes('mixkit.co')&&!studioPage.includes('Material in motion'), 'Removed Studio material video must be absent.');
+for(const [route,document] of pageHtml) for(const card of document.matchAll(/<a[^>]*class="(?:study-card|portfolio-piece|case-index-row)[^"]*"[^>]*>[\s\S]*?<\/a>/g)) {
+ assert(!/Client (?:project|animation)\s*\/\s*NasyrTech/.test(card[0]), `${route}: client attribution must not obscure project cards`);
+}
 for(const slug of ['fastestvpn','zoox','boddle','cobra-kai','whatsapp-workflow','email-outreach','animation-cashopera','animation-petlea','animation-philips','animation-quality-homes','animation-mediaone','animation-straightsource']) {
  const page=pageHtml.get(`/case-studies/${slug}/`);
  assert(page,`Missing required case ${slug}`);

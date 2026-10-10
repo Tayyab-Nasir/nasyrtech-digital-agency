@@ -11,6 +11,7 @@ import { projectPath } from "./routes";
 const ease = [.22, 1, .36, 1] as const;
 const pixels = Array.from({ length: 96 }, (_, i) => ({ row: Math.floor(i / 12), col: i % 12 }));
 const squarePositions = [[6,20,12],[12,32,8],[8,44,6],[88,18,10],[92,30,14],[85,42,7],[90,52,5],[14,56,5]];
+const featuredProjects = ['cdrc', 'zoox', 'boddle', 'animation-philips'].map(slug => projects.findIndex(project => project.slug === slug));
 function FloatingSquare({ item, index, progress }: { item: number[]; index: number; progress: MotionValue<number> }) {
   const enabled = useSiteMotion();
   const y = useSpring(useTransform(progress, [0, 1], [0, -(80 + index * 30)]), { stiffness: 40, damping: 20 });
@@ -41,7 +42,7 @@ export function StudyCard({ index }: { index: number }) {
     <span className="study-open" aria-hidden="true"><Plus size={18}/></span>
     <span className="study-reveal-copy" aria-hidden="true">Explore the<br/>{project.status==='completed'?'project.':'concept.'}<ArrowUpRight size={38}/></span>
     <span className="case-magnets" aria-hidden="true">{Array.from({length:6},(_,i)=><MagneticSquare key={i} index={i} x={x} y={y}/>)}</span>
-    <span className="study-info"><span className="study-title">{project.name}</span><span className="study-category">{index===10?'Website, 3D & motion':index===11?'Branding, web & SEO':project.type}<span>{projectAttribution(index)}</span></span></span>
+    <span className="study-info"><span className="study-title">{project.name}</span><span className="study-category">{index===10?'Website, 3D & motion':index===11?'Branding, web & SEO':project.type}{project.status!=='completed'&&<span>{projectAttribution(index)}</span>}</span></span>
   </m.a>;
 }
 const capabilities = [ [PenNib,"Brand strategy"],[Code,"Websites"],[Cube,"Digital products"],[Megaphone,"Marketing"],[GameController,"Interactive"],[PenNib,"Identity"],[Cube,"Motion"],[Code,"Development"],[Code,"AI automation"] ] as const;
@@ -54,7 +55,7 @@ export default function CaseStudies() {
       <h2 id="work-heading"><AnimatedWords text="A little taste"/><br/><span className="soft-word"><AnimatedWords text="of what’s possible."/></span></h2>
       <p>Selected projects / 2026</p>
     </div>
-    <div className="studies-grid">{[10,11,0,3].map(index=><StudyCard key={projects[index].name} index={index}/>)}</div>
+    <div className="studies-grid">{featuredProjects.map(index=><StudyCard key={projects[index].name} index={index}/>)}</div>
     <div className="work-index-link"><a className="pill-button" href="/portfolio/">Explore the portfolio <ArrowUpRight size={20}/></a><a className="text-link" href="/case-studies/">Behind the work <ArrowUpRight size={20}/></a></div>
     <div className="studies-footer"><div className="studies-invitation"><BrandLogo symbolOnly tone="blue" animated/>
       <p>We bring your identity, website, and messaging together into one considered experience. Explore completed projects and original studies from our studio.</p>

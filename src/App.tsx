@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, List, X } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { projects } from "./content";
 import { RollingLink, initialMotion, MotionExperience, ReadingProgress, rememberMotion } from "./MotionExperience";
 import { BrandLogo, BrandIntro, shouldShowIntro } from "./BrandLogo";
 import StudioFooter from "./StudioFooter";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 import HomePage from "./HomePage";
 import InnerPages from "./InnerPages";
-import { navigation, origin, projectPath, resolvePage } from "./routes";
+import { navigation, origin, resolvePage } from "./routes";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -82,7 +81,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
       <main id="main">
         {isHome ? <HomePage intro={intro} motion={motion} toggleMotion={toggleMotion} /> : <InnerPages page={page} ready={!intro} />}
       </main>
-      <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onExplore={() => window.location.assign(projectPath(Math.floor(Math.random() * projects.length)))} onPrivacy={() => dialog.current?.showModal()} />
+      <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onPrivacy={() => dialog.current?.showModal()} />
       <dialog className="detail-dialog" ref={dialog} aria-labelledby="privacy-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="dialog-inner">
           <PhysicsButton autoFocus className="dialog-close icon-button" onClick={() => dialog.current?.close()} aria-label="Close details"><X size={23} /></PhysicsButton>
@@ -90,7 +89,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
           <div className="dialog-body">
             <p>This website does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.</p>
             <p>The portfolio includes NasyrTech client projects, our studio identity and clearly labeled original concept studies. Project pages show relevant artwork and website previews.</p>
-            <p>Our project and brand imagery includes original AI-generated concept artwork. The studio and product films are original NasyrTech compositions; the material study uses credited Mixkit footage. These assets are served locally. The hero and footer films use the remote CloudFront URLs supplied for this site, so loading them makes ordinary media requests to their provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
+            <p>Our project and brand imagery includes original AI-generated concept artwork. The studio and product films are original NasyrTech compositions. These assets are served locally. The hero and footer films use the remote CloudFront URLs supplied for this site, so loading them makes ordinary media requests to their provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
           </div>
         </div>
       </dialog>

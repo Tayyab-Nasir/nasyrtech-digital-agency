@@ -57,7 +57,7 @@ export function PortfolioCard({index,eager=false}:{index:number;eager?:boolean})
     initial={false} whileInView={enabled?{clipPath:['inset(0 0 12% 0)','inset(0 0 0% 0)']}:undefined} viewport={{once:true,amount:.16}} transition={{duration:.85,ease:[.22,1,.36,1]}}
     onPointerMove={e=>{if(!enabled||e.pointerType!=='mouse')return;const r=e.currentTarget.getBoundingClientRect();x.set(((e.clientX-r.left)/r.width-.5)*7);y.set(-((e.clientY-r.top)/r.height-.5)*5);}} onPointerLeave={()=>{x.set(0);y.set(0);}}>
     <m.div className="portfolio-media" style={{rotateX:enabled?rx:0,rotateY:enabled?ry:0}}><ProjectImage index={index} eager={eager}/><span className="portfolio-view"><ArrowUpRight size={30}/></span><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></m.div>
-    <div className="portfolio-caption"><h2><AnimatedWords text={project.name}/></h2><p>{project.type}</p><span>{projectAttribution(index)}{project.year?` / ${project.year}`:''}</span></div>
+    <div className="portfolio-caption"><h2><AnimatedWords text={project.name}/></h2><p>{project.type}</p>{project.status!=='completed'&&<span>{projectAttribution(index)}{project.year?` / ${project.year}`:''}</span>}</div>
   </m.a>;
 }
 

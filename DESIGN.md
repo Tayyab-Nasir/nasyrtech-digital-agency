@@ -520,3 +520,9 @@ A homepage visit has a short, skippable intro once per browser session; inner ro
 ### Numeric package pricing — 10 October 2026
 
 Keep the existing two-level tabs and three-card layout. A 39–62px Archivo price with tabular numerals replaces the quote placeholder; a small USD billing label distinguishes monthly work, projects and setup. Each package shows its deliverable limit, delivery window, revision rounds and expandable inclusions. Scope notes remain visible outside the cards. One royal-blue Complete card stays between paper Focused and Connected cards, with the existing springs and pixel invitation. Mobile stacks the cards and horizontally scrolls the selected service tabs. Keyboard arrows, Home and End preserve tab focus. The project brief repeats the actual service, package, amount and scope.
+
+## Services and project refinement — 2026-10-10
+
+Editorial service discovery; DFII 14 (impact 4, fit 5, feasibility 5, performance 4, consistency risk 4). Royal-blue rails, paper fields and Archivo retain the visual identity. Critical links are part of the pinned story, rather than following it: artwork uses 34svh capped at 320px, while the description and three deliverable groups sit directly below. All actions remain in the frame. Short/narrow views keep ordinary scrolling and touch tabs. Detail changes use a 12px GSAP lift; visible text keeps full opacity.
+
+The Studio signature gains a fine, dimensional circuit frame around the supplied logo. It uses React Three Fiber's demand rendering and WebGL fallback patterns: https://r3f.docs.pmnd.rs/advanced/scaling-performance and https://r3f.docs.pmnd.rs/api/canvas . Load the scene only near the signature, dispose outside view, cap DPR, and preserve the original DOM mark. The removed video is not replaced with another film or section. Client attribution labels are removed from card captions and homepage overlays, giving the artwork more space; names, disciplines and concept disclosures remain.

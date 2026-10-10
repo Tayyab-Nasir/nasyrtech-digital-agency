@@ -82,3 +82,13 @@ Cybertruck 3D and CDRC lead the Portfolio and Case Studies collections and appea
 
 The Motion & video portfolio filter remains the same image/project-card grid as other filters, with no video-player block. Actual completed-project films live on their case-study pages. All work presents the project grid before the existing original studio reel. Rolling headings, focus/hover pixel reveals, image parallax and spring controls use the incumbent components and honor the motion preference.
 The preparation script can regenerate image delivery from the tracked originals and manifest, without relying on temporary browser bundles. `NASYR_SHARP_MODULE` and `NASYR_FFMPEG` may override the local tool paths. Normal `npm run build` uses the retained assets and does not run the media pipeline. If raster files are regenerated, re-embed their recorded origins with Impeccable before publishing.
+
+## Homepage and Studio refinement — 2026-10-10
+
+The featured homepage projects are CDRC, Zoox, Boddle and Philips, in that order. The capability carousel is removed; the existing ticker remains, and the hero discovery link opens the featured work. Client attribution labels are removed from project cards throughout Home, Portfolio, Case Studies and related-service collections. Case-study narratives retain the delivered scope; original concepts remain identified.
+
+The seven-stage services sequence pins a compact image gallery together with its active service description, all sub-service links and three project/package actions. Small screens use manual service tabs and ordinary page scrolling, with 44px touch links. GSAP provides the detail transition; existing Lenis smoothing and motion controls remain.
+
+The Studio material/Mixkit film section is removed. Its existing brand signature adds a lazy React Three Fiber/Three.js circuit frame that responds to pointer movement. The supplied NasyrTech logo stays in the DOM, including with motion off or WebGL unavailable. The scene renders on demand, caps DPR at 1.25 and unmounts outside its visible region or when the tab is hidden. Numeric USD packages, case-study playback and website walkthroughs remain available.
+
+The floating footer N now links directly to Contact on every route, with the accessible label “Contact NasyrTech” and visible “Let’s connect.” copy. Its spring interaction remains; random project navigation is removed.
