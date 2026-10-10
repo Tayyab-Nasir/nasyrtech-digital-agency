@@ -63,10 +63,6 @@ function ServicesPage({ ready }: { ready: boolean }) {
   return <>
     <PageHeading first="Big picture." second="Every little detail." body="Branding, development, marketing and AI. Seven connected disciplines, shaped around the things your business needs next." ready={ready}/>
     <ServicesGallery heading={false}/>
-    <section className="section service-directory" aria-labelledby="directory-title">
-      <div className="section-intro"><h2 id="directory-title"><AnimatedWords text="Find your"/><br/><span className="soft-word"><AnimatedWords text="next direction."/></span></h2><p>Explore the thinking, deliverables and possibilities<br/>behind each service.</p></div>
-      <div className="directory-list">{services.map(service => <a href={servicePath(service.id)} className="directory-row pixel-target" key={service.id}><h3><AnimatedWords text={service.title}/></h3><p>{service.preview}</p><ArrowUpRight size={26}/><PixelReveal compact label="Explore this service."/></a>)}</div>
-    </section>
     <OfferingDirectory/><FAQSection/><ProjectInvitation/>
   </>;
 }

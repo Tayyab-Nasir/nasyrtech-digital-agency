@@ -10,7 +10,7 @@ All 81 listed offerings have linked destinations, including Flutter. There are 8
 
 Homepage services use a natural-scroll sticky sequence with seven stages, continuous progress and direct panel selection. Mobile uses compact service tabs and a full-width image; small-height or reduced-motion views retain manual accordion navigation.
 
-Pricing uses seven categories, 85 individual service selections and Focused/Complete/Connected custom-quote packages. Prices are intentionally absent at the owner's request. Category and offering choices are deep-linkable; package selections enter the local contact brief and its downloaded export. No inquiry is submitted, charged or stored.
+Pricing uses seven categories, 85 individual service selections and 255 numeric USD Focused/Complete/Connected packages, following the owner's latest pricing instruction. Category and offering choices are deep-linkable; package selections enter the local contact brief and its downloaded export. No inquiry is submitted, charged or stored.
 
 Reference: Pixel Sketch Studio service pages and pricing-plan page, inspected through the browser. Adapted structure: service purpose, scope, process, relevant work, FAQs, and category → offering → package navigation. Existing Archivo, royal blue, spacing, heading rolls and pixel interactions remain the visual system.
 
@@ -113,3 +113,13 @@ The latest homepage selection is exactly CDRC, Zoox, Boddle and Philips. Remove 
 Services must keep the active sub-service links and actions inside the sticky frame. Use a reduced artwork height on desktop, three columns of deliverables and a compact action row. Below 1000px or 650px high, use manual selection and natural content flow. Client-project attribution is removed from every thumbnail/card; retain original concept labels and detailed case-study scope. Add a restrained, lazy Three.js/React Three Fiber treatment to the existing Studio signature, with the supplied logo and a readable fallback. Preserve royal blue, Archivo and the existing motion toggle.
 
 The floating footer N must always open `/contact/`. Keep its physical spring effect, remove random project navigation, and use contact-oriented copy and an accessible link.
+
+## Interactive identity and service discovery — 2026-10-10
+
+The owner rejected the thin dimensional frame. Replace it with the actual supplied N and custom lettering, extruded in Three.js through React Three Fiber. Studio uses the full logo; the homepage connection section uses the N alone. Both have GSAP entrance/spin, pointer response, drag rotation and arrow-key controls. Load only near view, render on demand, adapt the camera to narrow screens and retain the supplied DOM logo when motion is disabled or WebGL fails. The footer N still opens Contact.
+
+The homepage gallery now fills the viewport space remaining above the measured active description, deliverable groups and actions. It no longer has a fixed 320px ceiling. A ResizeObserver recalculates after service changes, text wrapping and resizing. Direct panel selection uses the shared Lenis controller. The unpinned Services-page gallery grows to at least 600px on desktop; mobile uses a taller full-width image and ordinary vertical flow.
+
+The same supplied 3D logo also replaces the landing intro. Keep the moment brief, once per homepage browser session and immediately skippable by its button or Escape. Inner-page links do not restart it. A paper/royal-blue dimensional reveal, orbital lines, resolving pixels and staggered text accompany the interactive logo. Respect motion-off with a short static fallback and never block entry on a failed or slow WebGL load.
+
+Remove the entire Find your next direction section from `/services/`. The complete service catalog becomes seven asymmetric image-led bento panels, with scroll entrances, pixel artwork reveals, icons, rolling offering links, category filters and search. All 85 specific-service destinations remain visible in the initial HTML. Keep the existing typography, royal blue, packages, routes and selected homepage projects.

@@ -13,6 +13,7 @@ import { offerings, offeringPath, offeringContact, pricingPath } from './service
 import type { Offering } from './service-offerings';
 import { PixelReveal } from './PixelReveal';
 import { plansFor, money, billingLabel, priceSummary } from './pricing-data';
+import ServicesBento from './ServicesBento';
 
 const icons=[PenNib,Code,DeviceMobile,Megaphone,FilmStrip,GameController,Circuitry];
 const projectsByFamily=[[11,0],[11,10],[12,13],[11,7],[18,20],[14,15],[16,17]];
@@ -35,7 +36,7 @@ export function OfferingDirectory({parent}:{parent?:number}) {
   const filtered=offerings.filter(item=>(family===-1||item.parent===family)&&`${item.title} ${item.intro}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="section offering-directory" id="service-directory" aria-labelledby="offering-directory-title"><div className="section-intro"><h2 id="offering-directory-title"><AnimatedWords text="Every service."/><br/><span className="soft-word"><AnimatedWords text="A clear direction."/></span></h2><p>Find the exact expertise your project needs.<br/>Explore the scope, process and possibilities.</p></div>
     <div className="catalog-directory-controls">{parent===undefined&&<div className="catalog-family-filters" aria-label="Filter service categories">{[{title:'All services',index:-1},...services.map((s,index)=>({title:s.title,index}))].map(item=><button key={item.index} aria-pressed={family===item.index} onClick={()=>setFamily(item.index)}>{item.title}</button>)}</div>}<label className="catalog-search"><MagnifyingGlass size={21}/><span className="sr-only">Find a service</span><input type="search" placeholder="Find a service" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
-    <p className="catalog-result-count" role="status">{filtered.length} {filtered.length===1?'service':'services'}</p><div className="offering-directory-grid">{services.map((service,index)=>{const visible=filtered.filter(item=>item.parent===index);const Icon=icons[index];return visible.length>0?<div key={service.id}><h3><Icon size={22}/>{service.title}</h3>{visible.map(item=><a className="offering-directory-link pixel-target" href={offeringPath(item)} key={item.slug}><span>{item.title}</span><ArrowUpRight size={19}/><PixelReveal compact label="Find your focus."/></a>)}</div>:null;})}</div>{!filtered.length&&<p className="catalog-empty">No matching service. Try a broader term or <a href="/contact/">plan a custom project</a>.</p>}
+    <p className="catalog-result-count" role="status">{filtered.length} {filtered.length===1?'service':'services'}</p>{parent===undefined?<ServicesBento items={filtered}/>:<div className="offering-directory-grid">{services.map((service,index)=>{const visible=filtered.filter(item=>item.parent===index);const Icon=icons[index];return visible.length>0?<div key={service.id}><h3><Icon size={22}/>{service.title}</h3>{visible.map(item=><a className="offering-directory-link pixel-target" href={offeringPath(item)} key={item.slug}><span>{item.title}</span><ArrowUpRight size={19}/><PixelReveal compact label="Find your focus."/></a>)}</div>:null;})}</div>}{!filtered.length&&<p className="catalog-empty">No matching service. Try a broader term or <a href="/contact/">plan a custom project</a>.</p>}
   </section>;
 }
 

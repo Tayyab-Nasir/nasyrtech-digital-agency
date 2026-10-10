@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion as m, useScroll, useMotionValueEvent } from "framer-motion";
 import { ArrowUpRight, Plus } from "@phosphor-icons/react";
 import { services } from "./content";
-import { AnimatedWords, useSiteMotion } from "./MotionExperience";
+import { AnimatedWords, useSiteMotion, useSiteScroll } from "./MotionExperience";
 import { PhysicsLink } from "./PhysicsControl";
 import { servicePath, contactPath } from "./routes";
 import { offeringLink, pricingPath } from './service-offerings';
@@ -12,12 +12,34 @@ import gsap from 'gsap';
 export default function ServicesGallery({ heading = true }: { heading?: boolean }) {
   const [active,setActive] = useState(0);
   const enabled = useSiteMotion();
+  const scrollTo = useSiteScroll();
   const sequence=useRef<HTMLDivElement>(null);
+  const status=useRef<HTMLDivElement>(null);
+  const copy=useRef<HTMLDivElement>(null);
   const mobileTabs=useRef<HTMLDivElement>(null);
   const [wide,setWide]=useState(false);
   const scrollMode=heading&&enabled&&wide;
   const {scrollYProgress}=useScroll({target:sequence,offset:['start start','end end']});
   useEffect(()=>{const query=matchMedia('(min-width: 1000px) and (min-height: 650px)');const sync=()=>setWide(query.matches);sync();query.addEventListener('change',sync);return()=>query.removeEventListener('change',sync);},[]);
+  useEffect(() => {
+    const container = sequence.current, details = copy.current;
+    if (!scrollMode || !container || !details) return;
+    let frame = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        // Use the space above the active links, rather than a fixed fraction of the viewport.
+        const room = window.innerHeight - 16 - 28 - (status.current?.offsetHeight ?? 0) - details.offsetHeight;
+        container.style.setProperty('--service-gallery-height', `${Math.max(200, Math.min(720, room))}px`);
+      });
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(details);
+    if (status.current) observer.observe(status.current);
+    window.addEventListener('resize', fit);
+    fit();
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); cancelAnimationFrame(frame); container.style.removeProperty('--service-gallery-height'); };
+  }, [scrollMode]);
   useEffect(() => {
     if (!enabled || !sequence.current) return;
     const context = gsap.context(() => {
@@ -29,7 +51,7 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
   useEffect(()=>{const container=mobileTabs.current;if(!container||container.scrollWidth<=container.clientWidth)return;const selected=container.querySelector<HTMLButtonElement>('[aria-pressed="true"]');if(selected)container.scrollTo({left:selected.offsetLeft-(container.clientWidth-selected.offsetWidth)/2,behavior:'instant'});},[active,scrollMode]);
   function choose(index:number){
     setActive(index);
-    if(scrollMode&&sequence.current){const el=sequence.current;const top=el.getBoundingClientRect().top+window.scrollY;window.scrollTo({top:top+Math.max(0,el.offsetHeight-window.innerHeight)*(index+.15)/services.length,behavior:'smooth'});}
+    if(scrollMode&&sequence.current){const el=sequence.current;const top=el.getBoundingClientRect().top+window.scrollY;scrollTo(top+Math.max(0,el.offsetHeight-window.innerHeight)*(index+.15)/services.length);}
   }
   const intent = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(intent.current), []);
@@ -40,7 +62,7 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
     </div>}
     <div ref={sequence} className={`service-scroll-sequence ${scrollMode?'is-scroll-sequence':''}`} data-active-service={services[active].id}>
     <div className="service-scroll-sticky">
-    {heading&&<div className="service-sequence-status"><span>{scrollMode?'Scroll sequence':'Explore our services'}</span><span aria-live="polite">{String(active+1).padStart(2,'0')} / 07 · {services[active].title}</span><div className="service-sequence-meter" aria-hidden="true"><m.i style={{scaleX:scrollMode?scrollYProgress:(active+1)/services.length}}/></div></div>}
+    {heading&&<div ref={status} className="service-sequence-status"><span>{scrollMode?'Scroll sequence':'Explore our services'}</span><span aria-live="polite">{String(active+1).padStart(2,'0')} / 07 · {services[active].title}</span><div className="service-sequence-meter" aria-hidden="true"><m.i style={{scaleX:scrollMode?scrollYProgress:(active+1)/services.length}}/></div></div>}
     <div ref={mobileTabs} className="service-sequence-mobile-controls" aria-label="Choose a service">{services.map((s,i)=><button key={s.id} aria-pressed={active===i} aria-controls={`service-detail-${i} service-copy-${s.id}`} onClick={()=>choose(i)}>{String(i+1).padStart(2,'0')} / {s.title}</button>)}</div>
     <div className="service-gallery">
       {services.map((service,index) => {
@@ -62,7 +84,7 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
         </m.article>;
       })}
     </div>
-    <div className="service-copy-collection" aria-live="polite" aria-atomic="false">{services.map((service,index)=><div key={service.id} id={`service-copy-${service.id}`} className="service-gallery-detail" hidden={typeof window !== "undefined" && active !== index} role="region" aria-labelledby={`service-heading-${service.id}`}>
+    <div ref={copy} className="service-copy-collection" aria-live="polite" aria-atomic="false">{services.map((service,index)=><div key={service.id} id={`service-copy-${service.id}`} className="service-gallery-detail" hidden={typeof window !== "undefined" && active !== index} role="region" aria-labelledby={`service-heading-${service.id}`}>
       <div><h3 id={`service-heading-${service.id}`}><AnimatedWords text={service.title}/></h3><p>{service.description}</p></div>
       <div className="service-detail-right"><div className="service-deliverables">{service.groups.map(group=><div key={group.title}><h4>{group.title}</h4><ul>{group.items.map(item=><li key={item}><a href={offeringLink(service.id,item)}>{item}<ArrowUpRight size={12}/></a></li>)}</ul></div>)}</div><div className="service-page-actions"><PhysicsLink href={servicePath(service.id)} aria-label={`Explore ${service.title.toLowerCase()}`} className="text-link">Explore service <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={pricingPath(service.id)} className="text-link">Compare packages <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={contactPath(service.id)} className="text-link">Plan a project <ArrowUpRight size={18}/></PhysicsLink></div></div>
     </div>)}</div>

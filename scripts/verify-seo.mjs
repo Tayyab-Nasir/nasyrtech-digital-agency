@@ -29,6 +29,10 @@ console.log("SEO output verified: one H1/canonical, 7 readable service sections,
 const routes = JSON.parse(await readFile("dist/route-manifest.json", "utf8"));
 assert.equal(routes.length, 123, "Seven main pages, seven families, 85 specific service pages and 24 case studies must ship.");
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/index.html" : `dist${route.path}index.html`, "utf8")])));
+const servicesIndex = pageHtml.get('/services/');
+assert(!servicesIndex.includes('Find your') && !servicesIndex.includes('next direction.'), 'Removed services directory must not return.');
+assert.equal((servicesIndex.match(/data-service-family=/g) || []).length, 7, 'All seven service families must appear in the bento index.');
+assert.equal((servicesIndex.match(/<a\b[^>]*class="[^"]*\bservice-bento-link\b[^"]*"/g) || []).length, 85, 'All specific offerings must remain crawlable bento links.');
 const titles = new Set();
 const base = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
 let checkedLinks = 0;

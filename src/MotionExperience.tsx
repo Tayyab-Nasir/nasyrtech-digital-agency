@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import type { PropsWithChildren } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import type { HTMLMotionProps } from "framer-motion";
 import {
   motion as m,
@@ -20,6 +20,8 @@ import HeroFilm from "./HeroFilm";
 
 const MotionEnabled = createContext(true);
 export const useSiteMotion = () => useContext(MotionEnabled);
+const SiteScroll = createContext<(top: number) => void>(top => { if (typeof window !== 'undefined') window.scrollTo({ top, behavior: 'instant' }); });
+export const useSiteScroll = () => useContext(SiteScroll);
 const preferenceKey = "nasyrtech-motion";
 
 export function initialMotion() {
@@ -45,6 +47,11 @@ export function MotionExperience({
   suspended = false,
   children,
 }: PropsWithChildren<{ enabled: boolean; suspended?: boolean }>) {
+  const scroller = useRef<Lenis | null>(null);
+  const scrollTo = useCallback((top: number) => {
+    if (scroller.current) scroller.current.scrollTo(top, { duration: .8, lerp: 0, easing: t => 1 - Math.pow(1 - t, 4) });
+    else window.scrollTo({ top, behavior: 'instant' });
+  }, []);
   useEffect(() => {
     if (!enabled || suspended) return;
     const lenis = new Lenis({
@@ -53,6 +60,7 @@ export function MotionExperience({
       anchors: true,
       prevent: (node) => Boolean(node.closest("dialog, [data-native-scroll]")),
     });
+    scroller.current = lenis;
     const frame = (seconds: number) => lenis.raf(seconds * 1000);
     const syncDialogs = () =>
       document.querySelector("dialog[open]") ? lenis.stop() : lenis.start();
@@ -69,15 +77,16 @@ export function MotionExperience({
       dialogs.disconnect();
       gsap.ticker.remove(frame);
       lenis.destroy();
+      if (scroller.current === lenis) scroller.current = null;
     };
   }, [enabled, suspended]);
   return (
-    <MotionEnabled.Provider value={enabled}>
+    <MotionEnabled.Provider value={enabled}><SiteScroll.Provider value={scrollTo}>
       <MotionConfig reducedMotion={enabled ? "never" : "always"}>
         {children}
         <CursorEffect />
       </MotionConfig>
-    </MotionEnabled.Provider>
+    </SiteScroll.Provider></MotionEnabled.Provider>
   );
 }
 
@@ -94,8 +103,8 @@ function RollLetters({ text, singleVisibleRow = false }: { text: string; singleV
   })}</span></>;
 }
 
-export function RollingLink({ children, ...props }: Omit<HTMLMotionProps<"a">, "children"> & {children:string}) {
-  return <m.a {...props} className={`roll-link ${props.className||""}`} initial="rest" whileHover="rolled" whileFocus="rolled"><span className="word-group"><RollLetters text={children}/></span></m.a>;
+export function RollingLink({ children, end, ...props }: Omit<HTMLMotionProps<"a">, "children"> & {children:string;end?:ReactNode}) {
+  return <m.a {...props} className={`roll-link ${props.className||""}`} initial="rest" whileHover="rolled" whileFocus="rolled"><span className="word-group"><RollLetters text={children}/></span>{end}</m.a>;
 }
 
 export function AnimatedWords({ text, play = true, singleVisibleRow = false }: { text: string; play?: boolean; singleVisibleRow?: boolean }) {
