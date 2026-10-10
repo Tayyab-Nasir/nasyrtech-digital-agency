@@ -1,32 +1,48 @@
 import { PixelReveal } from './PixelReveal';
 import { useEffect, useRef, useState } from "react";
-import { motion as m } from "framer-motion";
+import { motion as m, useScroll, useMotionValueEvent } from "framer-motion";
 import { ArrowUpRight, Plus } from "@phosphor-icons/react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { services } from "./content";
 import { AnimatedWords, useSiteMotion } from "./MotionExperience";
 import { PhysicsLink } from "./PhysicsControl";
 import { servicePath, contactPath } from "./routes";
+import { offeringLink, pricingPath } from './service-offerings';
 
 export default function ServicesGallery({ heading = true }: { heading?: boolean }) {
   const [active,setActive] = useState(0);
   const enabled = useSiteMotion();
+  const sequence=useRef<HTMLDivElement>(null);
+  const mobileTabs=useRef<HTMLDivElement>(null);
+  const [wide,setWide]=useState(false);
+  const scrollMode=heading&&enabled&&wide;
+  const {scrollYProgress}=useScroll({target:sequence,offset:['start start','end end']});
+  useEffect(()=>{const query=matchMedia('(min-height: 650px)');const sync=()=>setWide(query.matches);sync();query.addEventListener('change',sync);return()=>query.removeEventListener('change',sync);},[]);
+  useMotionValueEvent(scrollYProgress,'change',progress=>{if(scrollMode)setActive(Math.max(0,Math.min(services.length-1,Math.floor(progress*services.length))));});
+  useEffect(()=>{const container=mobileTabs.current;if(!container||container.scrollWidth<=container.clientWidth)return;const selected=container.querySelector<HTMLButtonElement>('[aria-pressed="true"]');if(selected)container.scrollTo({left:selected.offsetLeft-(container.clientWidth-selected.offsetWidth)/2,behavior:enabled?'smooth':'instant'});},[active,scrollMode,enabled]);
+  function choose(index:number){
+    setActive(index);
+    if(scrollMode&&sequence.current){const el=sequence.current;const top=el.getBoundingClientRect().top+window.scrollY;window.scrollTo({top:top+Math.max(0,el.offsetHeight-window.innerHeight)*(index+.15)/services.length,behavior:'smooth'});}
+  }
   const intent = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(intent.current), []);
   return <section className="section services" id="services" aria-label="Our services">
     {heading && <div className="services-intro">
       <h2 id="services-heading"><AnimatedWords text="Big picture."/><br/><span className="soft-word"><AnimatedWords text="Every little detail."/></span></h2>
-      <p>Branding, development, marketing and AI.<br/>Seven connected disciplines. One creative partner.<span className="gallery-hint">Hover to explore. Tap to choose.</span></p>
+      <p>Branding, development, marketing and AI.<br/>Seven connected disciplines. One creative partner.<span className="gallery-hint">{scrollMode?'Scroll through the services. Choose a panel to jump.':'Hover to explore. Tap to choose.'}</span></p>
     </div>}
+    <div ref={sequence} className={`service-scroll-sequence ${scrollMode?'is-scroll-sequence':''}`} data-active-service={services[active].id}>
+    <div className="service-scroll-sticky">
+    {heading&&<div className="service-sequence-status"><span>{scrollMode?'Scroll sequence':'Explore our services'}</span><span aria-live="polite">{String(active+1).padStart(2,'0')} / 07 · {services[active].title}</span><div className="service-sequence-meter" aria-hidden="true"><m.i style={{scaleX:scrollMode?scrollYProgress:(active+1)/services.length}}/></div></div>}
+    {scrollMode&&<div ref={mobileTabs} className="service-sequence-mobile-controls" aria-label="Choose a service in the scroll sequence">{services.map((s,i)=><button key={s.id} aria-pressed={active===i} aria-controls={`service-detail-${i}`} onClick={()=>choose(i)}>{String(i+1).padStart(2,'0')} / {s.title}</button>)}</div>}
     <div className="service-gallery">
       {services.map((service,index) => {
         const selected = active === index;
         const { image:file, alt, position } = service;
         return <m.article key={service.title} className={`service-panel ${selected?"is-expanded":""}`} initial={false}
           animate={{flexGrow:selected?1:0}} transition={enabled?{type:"spring",stiffness:115,damping:25}:{duration:0}}
-          onPointerEnter={event => {if(event.pointerType!=="touch" && matchMedia("(hover: hover)").matches) {clearTimeout(intent.current);intent.current=setTimeout(()=>setActive(index),100);}}}
-          onPointerLeave={()=>clearTimeout(intent.current)} onAnimationComplete={()=>ScrollTrigger.refresh()}>
-          <button className="service-rail" aria-expanded={selected} aria-controls={`service-detail-${index} service-copy-${service.id}`} onClick={()=>setActive(index)} onFocus={()=>setActive(index)}>
+          onPointerEnter={event => {if(!scrollMode&&event.pointerType!=="touch" && matchMedia("(hover: hover)").matches) {clearTimeout(intent.current);intent.current=setTimeout(()=>setActive(index),100);}}}
+          onPointerLeave={()=>clearTimeout(intent.current)}>
+          <button className="service-rail" aria-expanded={selected} aria-controls={`service-detail-${index} service-copy-${service.id}`} onClick={()=>choose(index)} onFocus={()=>{if(!scrollMode)setActive(index);}}>
             <span className="rail-number">0{index+1}</span><span className="rail-title">{service.title}</span><Plus size={22}/>
           </button>
           <div className="service-panel-body" id={`service-detail-${index}`} inert={!selected} aria-hidden={!selected}>
@@ -38,9 +54,11 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
         </m.article>;
       })}
     </div>
+    {scrollMode&&<div className="service-sequence-caption"><p>{services[active].preview}</p><a className="text-link" href={servicePath(services[active].id)}>Explore this service <ArrowUpRight size={19}/></a></div>}
+    </div></div>
     <div className="service-copy-collection" aria-live="polite" aria-atomic="false">{services.map((service,index)=><div key={service.id} id={`service-copy-${service.id}`} className="service-gallery-detail" hidden={typeof window !== "undefined" && active !== index} role="region" aria-labelledby={`service-heading-${service.id}`}>
       <div><h3 id={`service-heading-${service.id}`}><AnimatedWords text={service.title}/></h3><p>{service.description}</p></div>
-      <div className="service-detail-right"><div className="service-deliverables">{service.groups.map(group=><div key={group.title}><h4>{group.title}</h4><ul>{group.items.map(item=><li key={item}>{item}</li>)}</ul></div>)}</div><div className="service-page-actions"><PhysicsLink href={servicePath(service.id)} className="text-link">Explore {service.title.toLowerCase()} <ArrowUpRight size={20}/></PhysicsLink><PhysicsLink href={contactPath(service.id)} className="text-link">Plan a {index===6?"smarter workflow":"project"} <ArrowUpRight size={20}/></PhysicsLink></div></div>
+      <div className="service-detail-right"><div className="service-deliverables">{service.groups.map(group=><div key={group.title}><h4>{group.title}</h4><ul>{group.items.map(item=><li key={item}><a href={offeringLink(service.id,item)}>{item}<ArrowUpRight size={12}/></a></li>)}</ul></div>)}</div><div className="service-page-actions"><PhysicsLink href={servicePath(service.id)} className="text-link">Explore {service.title.toLowerCase()} <ArrowUpRight size={20}/></PhysicsLink><PhysicsLink href={pricingPath(service.id)} className="text-link">Compare packages <ArrowUpRight size={20}/></PhysicsLink><PhysicsLink href={contactPath(service.id)} className="text-link">Plan a {index===6?"smarter workflow":"project"} <ArrowUpRight size={20}/></PhysicsLink></div></div>
     </div>)}</div>
   </section>;
 }

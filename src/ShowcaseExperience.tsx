@@ -7,9 +7,9 @@ import { projects, services, projectAttribution, projectOrder } from './content'
 import { projectPath, contactPath } from './routes';
 import { categoriesForProject, portfolioCategories, serviceStories, specialties, specialtyPath } from './showcase-content';
 import type { ServiceStory } from './showcase-content';
+import { pricingPath } from './service-offerings';
 import { PixelReveal } from './PixelReveal';
 import { ArtImage, projectArt, artSrc } from './VisualMedia';
-import { ProjectMedia } from './ProjectMedia';
 
 export function ProjectImage({index,eager=false,wide=false}:{index:number;eager?:boolean;wide?:boolean}) {
   return <ArtImage name={projectArt[index]} eager={eager} wide={wide}/>;
@@ -45,8 +45,7 @@ export function MotionFilm({compact=false,film='studio'}:{compact?:boolean;film?
 }
 
 function AnimationPortfolio() {
-  const first=projects.find(p=>p.vimeoId);
-  return <div className="animation-collection">{first&&<ProjectMedia project={first}/>}<p className="concept-disclosure">Explore personal animation work published on Liquid Animations INC’s Vimeo channel, alongside original NasyrTech motion concepts. Each entry keeps its project and publishing context.</p></div>;
+  return <div className="animation-collection"><div className="portfolio-exhibition-grid">{projects.map((p,i)=>p.categories?.includes('Motion & video')&&p.status==='completed'?<PortfolioCard key={p.name} index={i}/>:null)}</div><p className="concept-disclosure">Animation and motion work for NasyrTech clients. Explore the visual direction, storytelling and finished project imagery.</p></div>;
 }
 
 export function PortfolioCard({index,eager=false}:{index:number;eager?:boolean}) {
@@ -68,8 +67,7 @@ export function ExpandedPortfolio({ready}:{ready:boolean}) {
     <section className="section portfolio-intro"><h1><AnimatedWords text="Ideas in action." play={ready}/><br/><span className="soft-word"><AnimatedWords text="Possibilities on show." play={ready}/></span></h1><div><p>Brand worlds. Digital products. Stories in motion. Explore completed websites and original work across the NasyrTech studio.</p><p className="concept-note">Completed projects, our own identity and clearly labeled concept studies.</p></div></section>
     <section className="section portfolio-exhibition" aria-label="NasyrTech portfolio"><div className="portfolio-filter-bar"><div className="portfolio-filters" aria-label="Filter projects">{portfolioCategories.map(label=><PhysicsButton key={label} aria-pressed={filter===label} className={filter===label?'is-selected':''} onClick={()=>setFilter(label)}>{label}</PhysicsButton>)}</div><p role="status">{visible.length} {visible.length===1?'project':'projects'}</p></div>
       <div className="portfolio-exhibition-grid">{visible.map((index,i)=><PortfolioCard key={index} index={index} eager={i<2}/>)}</div>
-      <p className="concept-disclosure">Completed websites, app and game contributions, published animation work and clearly labeled original concepts. Source context is preserved in every case study; no unverified commercial results are claimed.</p>
-      {filter==='All work'&&<div className="portfolio-film-feature portfolio-film-after-work"><MotionFilm/><div><h2><AnimatedWords text="Made to move."/></h2><p>Brand worlds, products and digital ideas in motion. An original 4K studio reel, made for this collection.</p><a href={projectPath(9)} className="text-link">Explore the motion study <ArrowUpRight size={20}/></a></div></div>}
+      <p className="concept-disclosure">Client work across websites, apps, games and animation, alongside original brand and AI concept studies.</p>
     </section>
     <section className="section page-invitation"><h2><AnimatedWords text="Your next chapter."/><br/><span className="soft-word"><AnimatedWords text="Let’s create it."/></span></h2><PhysicsLink className="pill-button dark" href="/contact/">Plan your project <ArrowUpRight size={20}/></PhysicsLink></section>
   </>;
@@ -90,7 +88,7 @@ function UseCaseStage({story}:{story:ServiceStory}) {
 }
 
 const processIcons=[Lightbulb,PencilRuler,RocketLaunch,TrendUp];
-function ServiceProcess({story}:{story:ServiceStory}) {
+export function ServiceProcess({story}:{story:ServiceStory}) {
   const [active,setActive]=useState(0),ref=useRef<HTMLElement>(null),enabled=useSiteMotion();
   const {scrollYProgress}=useScroll({target:ref,offset:['start 80%','end 50%']});
   return <section ref={ref} className="section service-method"><div className="section-intro"><h2><AnimatedWords text="A clear process."/><br/><span className="soft-word"><AnimatedWords text="Room for great ideas."/></span></h2><p>Shared direction. Reviewable stages.<br/>A considered path from idea to delivery.</p></div><div className="method-rail"><m.i style={{scaleX:enabled?scrollYProgress:1}}/></div><div className="method-steps">{story.steps.map((step,i)=>{const Icon=processIcons[i];return <button key={step.title} className={active===i?'is-active':''} aria-pressed={active===i} onClick={()=>setActive(i)}><span className="method-number">0{i+1}<Icon size={30} weight="light" aria-hidden="true"/></span><h3><AnimatedWords text={step.title}/></h3><span className="method-copy" id={`method-step-${i}`}>{step.copy}</span><ArrowRight size={25}/></button>})}</div></section>;
@@ -109,6 +107,7 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
   const story=serviceStories[index],related=specialties.filter(s=>s.parent===index&&s.slug!==slug);
   const destinations:Record<number,(string|null)[]>={2:["ui-ux-design",null,"mobile-app-development"],3:[null,"social-media-marketing",null],4:["animated-explainer-videos","3d-product-animation","motion-graphics"],6:["generative-ai-development","ai-chatbots-voice-agents","workflow-automation"]};
   return <>
+    <section className="section service-pricing-link"><PhysicsLink className="pill-button" href={pricingPath(services[index].id,slug)}>Compare service packages <ArrowUpRight size={20}/></PhysicsLink></section>
     <section className="section service-capabilities"><div className="service-story-intro"><h2><AnimatedWords text={story.promise}/></h2><p>{story.intro}</p></div><div className="capability-panels">{story.features.map((feature,i)=><CapabilityPanel key={feature.title} {...feature} index={i} service={index} href={destinations[index]?.[i]&&destinations[index][i]!==slug?specialtyPath(destinations[index][i]!):contactPath(services[index].id)}/>)}</div></section>
     {related.length>0&&<section className="section specialist-directory"><div><h2><AnimatedWords text="Find your focus."/></h2><p>Explore the services in more detail.</p></div><div>{related.map(item=><a className="specialist-link pixel-target" href={specialtyPath(item.slug)} key={item.slug}><h3>{item.title}</h3><ArrowUpRight size={22}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>}
     <UseCaseStage story={story}/><ServiceProcess story={story}/>

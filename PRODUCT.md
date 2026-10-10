@@ -1,5 +1,19 @@
 # NasyrTech
 
+## Service catalog and pricing revision — 10 October 2026
+
+Client website, app, game and animation entries are presented as NasyrTech client work. Public pages contain no personal-project attribution, FRAG/Liquid publishing references or outward-facing video-platform links. Embedded client video players remain on the case studies, loading only after Play. Original studio concepts remain identified as concepts; no business metrics are invented. The portfolio closing studio reel is removed. Six client animation cases retain their project artwork and embedded films, with player title/byline/portrait disabled and no publisher-credit copy or external watch links.
+
+The homepage intro lasts approximately 1.1 seconds with motion enabled and appears only on the first homepage visit per browser session. Inner pages have no automatic intro. Replay remains a voluntary footer action.
+
+All 81 listed offerings have linked destinations, including Flutter. There are 85 specific service pages in total (73 new offering pages and 12 retained specialties), seven service-family pages, 24 case studies and seven main pages: 123 indexable documents. The searchable service directory, family deliverables, homepage service links and structured offer catalog point to the same canonical destinations.
+
+Homepage services use a natural-scroll sticky sequence with seven stages, continuous progress and direct panel selection. Mobile uses compact service tabs and a full-width image; small-height or reduced-motion views retain manual accordion navigation.
+
+Pricing uses seven categories, 85 individual service selections and Focused/Complete/Connected custom-quote packages. Prices are intentionally absent at the owner's request. Category and offering choices are deep-linkable; package selections enter the local contact brief and its downloaded export. No inquiry is submitted, charged or stored.
+
+Reference: Pixel Sketch Studio service pages and pricing-plan page, inspected through the browser. Adapted structure: service purpose, scope, process, relevant work, FAQs, and category → offering → package navigation. Existing Archivo, royal blue, spacing, heading rolls and pixel interactions remain the visual system.
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform

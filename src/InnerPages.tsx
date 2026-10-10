@@ -20,6 +20,8 @@ import FAQSection from "./FAQSection";
 import ContactSection from "./ContactSection";
 import { contactPath, projectPath, servicePath } from "./routes";
 import type { Page } from "./routes";
+import PricingPage, { OfferingDirectory, OfferingPage } from './CatalogPages';
+import { offeringLink } from './service-offerings';
 
 function PageHeading({ first, second, body, ready }: { first: string; second: string; body: string; ready: boolean }) {
   return <section className="inner-hero section">
@@ -64,7 +66,7 @@ function ServicesPage({ ready }: { ready: boolean }) {
       <div className="section-intro"><h2 id="directory-title"><AnimatedWords text="Find your"/><br/><span className="soft-word"><AnimatedWords text="next direction."/></span></h2><p>Explore the thinking, deliverables and possibilities<br/>behind each service.</p></div>
       <div className="directory-list">{services.map(service => <a href={servicePath(service.id)} className="directory-row pixel-target" key={service.id}><h3><AnimatedWords text={service.title}/></h3><p>{service.preview}</p><ArrowUpRight size={26}/><PixelReveal compact label="Explore this service."/></a>)}</div>
     </section>
-    <FAQSection/><ProjectInvitation/>
+    <OfferingDirectory/><FAQSection/><ProjectInvitation/>
   </>;
 }
 
@@ -79,7 +81,7 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
       <div className="service-hero-grid"><p className="inner-lede">{service.description}</p><PhysicsLink href={contactPath(service.id)} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div>
       <div className="service-page-photo"><ImageStage src={`/images/services/${service.image}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${service.image}-${w}.webp ${w}w`).join(", ")} alt={service.alt} position={service.position} eager/></div>
     </section>
-    <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><DisciplineIcon size={30} weight="light" aria-hidden="true"/><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}>{item}</li>)}</ul></div>)}</div></section>
+    <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><DisciplineIcon size={30} weight="light" aria-hidden="true"/><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}><a href={offeringLink(service.id,item)}>{item}<ArrowUpRight size={14}/></a></li>)}</ul></div>)}</div></section>
     <ServiceExperience index={index}/>
     <ProjectInvitation serviceId={service.id}/>
     <section className="section related-direction"><a href={servicePath(next.id)}><h2><AnimatedWords text={next.title}/></h2><ArrowUpRight size={40}/></a><a className="text-link" href="/services/">View all services <ArrowUpRight size={18}/></a></section>
@@ -102,9 +104,9 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
       <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/case-studies/">Case studies</a><span>/</span><span aria-current="page">{project.name}</span></nav>
       <div className="case-title-row"><h1><AnimatedWords text={project.name} play={ready}/></h1><p>{project.description}</p></div>
       <div className="case-meta"><span>{project.type}</span><span>{projectAttribution(index)}</span>{project.year&&<span>{project.year}</span>}</div>
-      {project.liveUrl&&<div className="case-live-link"><PhysicsLink href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">{project.vimeoId?'Watch on Vimeo':'Explore the live website'} <ArrowUpRight size={22}/><span className="sr-only"> (opens in a new tab)</span></PhysicsLink><span>{new URL(project.liveUrl).hostname}</span></div>}
+      {project.liveUrl&&<div className="case-live-link"><PhysicsLink href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">Explore the live website <ArrowUpRight size={22}/><span className="sr-only"> (opens in a new tab)</span></PhysicsLink><span>{new URL(project.liveUrl).hostname}</span></div>}
     </section>
-    {project.websiteMedia||project.vimeoId?<ProjectMedia key={project.name} project={project}/>:<div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={artSrcSet(projectArt[index])} preserveFrame={completed||Boolean(project.workflow)} eager/></div>}
+    {project.websiteMedia||project.embedVideoId?<ProjectMedia key={project.name} project={project}/>:<div className="case-cover"><ImageStage src={project.image} alt={project.alt} srcSet={artSrcSet(projectArt[index])} preserveFrame={completed||Boolean(project.workflow)} eager/></div>}
     <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{project.brief || (index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become.")}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text={completed?"The delivery.":"The application."}/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
     <ConceptIdentity index={index}/>
     {project.workflow&&<WorkflowConcept kind={project.workflow}/>}
@@ -133,6 +135,8 @@ function AboutPage({ ready }: { ready:boolean }) {
 }
 
 export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
+  if(page.kind==='pricing')return <PricingPage ready={ready}/>;
+  if(page.kind==='offering')return <OfferingPage index={page.index!} ready={ready}/>;
   if(page.kind==="services")return <ServicesPage ready={ready}/>;
   if(page.kind==="service")return <ServicePage index={page.index!} ready={ready}/>;
   if(page.kind==="portfolio")return <ExpandedPortfolio ready={ready}/>;

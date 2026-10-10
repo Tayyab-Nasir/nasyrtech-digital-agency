@@ -41,14 +41,15 @@ export function BrandIntro({ onComplete }: { onComplete: () => void }) {
     return () => { requestAnimationFrame(() => previousFocus?.focus({ preventScroll: true })); };
   }, []);
   useEffect(() => {
-    const timer = window.setTimeout(finish, enabled ? 2600 : 1000);
+    try { sessionStorage.setItem('nasyrtech-intro-seen', 'true'); } catch { /* Intro remains optional when storage is unavailable. */ }
+    const timer = window.setTimeout(finish, enabled ? 850 : 200);
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") finish(); };
     window.addEventListener("keydown", escape);
     return () => { clearTimeout(timer); window.removeEventListener("keydown", escape); };
   }, [enabled]);
   return <AnimatePresence onExitComplete={onComplete}>{visible && <m.div className="brand-intro" data-intro-motion={enabled} role="dialog" aria-modal="true" aria-label="Welcome to NasyrTech"
     onKeyDown={event => { if (event.key === "Tab") { event.preventDefault(); skip.current?.focus(); } }}
-    initial={false} exit={enabled ? { y: "-100%" } : { opacity: 0 }} transition={{ duration: enabled ? .7 : .1, ease: [.76, 0, .24, 1] }}>
+    initial={false} exit={enabled ? { y: "-100%" } : { opacity: 0 }} transition={{ duration: enabled ? .25 : .1, ease: [.76, 0, .24, 1] }}>
     <div className="intro-orbit" aria-hidden="true"><i /><i /></div>
     <div className="intro-lockup"><img className="intro-artwork" src="/images/nasyrtech-logo.png" alt="NasyrTech" width="1536" height="1024" /><span className="intro-light" aria-hidden="true" /></div>
     <p className="intro-caption">Ideas. Identity. Impact.</p>
@@ -59,5 +60,6 @@ export function BrandIntro({ onComplete }: { onComplete: () => void }) {
 }
 
 export function shouldShowIntro() {
-  return typeof window !== "undefined";
+  if (typeof window === 'undefined' || window.location.pathname !== '/') return false;
+  try { return sessionStorage.getItem('nasyrtech-intro-seen') !== 'true'; } catch { return false; }
 }

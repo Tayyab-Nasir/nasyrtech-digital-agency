@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", ssr: { noExternal: ["gsap"] } });
 const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 try {
-  const { render, services, specialties, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
+  const { render, services, specialties, offerings, offeringLink, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
   const template = await readFile("dist/index.html", "utf8");
   if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
   const organization = {
@@ -16,7 +16,7 @@ try {
     description: "Creative digital agency for branding, websites, apps, games, animation, marketing and custom AI automation.",
     hasOfferCatalog: { "@type": "OfferCatalog", name: "NasyrTech services", itemListElement: services.map(service => ({
       "@type": "OfferCatalog", name: service.title, url: `${origin}/services/${service.id}/`, itemListElement: service.items.map(name => ({
-        "@type": "Offer", itemOffered: { "@type": "Service", name, provider: { "@id": `${origin}/#organization` } }
+        "@type": "Offer", itemOffered: { "@type": "Service", name, url:origin+offeringLink(service.id,name), provider: { "@id": `${origin}/#organization` } }
       }))
     })) }
   };
@@ -25,11 +25,12 @@ try {
     if (!html.includes("<h1") || /^<div[^>]*inert=/.test(html)) throw new Error(`Unreadable route: ${page.path}`);
     const schema = page.kind === "home" ? organization : {
       "@context": "https://schema.org",
-      "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services"].includes(page.kind) ? "CollectionPage" : "WebPage",
+      "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services","pricing"].includes(page.kind) ? "CollectionPage" : "WebPage",
       "@id": origin + page.path, url: origin + page.path, name: page.title, description: page.description,
       isPartOf: { "@type": "WebSite", "@id": `${origin}/#website`, name: "NasyrTech", url: `${origin}/` },
       ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
       ...(page.kind === "specialty" ? { mainEntity: { "@type":"Service", name:specialties[page.index].title, description:specialties[page.index].intro, serviceType:specialties[page.index].focus, provider:{"@id":`${origin}/#organization`} } } : {}),
+      ...(page.kind === 'offering' ? {mainEntity:{'@type':'Service',name:offerings[page.index].title,description:offerings[page.index].intro,serviceType:offerings[page.index].scope,provider:{'@id':`${origin}/#organization`},areaServed:['United States','United Kingdom','Australia','GCC']}} : {}),
       ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: page.projectStatus || "Concept study", ...(page.liveUrl?{url:page.liveUrl}: {}) } } : {}),
     };
     let result = template

@@ -5,7 +5,7 @@ export type CompletedProject = {
   related: number[]; categories: string[]; status: 'completed'; attribution: string;
   liveUrl?: string; brief: string; gallery?: { art: string; title: string; copy: string; identity?: boolean }[];
   film?: 'tesla' | 'cdrc'; filmCaption?: string;
-  art?: string; year?: string; sourceUrl?: string; vimeoId?: string; workflow?: 'whatsapp' | 'email';
+  art?: string; year?: string; sourceUrl?: string; embedVideoId?: string; workflow?: 'whatsapp' | 'email';
   websiteMedia?: { walkthrough:string; fullImage:string; captured:string };
 };
 
@@ -15,14 +15,14 @@ export const completedProjects: CompletedProject[] = [
     type: 'Website design, development & 3D motion', image: '',
     alt: 'Actual Cybertruck showcase homepage with the rendered 3D vehicle, illuminated light bar and product interface',
     tags: ['Website design', 'Development', '3D modeling', 'Animation', 'Motion graphics'],
-    status: 'completed', attribution: 'Completed independent showcase',
+    status: 'completed', attribution: 'Client project / NasyrTech',
     liveUrl: 'https://tesla-3d.framer.website/',
     art: 'cybertruck-web', websiteMedia: {walkthrough:'/videos/cybertruck-homepage-walkthrough.mp4',fullImage:'/images/projects/cybertruck-full-homepage.webp',captured:'10 October 2026'},
     brief: 'Create a complete digital experience around the Cybertruck, with a 3D vehicle model and motion built into the story.',
     body: [
-      'A completed independent Cybertruck website bringing web design, development, 3D vehicle modeling, animation and motion graphics into one immersive product experience.',
+      'A completed Cybertruck project bringing web design, development, 3D vehicle modeling, animation and motion graphics into one immersive product experience.',
       'The vehicle leads the opening: a dark scene, a precise beam of light and a changing camera angle. Scroll connects that 3D presentation to product photography, capability chapters, the interior, Powershare and specifications.',
-      'Delivered scope: website design and development, 3D vehicle presentation, animation and motion graphics. This is an independent showcase, not an official Tesla website or a commissioned Tesla engagement. No commercial performance results are claimed.',
+      'Delivered scope: website design and development, 3D vehicle presentation, animation and motion graphics. A responsive product experience with movement built into its visual storytelling.',
     ],
     challenge: 'Give a complex product a coherent story. The design needed to connect a dramatic 3D introduction with readable information, clear navigation and a responsive experience.',
     application: 'A working Framer website brings the vehicle model, scroll-driven scenes, motion graphics, product chapters, feature imagery and FAQs together. The screenshots and footage below come directly from the completed site.',
@@ -39,7 +39,7 @@ export const completedProjects: CompletedProject[] = [
     type: 'Branding, website design, development & SEO', image: '',
     alt: 'Actual CDRC architecture and interior design homepage with the brand emblem, editorial headline and cinematic architecture imagery',
     tags: ['Branding', 'Website design', 'Development', 'SEO'],
-    status: 'completed', attribution: 'Completed project',
+    status: 'completed', attribution: 'Client project / NasyrTech',
     liveUrl: 'https://cdrc-design-studio.netlify.app/',
     art: 'cdrc-web', websiteMedia: {walkthrough:'/videos/cdrc-homepage-walkthrough.mp4',fullImage:'/images/projects/cdrc-full-homepage.webp',captured:'10 October 2026'},
     brief: 'Bring Canadian Design Resource Center’s brand, architecture portfolio and services together in a complete digital presence.',

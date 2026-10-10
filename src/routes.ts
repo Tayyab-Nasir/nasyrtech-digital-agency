@@ -2,11 +2,13 @@ import { newConcepts, specialties } from "./showcase-content";
 import { completedProjects } from './completed-projects';
 import { expansionProjects } from './project-expansion';
 import { projects, services } from "./content";
+import { offerings } from './service-offerings';
 
 export const origin = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
 export const navigation = [
   { label: "The studio", href: "/about/" },
   { label: "Services", href: "/services/" },
+  { label: "Pricing", href: "/pricing/" },
   { label: "Portfolio", href: "/portfolio/" },
   { label: "Case studies", href: "/case-studies/" },
 ];
@@ -15,16 +17,18 @@ export const projectPath = (index: number) => `/case-studies/${projectSlugs[inde
 export const servicePath = (id: string) => `/services/${id}/`;
 export const contactPath = (id?: string) => id ? `/contact/?service=${encodeURIComponent(id)}#project-brief` : "/contact/";
 
-export type Page = { path: string; kind: "home" | "about" | "services" | "service" | "specialty" | "portfolio" | "cases" | "case" | "contact" | "not-found"; title: string; description: string; index?: number; image?: string; imageAlt?: string; projectStatus?: string; liveUrl?: string };
+export type Page = { path: string; kind: "home" | "about" | "services" | "service" | "specialty" | "offering" | "pricing" | "portfolio" | "cases" | "case" | "contact" | "not-found"; title: string; description: string; index?: number; image?: string; imageAlt?: string; projectStatus?: string; liveUrl?: string };
 export const pages: Page[] = [
   { path: "/", kind: "home", title: "NasyrTech | Branding, Web Development & AI Automation", description: "NasyrTech connects branding, website and app development, animation, digital marketing and AI automation. Explore our services and plan your next project." },
   { path: "/about/", kind: "about", title: "About NasyrTech | A Creative & Technology Studio", description: "Meet NasyrTech: a creative digital agency connecting brand design, development, motion, marketing and AI. Discover our approach to thoughtful digital work." },
   { path: "/services/", kind: "services", title: "Design, Development & AI Services | NasyrTech", description: "Explore NasyrTech services: branding, websites, e-commerce, apps, digital marketing, animation, games and AI automation. Find the right direction for your project." },
+  { path: "/pricing/", kind: "pricing", title: "Service Packages & Custom Quotes | NasyrTech", description: "Compare NasyrTech packages for branding, websites, apps, SEO, paid marketing, animation, games and AI automation. Choose your service and shape a custom quote." },
   { path: "/portfolio/", kind: "portfolio", title: "Web, Apps, Games & Animation Portfolio | NasyrTech", description: "Explore NasyrTech work: Cybertruck 3D, CDRC, FastestVPN, Zoox, Boddle, Cobra Kai and published animation films, alongside original AI workflow concepts." },
   { path: "/case-studies/", kind: "cases", title: "Digital, AI & Animation Case Studies | NasyrTech", description: "See website walkthroughs, mobile app visuals, game projects and animation work. Explore NasyrTech project contributions and original AI automation concepts." },
   { path: "/contact/", kind: "contact", title: "Contact NasyrTech | Plan Your Creative Project", description: "Plan your branding, website, app, animation, marketing or AI project with NasyrTech. Select your services and download a project brief to start the conversation." },
   ...services.map((service, index): Page => ({ path: servicePath(service.id), kind: "service", index, title: `${service.title} Services | NasyrTech`, description: service.description, image: `/images/services/${service.image}-1440.webp`, imageAlt: service.alt })),
   ...specialties.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:"specialty",index,title:`${item.title} | NasyrTech`,description:item.intro,image:projects[item.project].image,imageAlt:projects[item.project].alt})),
+  ...offerings.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:'offering',index,title:item.slug==='game-prototypes'?'Game Prototypes & Interactive Testing | NasyrTech':`${item.title} Services | NasyrTech`,description:item.intro,image:`/images/services/${services[item.parent].image}-1440.webp`,imageAlt:services[item.parent].alt})).filter(page=>!specialties.some(item=>page.path===`/services/${item.slug}/`)),
   ...projects.map((project, index): Page => ({ path: projectPath(index), kind: "case", index, title: `${project.name} — ${project.type} | NasyrTech`, description: project.status==='completed'?`${project.name}: ${project.type}. Explore NasyrTech's project contribution, actual published visuals, approach and delivered scope.`:`${project.description} Explore the brief, creative direction and applications behind this original NasyrTech concept study.`, image: project.image, imageAlt: project.alt, projectStatus:project.status==='completed'?'Completed':project.status==='in-house'?'In-house identity':'Concept study',liveUrl:project.liveUrl })),
 ];
 export function resolvePage(path: string): Page {

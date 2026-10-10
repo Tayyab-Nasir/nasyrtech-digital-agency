@@ -19,3 +19,4 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 import "./showcase.css";
 
 import "./visual-refresh.css";
+import './catalog-pages.css';

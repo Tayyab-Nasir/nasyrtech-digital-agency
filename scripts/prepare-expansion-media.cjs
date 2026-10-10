@@ -23,9 +23,10 @@ async function image(name,input,source){
   ledger.push({name:name+'-walkthrough',source:capture.source,method:capture.method,frameCount:capture.frames.length,sampledPlaybackFps:8,encodedFps:24,duration:capture.frames.length/8,width:1280,height:720,bytes});
  }
  // Regeneration is entirely local: source URL provenance is retained, not re-fetched.
+ const filmKeys={'vimeo-845411766':'film-cashopera','vimeo-845411750':'film-petlea','vimeo-845411719':'film-philips','vimeo-845411591':'film-quality-homes','vimeo-845368713':'film-mediaone','vimeo-845367345':'film-straightsource'};
  for(const entry of retainedManifest.ledger.filter(item=>item.original&&!item.name.endsWith('-web')))
-  await image(entry.name,path.join(root,entry.original),entry.source);
- await fs.writeFile(path.join(assets,'manifest.json'),JSON.stringify({...retainedManifest,captureDate:'2026-10-10',authorship:'Personal project contribution confirmed by the owner; published source context retained',ledger},null,2));
+  await image(filmKeys[entry.name]||entry.name,path.join(root,entry.original),entry.source);
+ await fs.writeFile(path.join(assets,'manifest.json'),JSON.stringify({...retainedManifest,captureDate:'2026-10-10',authorship:'NasyrTech client projects, as confirmed by the owner; original source provenance retained internally',ledger},null,2));
  await fs.writeFile(path.join(root,'src','expansion-media.ts'),`// Generated from retained source assets; no artificial 4K upscaling.\nexport const expansionMedia:Record<string,{width:number;height:number;widths:number[]}> = ${JSON.stringify(metadata,null,2)};\n`);
- console.log(`Prepared ${Object.keys(metadata).length} image sets, four captured walkthroughs and six Vimeo posters.`);
+ console.log(`Prepared ${Object.keys(metadata).length} image sets, four captured walkthroughs and six client animation posters.`);
 })();

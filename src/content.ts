@@ -190,6 +190,7 @@ export const services = [
           "Web app design & development",
           "Mobile app design & development",
           "iOS & Android applications",
+          "Flutter app development",
           "SaaS product development"
         ]
       },
@@ -209,6 +210,7 @@ export const services = [
       "Web app design & development",
       "Mobile app design & development",
       "iOS & Android applications",
+      "Flutter app development",
       "SaaS product development",
       "API integrations",
       "Dashboards & business tools",

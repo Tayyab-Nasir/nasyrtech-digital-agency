@@ -20,14 +20,14 @@ const ids = [...html.matchAll(/id="(service-copy-[^"]+)"[^>]*>/g)];
 assert.equal(ids.length, 7);
 for (const match of ids) assert(!/\shidden(?:=|\s|>)/.test(match[0]), `Static service copy must be visible: ${match[1]}`);
 const schemaOfferings = organization.hasOfferCatalog.itemListElement.reduce((n, category) => n + category.itemListElement.length, 0);
-assert.equal(schemaOfferings, 80);
+assert.equal(schemaOfferings, 81);
 for (const image of ["branding-design", "websites-ecommerce", "apps-products", "marketing-growth", "animation-video", "games-experiences", "ai-automation"]) {
   for (const width of [720,1440,2560,3840]) await access(`dist/images/services/${image}-${width}.webp`);
 }
-console.log("SEO output verified: one H1/canonical, 7 readable service sections, 80 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
+console.log("SEO output verified: one H1/canonical, 7 readable service sections, 81 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
 const routes = JSON.parse(await readFile("dist/route-manifest.json", "utf8"));
-assert.equal(routes.length, 49, "Six main pages, seven service families, twelve specialties and twenty-four case studies must ship.");
+assert.equal(routes.length, 123, "Seven main pages, seven families, 85 specific service pages and 24 case studies must ship.");
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/index.html" : `dist${route.path}index.html`, "utf8")])));
 const titles = new Set();
 const base = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
@@ -65,7 +65,7 @@ console.log(`Routes verified: ${routes.length} unique documents, ${checkedLinks}
 
 assert.equal(routes.filter(route=>route.kind==='specialty').length,12);
 assert.equal(routes.filter(route=>route.kind==='case').length,24);
-for(const route of routes.filter(route=>route.kind==='service'||route.kind==='specialty')) {
+for(const route of routes.filter(route=>['service','specialty','offering'].includes(route.kind))) {
   const document=pageHtml.get(route.path);
   assert(document.includes('application/ld+json'), `${route.path}: structured data`);
   assert(document.includes('FAQPage'), `${route.path}: service-specific questions`);
@@ -78,7 +78,16 @@ for(const film of ['studio','product','material']) for(const quality of ['hd','4
 for(const withdrawn of ['videos/nasyrtech-explainer-hd.mp4','videos/nasyrtech-explainer-4k.mp4','videos/nasyrtech-explainer-mobile-hd.mp4','videos/nasyrtech-explainer-mobile-4k.mp4','images/ai-explainer-poster.webp','images/ai-explainer-mobile-poster.webp']) {
   await assert.rejects(access(`dist/${withdrawn}`), {code:'ENOENT'}, `Withdrawn media must not ship: ${withdrawn}`);
 }
-assert(pageHtml.get('/portfolio/').includes('FastestVPN')&&pageHtml.get('/portfolio/').includes('Zoox')&&pageHtml.get('/portfolio/').includes('Liquid Animations'));
+assert(pageHtml.get('/portfolio/').includes('FastestVPN')&&pageHtml.get('/portfolio/').includes('Zoox')&&pageHtml.get('/portfolio/').includes('Client animation'));
+assert(!pageHtml.get('/portfolio/').includes('portfolio-film-after-work')&&!pageHtml.get('/portfolio/').includes('NasyrTech / motion reel'),'Portfolio closing reel must be removed.');
+for(const [route,document] of pageHtml) {
+ assert(!/personal (?:project|work|animation|authorship)|\bFRAG\b|Liquid Animations|Watch on Vimeo/i.test(document),`${route}: removed attribution must not ship`);
+ assert(!/<a\b[^>]*href="[^"]*(?:vimeo\.com|frag-games|liquidanimations)/i.test(document),`${route}: no external watch or publisher links`);
+}
+for(const category of organization.hasOfferCatalog.itemListElement)for(const offer of category.itemListElement){const destination=new URL(offer.itemOffered.url).pathname;assert(pageHtml.has(destination),`Missing dedicated service page: ${offer.itemOffered.name}`);assert(html.includes(`href="${destination}"`),`Homepage offering must be linked: ${offer.itemOffered.name}`);}
+for(const slug of ['logo-design','website-design','google-ads-ppc','flutter-app-development','ai-chatbots','ai-voice-agents','whatsapp-automation','seo'])assert(pageHtml.has(`/services/${slug}/`),`Required service ${slug}`);
+assert.equal(routes.filter(r=>r.kind==='offering').length,73);
+const pricing=pageHtml.get('/pricing/');assert(pricing.includes('Custom quote')&&pricing.includes('Focused')&&pricing.includes('Complete')&&pricing.includes('Connected'),'Custom-quote packages must be present.');assert.equal((pricing.match(/id="pricing-category-/g)||[]).length,7);assert(pricing.includes('package=Focused')&&pricing.includes('package=Complete')&&pricing.includes('package=Connected'),'Package choices must enter the brief.');
 for (const [slug, live] of [['tesla-cybertruck','https://tesla-3d.framer.website/'],['cdrc','https://cdrc-design-studio.netlify.app/']]) {
   const page = pageHtml.get(`/case-studies/${slug}/`);
   assert(page.includes(`href="${live}"`), `${slug}: live project destination`);
@@ -90,7 +99,7 @@ const actualMedia = JSON.parse(await readFile('assets/completed-projects/manifes
 for (const asset of actualMedia) for (const file of asset.outputs) { await access(file.replace(/^public\//,'dist/')); await access(file.replace(/^public\//,'dist/')+'.json'); }
 for (const file of ['project-cybertruck-hd.mp4','project-cdrc-hd.mp4','project-cdrc-4k.mp4']) await access(`dist/videos/${file}`);
 for(const document of pageHtml.values()) assert(!document.includes('AI workflow / explainer concept')&&!document.includes('Less busywork. More momentum.'), 'Withdrawn explainer must not remain on any route.');
-assert(pageHtml.get('/services/animated-explainer-videos/').includes('Liquid Animations'));
+assert(pageHtml.get('/services/animated-explainer-videos/').includes('Client animation'));
 const reel=html.match(/<div[^>]*class="reel-tabs"[\s\S]*?<\/div>/)?.[0];
 assert(reel, 'Homepage capability selector must be rendered.');
 assert.equal((reel.match(/<button\b/g)||[]).length,7,'Homepage reel must expose all seven service families.');
@@ -100,6 +109,7 @@ for(const slug of ['fastestvpn','zoox','boddle','cobra-kai','whatsapp-workflow',
  assert(page,`Missing required case ${slug}`);
  assert(!/<iframe\b/.test(page),`${slug}: third-party content must load only after activation`);
  assert(!/<video\b[^>]*src=/.test(page),`${slug}: new media must not preload before activation`);
+ if(slug.startsWith('animation-')) assert(page.includes('Watch the film')&&page.includes('Play the film'),`${slug}: client film playback must be available inside the case study`);
 }
 for(const name of ['cybertruck','cdrc','fastestvpn','zoox']) {
  const slug=name==='cybertruck'?'tesla-cybertruck':name;
@@ -120,4 +130,4 @@ for(const file of ['videos/whatsapp-workflow-hd.mp4','videos/whatsapp-workflow-4
 for(const [route,document] of pageHtml) {
  for(const match of document.matchAll(/<(?:img|video)\b[^>]*(?:src|poster)="(\/[^"?]+)"/g)) await access(`dist${match[1]}`).catch(()=>assert.fail(`${route}: missing media ${match[1]}`));
 }
-console.log('Expanded catalog verified: 24 case studies, 12 specialties, original AI workflows, credited animation films, four captured homepage walkthroughs and seven homepage service slides. Provider content is inactive in initial HTML.');
+console.log('Catalog verified: 81 linked offerings, 85 specific service pages, 24 case studies, custom-quote pricing, four captured walkthroughs, six embedded client films and seven service slides. Removed attribution, external watch links and portfolio closing reel do not ship.');

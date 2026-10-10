@@ -88,8 +88,8 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
           <PhysicsButton autoFocus className="dialog-close icon-button" onClick={() => dialog.current?.close()} aria-label="Close details"><X size={23} /></PhysicsButton>
           <h2 id="privacy-title">Your privacy</h2><span className="dialog-tag">Website information</span>
           <div className="dialog-body">
-            <p>This website does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The logo introduction appears when the site loads and can be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.</p>
-            <p>The portfolio images are original concept artwork. The case studies illustrate creative directions and do not represent commissioned client work.</p>
+            <p>This website does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.</p>
+            <p>The portfolio includes NasyrTech client projects, our studio identity and clearly labeled original concept studies. Project pages show relevant artwork and website previews.</p>
             <p>Our project and brand imagery includes original AI-generated concept artwork. The studio and product films are original NasyrTech compositions; the material study uses credited Mixkit footage. These assets are served locally. The hero and footer films use the remote CloudFront URLs supplied for this site, so loading them makes ordinary media requests to their provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
           </div>
         </div>

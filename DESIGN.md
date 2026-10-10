@@ -510,3 +510,9 @@ Application choices are native pressed-state buttons on Night. Pale blue marks i
 - **Don't** let system reduced-motion CSS suppress a visitor's explicit Enable motion choice.
 - **Don't** introduce client, award or submission-success claims unsupported by the product.
 - **Don't** rebuild the supplied logo from a font or replace its original geometry.
+
+## Services and packages — October 2026
+
+Retain the royal-blue editorial agency direction, Archivo scale, paper surfaces and pixel interactions. The main new anchors are the scroll-controlled seven-service gallery and the two-level package selector. DFII: impact 4, context 5, feasibility 4, performance 4, consistency risk 3 = 14.
+
+A homepage visit has a short, skippable intro once per browser session; inner routes never start it automatically. The service sequence uses natural scroll and sticky positioning, compact tabs on mobile, and manual controls when motion is disabled. Pricing uses the same spacing and heading rolls, with one royal-blue Complete card framed by paper cards. Category, service and package choices remain visible and keyboard accessible.
