@@ -122,4 +122,10 @@ The homepage gallery now fills the viewport space remaining above the measured a
 
 The same supplied 3D logo also replaces the landing intro. Keep the moment brief, once per homepage browser session and immediately skippable by its button or Escape. Inner-page links do not restart it. A paper/royal-blue dimensional reveal, orbital lines, resolving pixels and staggered text accompany the interactive logo. Respect motion-off with a short static fallback and never block entry on a failed or slow WebGL load.
 
+## October 13 performance and content override
+
+Remove closing video players and captions from WhatsApp Workflow and Email Outreach. Retain interactive workflow examples and the rest of each case study. Extend the enabled homepage intro to five seconds, preserving immediate Skip/Escape, session-only display and the short motion-off fallback.
+
+Keep the blue/Archivo design while improving loading: hydrate readable static HTML, split route families, reduce per-letter JavaScript work, prepare pixel effects only on interaction, compress the original UI logo and serve appropriately sized local copies of the same ambient films. Posters remain if playback fails or data saving is active. Pause films/ticker activity while hidden/offscreen; preserve active service actions in the pinned layout. Verify routes, numeric packages, preselection, local brief export and responsive interaction.
+
 Remove the entire Find your next direction section from `/services/`. The complete service catalog becomes seven asymmetric image-led bento panels, with scroll entrances, pixel artwork reveals, icons, rolling offering links, category filters and search. All 85 specific-service destinations remain visible in the initial HTML. Keep the existing typography, royal blue, packages, routes and selected homepage projects.

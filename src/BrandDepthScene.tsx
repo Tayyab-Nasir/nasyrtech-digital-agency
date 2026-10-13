@@ -32,7 +32,7 @@ function StudioLighting() {
   const { gl, scene } = useThree();
   useEffect(() => {
     const generator = new PMREMGenerator(gl), room = new RoomEnvironment();
-    const texture = generator.fromScene(room, .04), previous = scene.environment;
+    const texture = generator.fromScene(room, .04, .1, 100, { size:128 }), previous = scene.environment;
     scene.environment = texture.texture;
     room.dispose(); generator.dispose();
     return () => { scene.environment = previous; texture.dispose(); };
@@ -85,7 +85,7 @@ function LogoModel({ x, y, progress, replay, symbolOnly, presentation, onReady }
   </group>;
 }
 export default function BrandDepthScene(props: Input) {
-  return <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [0, 0, props.symbolOnly ? 6.2 : 7.8], fov: 30 }}
+  return <Canvas frameloop="demand" dpr={[1, 1.25]} camera={{ position: [0, 0, props.symbolOnly ? 6.2 : 7.8], fov: 30 }}
     gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} fallback={null}>
     <CameraFit symbolOnly={props.symbolOnly}/><StudioLighting/><LogoModel {...props}/>
   </Canvas>;

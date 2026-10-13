@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ComponentType } from 'react';
 import { ArrowUpRight, List, X } from "@phosphor-icons/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -7,23 +8,26 @@ import { BrandLogo } from "./BrandLogo";
 import BrandIntro, { shouldShowIntro } from './BrandIntro';
 import StudioFooter from "./StudioFooter";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
-import HomePage from "./HomePage";
-import InnerPages from "./InnerPages";
 import { navigation, origin, resolvePage } from "./routes";
+import type { Page } from './routes';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export default function App({ path = typeof window === "undefined" ? "/" : window.location.pathname }: { path?: string }) {
+export type PageContentProps = { page: Page; ready: boolean; intro: boolean; motion: boolean; toggleMotion: () => void };
+export default function App({ path = typeof window === "undefined" ? "/" : window.location.pathname, content: PageContent }: { path?: string; content: ComponentType<PageContentProps> }) {
   const page = resolvePage(path);
   const isHome = page.kind === "home";
   const root = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
-  const [motion, setMotion] = useState(initialMotion);
-  const [intro, setIntro] = useState(shouldShowIntro);
+  // Match the pre-rendered document first; attach behavior without replacing it.
+  const [motion, setMotion] = useState(false);
+  const [intro, setIntro] = useState(false);
   const toggleMotion = () => setMotion(value => { rememberMotion(!value); return !value; });
 
   useEffect(() => {
+    setMotion(initialMotion());
+    setIntro(shouldShowIntro());
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setMotion(initialMotion());
     preference.addEventListener("change", update);
@@ -80,7 +84,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
         <PhysicsButton className="menu-trigger icon-button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="site-menu" onClick={() => menu.current?.showModal()}><List size={23} /></PhysicsButton>
       </header>
       <main id="main">
-        {isHome ? <HomePage intro={intro} motion={motion} toggleMotion={toggleMotion} /> : <InnerPages page={page} ready={!intro} />}
+        <PageContent page={page} ready={!intro} intro={intro} motion={motion} toggleMotion={toggleMotion}/>
       </main>
       <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onPrivacy={() => dialog.current?.showModal()} />
       <dialog className="detail-dialog" ref={dialog} aria-labelledby="privacy-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
@@ -90,7 +94,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
           <div className="dialog-body">
             <p>This website does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.</p>
             <p>The portfolio includes NasyrTech client projects, our studio identity and clearly labeled original concept studies. Project pages show relevant artwork and website previews.</p>
-            <p>Our project and brand imagery includes original AI-generated concept artwork. The studio and product films are original NasyrTech compositions. These assets are served locally. The hero and footer films use the remote CloudFront URLs supplied for this site, so loading them makes ordinary media requests to their provider. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
+            <p>Our project and brand imagery includes original AI-generated concept artwork. The hero and footer use optimized, locally served copies of the supplied films. Client films and live website views load their external providers only when requested. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
           </div>
         </div>
       </dialog>

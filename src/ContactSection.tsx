@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, Asterisk, Plus, Check, DownloadSimple } from "@phosphor-icons/react";
 import { services } from "./content";
@@ -6,18 +6,20 @@ import { AnimatedWords } from "./MotionExperience";
 import { PhysicsButton } from "./PhysicsControl";
 import { offerings } from './service-offerings';
 import { planNames, requestedPlan, priceSummary } from './pricing-data';
+import type { Offering } from './service-offerings';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
   const Heading = standalone ? "h1" : "h2";
   const [briefReady, setBriefReady] = useState(false);
   const [formError, setFormError] = useState("");
-  const [packageRequest]=useState(()=>{if(typeof window==='undefined')return null;const query=new URLSearchParams(window.location.search),item=offerings.find(o=>o.slug===query.get('offering'));if(!item)return null;const name=query.get('package');return {item,plan:planNames.some(plan=>plan===name)?requestedPlan(item,name):undefined};});
-  const [selectedServices, setSelectedServices] = useState<string[]>(() => {
-    if(typeof window === "undefined") return [];
-    const id = new URLSearchParams(window.location.search).get("service");
-    const selected = services.find(service => service.id === id);
-    return selected ? [selected.title] : [];
-  });
+  const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search), item = offerings.find(o => o.slug === query.get('offering'));
+    if (item) { const name = query.get('package'); setPackageRequest({item,plan:planNames.some(plan=>plan===name)?requestedPlan(item,name):undefined}); }
+    const selected = services.find(service => service.id === query.get('service'));
+    setSelectedServices(selected ? [selected.title] : []);
+  }, []);
   function downloadBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedServices.length) {

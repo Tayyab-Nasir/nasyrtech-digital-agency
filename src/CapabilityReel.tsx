@@ -8,7 +8,7 @@ import {
   Pause,
   Play,
 } from "@phosphor-icons/react";
-import { AnimatedWords, useSiteMotion } from "./MotionExperience";
+import { AnimatedWords, usePageActive, useSiteMotion } from "./MotionExperience";
 import { projects } from "./content";
 import { artSrcSet, projectArt } from "./media-catalog";
 import { projectPath } from "./routes";
@@ -81,9 +81,10 @@ const slides = [
 ];
 
 export function CreativeTicker() {
+  const ref=useRef<HTMLElement>(null),visible=useInView(ref),active=usePageActive();
   const words = ["BRAND", "BUILD", "MOVE", "PLAY", "AUTOMATE"];
   return (
-    <section className="creative-ticker" aria-label="Brand, build, move, play, automate">
+    <section ref={ref} className="creative-ticker" data-active={visible&&active} aria-label="Brand, build, move, play, automate">
       {[false, true].map((reverse) => (
         <div
           className={`ticker-lane ${reverse ? "ticker-outline" : ""}`}

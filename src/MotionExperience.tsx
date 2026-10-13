@@ -9,7 +9,6 @@ import {
   useScroll,
   useSpring,
   useTransform,
-  useAnimationControls,
 } from "framer-motion";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
@@ -20,6 +19,8 @@ import HeroFilm from "./HeroFilm";
 
 const MotionEnabled = createContext(true);
 export const useSiteMotion = () => useContext(MotionEnabled);
+const PageActive = createContext(true);
+export const usePageActive = () => useContext(PageActive);
 const SiteScroll = createContext<(top: number) => void>(top => { if (typeof window !== 'undefined') window.scrollTo({ top, behavior: 'instant' }); });
 export const useSiteScroll = () => useContext(SiteScroll);
 const preferenceKey = "nasyrtech-motion";
@@ -81,12 +82,12 @@ export function MotionExperience({
     };
   }, [enabled, suspended]);
   return (
-    <MotionEnabled.Provider value={enabled}><SiteScroll.Provider value={scrollTo}>
+    <MotionEnabled.Provider value={enabled}><PageActive.Provider value={!suspended}><SiteScroll.Provider value={scrollTo}>
       <MotionConfig reducedMotion={enabled ? "never" : "always"}>
         {children}
         <CursorEffect />
       </MotionConfig>
-    </SiteScroll.Provider></MotionEnabled.Provider>
+    </SiteScroll.Provider></PageActive.Provider></MotionEnabled.Provider>
   );
 }
 
@@ -98,31 +99,35 @@ function RollLetters({ text, singleVisibleRow = false }: { text: string; singleV
     position += word.length + 1;
     return <span className="roll-word" key={wi}>{[...word].map((letter, i) => {
       const delay=enabled?Math.min(.24, Math.abs(start+i-(text.length-1)/2)*.018):0;
-      return <span className="roll-window" key={i}><m.span className="roll-glyph" variants={{rest:{y:"0%"},rolled:{y:enabled?"-50%":"0%"}}} transition={{duration:enabled?.65:0,delay,ease:[.22,1,.36,1]}}>{singleVisibleRow?<m.span variants={{rest:{opacity:1},rolled:{opacity:enabled?0:1}}} transition={{duration:0,delay}}>{letter}</m.span>:<span>{letter}</span>}<span>{letter}</span></m.span></span>;
+      return <span className="roll-window" key={i}><span className={`roll-glyph ${singleVisibleRow?'single-row':''}`} style={{transitionDelay:`${delay}s`}}><span>{letter}</span><span>{letter}</span></span></span>;
     })}{wi < words.length-1 ? " " : ""}</span>;
   })}</span></>;
 }
 
 export function RollingLink({ children, end, ...props }: Omit<HTMLMotionProps<"a">, "children"> & {children:string;end?:ReactNode}) {
-  return <m.a {...props} className={`roll-link ${props.className||""}`} initial="rest" whileHover="rolled" whileFocus="rolled"><span className="word-group"><RollLetters text={children}/></span>{end}</m.a>;
+  return <m.a {...props} className={`roll-link ${props.className||""}`}><span className="word-group"><RollLetters text={children}/></span>{end}</m.a>;
 }
 
 export function AnimatedWords({ text, play = true, singleVisibleRow = false }: { text: string; play?: boolean; singleVisibleRow?: boolean }) {
   const enabled = useSiteMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { margin: "0px 0px -8% 0px" });
-  const controls = useAnimationControls();
-  const roll = () => { controls.set("rest"); if (enabled && play) void controls.start("rolled"); };
+  const [rolled,setRolled]=useState(false),frame=useRef(0),secondFrame=useRef(0);
+  const roll = () => {
+    if(!enabled||!play)return;
+    setRolled(false);cancelAnimationFrame(frame.current);cancelAnimationFrame(secondFrame.current);
+    frame.current=requestAnimationFrame(()=>{secondFrame.current=requestAnimationFrame(()=>setRolled(true));});
+  };
   useEffect(() => {
-    controls.set("rest");
-    if (inView && enabled && play) void controls.start("rolled");
-  }, [inView, enabled, play, controls, text]);
-  return <m.span className="word-group" ref={ref} initial="rest" animate={controls} onPointerEnter={roll}><RollLetters text={text} singleVisibleRow={singleVisibleRow}/></m.span>;
+    setRolled(inView&&enabled&&play);
+  }, [inView, enabled, play, text]);
+  useEffect(()=>()=>{cancelAnimationFrame(frame.current);cancelAnimationFrame(secondFrame.current);},[]);
+  return <span className="word-group animated-words" ref={ref} data-rolled={rolled&&enabled} onPointerEnter={roll}><RollLetters text={text} singleVisibleRow={singleVisibleRow}/></span>;
 }
 
 const heroWords = ["matter", "inspire", "connect", "perform"];
 export function TypewriterWord() {
-  const enabled = useSiteMotion();
+  const enabled = useSiteMotion() && usePageActive();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref);
   const [typed, setTyped] = useState(heroWords[0]);
@@ -186,7 +191,7 @@ export function HeroBackdrop() {
         className="hero-parallax"
         style={{ y: enabled ? y : 0, scale: enabled ? scale : 1 }}
       >
-        <HeroFilm motion={enabled} />
+        <HeroFilm />
       </m.div>
     </div>
   );
@@ -226,7 +231,7 @@ export function ReadingProgress() {
 }
 
 function CursorEffect() {
-  const enabled = useSiteMotion();
+  const enabled = useSiteMotion() && usePageActive();
   const x = useMotionValue(-100),
     y = useMotionValue(-100);
   const springX = useSpring(x, { stiffness: 480, damping: 35 }),

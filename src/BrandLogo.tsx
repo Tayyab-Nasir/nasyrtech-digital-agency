@@ -16,7 +16,7 @@ export function BrandLogo({ symbolOnly = false, tone = "original", animated = fa
       <defs><filter id={`${id}-${symbol}`} colorInterpolationFilters="sRGB">
         <feFlood floodColor={tone === "white" ? "#ffffff" : tone === "blue" || symbol ? "#2447ff" : "#ffffff"} /><feComposite in2="SourceAlpha" operator="in" />
       </filter></defs>
-      <image href="/images/nasyrtech-logo.png" width="1536" height="1024" filter={`url(#${id}-${symbol})`} />
+      <image href="/images/nasyrtech-logo-ui.webp" width="1536" height="1024" filter={`url(#${id}-${symbol})`} />
     </svg>
   );
   return <span ref={ref} className={`brand-logo ${symbolOnly ? "brand-symbol-only" : ""} ${className}`} data-animated={animated && enabled && visible} aria-label="NasyrTech" role="img">

@@ -11,6 +11,8 @@ import gsap from 'gsap';
 
 export default function ServicesGallery({ heading = true }: { heading?: boolean }) {
   const [active,setActive] = useState(0);
+  const [mounted,setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const enabled = useSiteMotion();
   const scrollTo = useSiteScroll();
   const sequence=useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
         </m.article>;
       })}
     </div>
-    <div ref={copy} className="service-copy-collection" aria-live="polite" aria-atomic="false">{services.map((service,index)=><div key={service.id} id={`service-copy-${service.id}`} className="service-gallery-detail" hidden={typeof window !== "undefined" && active !== index} role="region" aria-labelledby={`service-heading-${service.id}`}>
+    <div ref={copy} className="service-copy-collection" aria-live="polite" aria-atomic="false">{services.map((service,index)=><div key={service.id} id={`service-copy-${service.id}`} className="service-gallery-detail" hidden={mounted && active !== index} role="region" aria-labelledby={`service-heading-${service.id}`}>
       <div><h3 id={`service-heading-${service.id}`}><AnimatedWords text={service.title}/></h3><p>{service.description}</p></div>
       <div className="service-detail-right"><div className="service-deliverables">{service.groups.map(group=><div key={group.title}><h4>{group.title}</h4><ul>{group.items.map(item=><li key={item}><a href={offeringLink(service.id,item)}>{item}<ArrowUpRight size={12}/></a></li>)}</ul></div>)}</div><div className="service-page-actions"><PhysicsLink href={servicePath(service.id)} aria-label={`Explore ${service.title.toLowerCase()}`} className="text-link">Explore service <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={pricingPath(service.id)} className="text-link">Compare packages <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={contactPath(service.id)} className="text-link">Plan a project <ArrowUpRight size={18}/></PhysicsLink></div></div>
     </div>)}</div>

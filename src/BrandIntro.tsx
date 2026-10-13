@@ -16,37 +16,27 @@ export function shouldShowIntro() {
 export default function BrandIntro({ onComplete }: { onComplete: () => void }) {
   const enabled = useSiteMotion(), root = useRef<HTMLDivElement>(null), skip = useRef<HTMLButtonElement>(null);
   const [visible, setVisible] = useState(true), [ready, setReady] = useState(false);
-  const finished = useRef(false), entryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const finished = useRef(false);
   const finish = useCallback(() => {
     if (finished.current) return;
-    finished.current = true; clearTimeout(entryTimer.current); setVisible(false);
+    finished.current = true; setVisible(false);
   }, []);
   const sceneReady = useCallback(() => setReady(true), []);
-  const interact = useCallback(() => {
-    // A deliberate interaction gets a brief moment to play; the hard deadline remains.
-    if (!enabled || finished.current) return;
-    clearTimeout(entryTimer.current); entryTimer.current = setTimeout(finish, 1400);
-  }, [enabled, finish]);
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
     skip.current?.focus({ preventScroll: true });
     try { sessionStorage.setItem(introSeenKey, 'true'); } catch { /* Optional when storage is unavailable. */ }
-    const deadline = setTimeout(finish, enabled ? 2600 : 150);
+    const deadline = setTimeout(finish, enabled ? 5000 : 150);
     const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') finish(); };
     window.addEventListener('keydown', escape);
     return () => {
-      clearTimeout(deadline); clearTimeout(entryTimer.current); window.removeEventListener('keydown', escape);
+      clearTimeout(deadline); window.removeEventListener('keydown', escape);
       requestAnimationFrame(() => {
         if (previousFocus?.isConnected && previousFocus !== document.body) previousFocus.focus({ preventScroll: true });
         else document.querySelector<HTMLElement>('.wordmark')?.focus({ preventScroll: true });
       });
     };
   }, [enabled, finish]);
-  useEffect(() => {
-    if (!ready || !enabled) return;
-    entryTimer.current = setTimeout(finish, 1700);
-    return () => clearTimeout(entryTimer.current);
-  }, [ready, enabled, finish]);
   return <AnimatePresence onExitComplete={onComplete}>{visible && <m.div ref={root} className="brand-intro immersive-intro" data-intro-motion={enabled} data-scene-ready={ready}
     role="dialog" aria-modal="true" aria-label="Welcome to NasyrTech" initial={false}
     exit={enabled ? { y: '-100%' } : { opacity: 0 }} transition={{ duration: enabled ? .34 : .1, ease: [.76, 0, .24, 1] }}
@@ -61,7 +51,7 @@ export default function BrandIntro({ onComplete }: { onComplete: () => void }) {
     <div className="intro-coordinate"><span>NasyrTech</span><span>Creative intelligence. Connected.</span></div>
     <div className="intro-dimensional-stage">
       <div className="intro-halo" aria-hidden="true"><i/><i/><i/></div>
-      <div className="intro-logo"><InteractiveBrand presentation="intro" onReady={sceneReady} onInteract={interact}/></div>
+      <div className="intro-logo"><InteractiveBrand presentation="intro" onReady={sceneReady}/></div>
       <div className="intro-pixels" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--pixel-index': i } as CSSProperties}/>)}</div>
     </div>
     <p className="intro-statement"><span>Ideas.</span> <span>Identity.</span> <span>Impact.</span></p>

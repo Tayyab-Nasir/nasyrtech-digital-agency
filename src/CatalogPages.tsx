@@ -67,7 +67,8 @@ function arrowTabs(event:KeyboardEvent<HTMLButtonElement>,index:number,count:num
 }
 
 export default function PricingPage({ready}:{ready:boolean}) {
-  const [selection,setSelection]=useState(initialSelection),[expanded,setExpanded]=useState(false),enabled=useSiteMotion();
+  const [selection,setSelection]=useState({family:0,slug:offerings[0].slug}),[expanded,setExpanded]=useState(false),enabled=useSiteMotion();
+  useEffect(() => setSelection(initialSelection()), []);
   const categoryTabs=useRef<HTMLDivElement>(null),serviceTabs=useRef<HTMLDivElement>(null);
   const family=services[selection.family],familyOffers=offerings.filter(item=>item.parent===selection.family),item=familyOffers.find(i=>i.slug===selection.slug)??familyOffers[0],Icon=icons[selection.family],plans=plansFor(item);
   useEffect(()=>{for(const container of [categoryTabs.current,serviceTabs.current]){if(!container||container.scrollWidth<=container.clientWidth)continue;const selected=container.querySelector<HTMLButtonElement>('[aria-selected="true"]');if(selected)container.scrollTo({left:selected.offsetLeft-(container.clientWidth-selected.offsetWidth)/2,behavior:enabled?'smooth':'instant'});}},[selection,enabled]);

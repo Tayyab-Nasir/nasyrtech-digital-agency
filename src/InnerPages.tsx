@@ -11,7 +11,7 @@ import { projects, services, projectAttribution, projectOrder } from "./content"
 import { ExpandedPortfolio, ServiceExperience, SpecialtyPage, MotionFilm, ProjectImage } from "./ShowcaseExperience";
 import { newConcepts } from "./showcase-content";
 import { completedProjects } from './completed-projects';
-import { ProjectMedia, WorkflowConcept, LocalFilm } from './ProjectMedia';
+import { ProjectMedia, WorkflowConcept } from './ProjectMedia';
 import { ConceptIdentity } from './ConceptIdentity';
 import ServicesGallery from "./ServicesGallery";
 import AboutSection from "./AboutSection";
@@ -107,8 +107,6 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
     <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{project.brief || (index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become.")}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text={completed?"The delivery.":"The application."}/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
     <ConceptIdentity index={index}/>
     {project.workflow&&<WorkflowConcept kind={project.workflow}/>}
-    {project.workflow==='whatsapp'&&<><LocalFilm src="/videos/whatsapp-workflow-hd.mp4" fourK="/videos/whatsapp-workflow-4k.mp4" poster="/images/projects/whatsapp-film-poster.webp" label="Conversation workflow / original concept film"/><p className="section visual-caption">Original vector motion composition. Synthetic examples; no messages or live automations. Native 4K master available.</p></>}
-    {project.workflow==='email'&&<><LocalFilm src="/videos/email-outreach-hd.mp4" poster="/images/projects/email-outreach-film-poster.webp" label="Email outreach / original concept film"/><p className="section visual-caption">An original 15-second motion study with cinematic concept artwork and a human review interface. Synthetic examples; no emails are sent. HD presentation.</p></>}
     {project.gallery&&<section className="section completed-project-gallery" aria-labelledby="project-gallery-title"><div className="section-intro"><h2 id="project-gallery-title"><AnimatedWords text="The work."/><br/><span className="soft-word"><AnimatedWords text="In focus."/></span></h2><p>Actual published project imagery.<br/>{project.sourceUrl&&<a href={project.sourceUrl} target="_blank" rel="noopener noreferrer">Explore the source <ArrowUpRight size={15}/></a>}</p></div><div className="completed-gallery-grid">{project.gallery.map(item=><figure key={item.art}>{item.identity?<div className="completed-identity-frame"><ArtImage name={item.art}/></div>:<ScrollArtwork name={item.art}/>}<figcaption><h3><AnimatedWords text={item.title}/></h3><p>{item.copy}</p></figcaption></figure>)}</div></section>}
     {project.film&&<section className="section completed-project-film" aria-label={`${project.name} website footage`}><MotionFilm film={project.film}/><p className="visual-caption">{project.filmCaption}</p></section>}
     {(index===0||index===2||index===9)&&<section className="case-extra-media" aria-label="Original concept motion showcase"><MotionFilm film={index===0?"product":"studio"}/></section>}

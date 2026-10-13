@@ -1,33 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { useInView } from "framer-motion";
+import { useState } from "react";
 import { ArrowUp, ArrowUpRight, ArrowCounterClockwise, Pause, Play, LinkedinLogo, FacebookLogo, InstagramLogo } from "@phosphor-icons/react";
 import { BrandLogo } from "./BrandLogo";
 import { AnimatedWords, RollingLink, useSiteMotion } from "./MotionExperience";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 import "@fontsource-variable/caveat/wght.css";
-
-const footerFilm="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260503_104800_bc43ae09-f494-43e3-97d7-2f8c1692cfd7.mp4";
-
-function FooterFilm() {
-  const ref=useRef<HTMLVideoElement>(null);
-  const near=useInView(ref,{margin:"300px",once:true});
-  const visible=useInView(ref);
-  const enabled=useSiteMotion();
-  useEffect(()=>{
-    const video=ref.current;if(!video)return;
-    const sync=()=>{if(enabled&&visible&&!document.hidden)void video.play().catch(()=>{});else video.pause();};
-    video.addEventListener("loadeddata",sync);document.addEventListener("visibilitychange",sync);sync();
-    return()=>{video.removeEventListener("loadeddata",sync);document.removeEventListener("visibilitychange",sync);video.pause();};
-  },[enabled,visible,near]);
-  return <video ref={ref} src={near?footerFilm:undefined} muted loop playsInline preload="metadata" aria-hidden="true" tabIndex={-1}/>;
-}
+import AmbientFilm from './AmbientFilm';
 
 export default function StudioFooter({onReplay,onPrivacy,onToggleMotion}:{onReplay:()=>void;onPrivacy:()=>void;onToggleMotion:()=>void}) {
   const enabled=useSiteMotion();
   const [socialNote, setSocialNote] = useState("Social profiles coming soon.");
   return <footer className="studio-footer" id="footer">
     <div className="footer-panels">
-      <div className="footer-film-card"><FooterFilm/><div className="footer-film-content">
+      <div className="footer-film-card"><AmbientFilm name="footer"/><div className="footer-film-content">
         <a href="/" aria-label="NasyrTech home"><BrandLogo tone="white" animated/></a>
         <h2><AnimatedWords text="Good people."/><br/><AnimatedWords text="Bold ideas."/><br/><AnimatedWords text="Great work."/></h2>
         <div className="footer-film-bottom"><span className="handwritten">Let’s make it happen.</span><PhysicsLink className="footer-project-link" href="/contact/">Start a project <ArrowUpRight size={22}/></PhysicsLink></div>

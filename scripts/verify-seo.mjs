@@ -163,7 +163,8 @@ for(const slug of ['whatsapp-workflow','email-outreach']) {
  const page=pageHtml.get(`/case-studies/${slug}/`);
  assert(page.includes('Synthetic')||page.includes('synthetic'),`${slug}: sample data disclosure`);
  assert(page.includes('concept')&&page.includes('Replay'),`${slug}: interactive original concept`);
- assert(page.includes('Play the film'),`${slug}: original motion study available on request`);
+ assert(!page.includes('class="section local-film"')&&!page.includes('Play the film'),`${slug}: closing film section must be removed`);
+ assert(/<link rel="stylesheet" href="\/assets\/InnerPages-/.test(page),`${slug}: media layout must be styled before hydration`);
 }
 for(const file of ['videos/whatsapp-workflow-hd.mp4','videos/whatsapp-workflow-4k.mp4','videos/email-outreach-hd.mp4','images/projects/whatsapp-film-poster.webp','images/projects/email-outreach-film-poster.webp']) await access(`dist/${file}`);
 for(const [route,document] of pageHtml) {

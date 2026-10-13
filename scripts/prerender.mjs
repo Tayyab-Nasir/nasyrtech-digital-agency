@@ -1,5 +1,5 @@
 import { createServer } from "vite";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
 // Build real, readable documents for every route. Native links keep direct
@@ -9,6 +9,10 @@ const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").rep
 try {
   const { render, services, specialties, offerings, offeringLink, plansFor, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
   const template = await readFile("dist/index.html", "utf8");
+  const artifacts = await readdir('dist/assets');
+  const pageScripts = { home:artifacts.find(name=>/^HomePage-.*\.js$/.test(name)), inner:artifacts.find(name=>/^InnerPages-.*\.js$/.test(name)) };
+  const innerStyles = artifacts.filter(name=>/^InnerPages-.*\.css$/.test(name));
+  const latinFont = artifacts.find(name=>/^archivo-latin-wght-normal-.*\.woff2$/.test(name));
   if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
   const organization = {
     "@context": "https://schema.org", "@type": "Organization", "@id": `${origin}/#organization`,
@@ -53,6 +57,9 @@ try {
       result = result.replace(new RegExp(`<meta\\s+property="og:${key}"\\s+content="[^"]*"\\s*\\/>`), () => `<meta property="og:${key}" content="${escape(value)}" />`);
     }
     if (page.kind === "not-found") result = result.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
+    // Style server-rendered media immediately, including before JavaScript arrives.
+    const routeAssets = `${page.kind==='home'?'':innerStyles.map(name=>`<link rel="stylesheet" href="/assets/${name}" />`).join('')}<link rel="modulepreload" href="/assets/${page.kind==='home'?pageScripts.home:pageScripts.inner}" />${latinFont?`<link rel="preload" as="font" href="/assets/${latinFont}" type="font/woff2" crossorigin />`:''}`;
+    result=result.replace('</head>',`${routeAssets}</head>`);
     const out = page.kind === "not-found" ? "dist/404.html" : page.path === "/" ? "dist/index.html" : `dist${page.path}index.html`;
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, result);

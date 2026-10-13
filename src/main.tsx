@@ -10,11 +10,15 @@ import "./wave-faq.css";
 import "./service-catalog.css";
 import "./inner-pages.css";
 import App from "./App";
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+async function start() {
+  // Download only the page family being visited; the existing HTML stays readable.
+  const { default: content } = window.location.pathname === '/' ? await import('./HomePage') : await import('./InnerPages');
+  const root = document.getElementById('root')!;
+  const app = <React.StrictMode><App content={content}/></React.StrictMode>;
+  if (root.hasChildNodes()) ReactDOM.hydrateRoot(root, app);
+  else ReactDOM.createRoot(root).render(app);
+}
+void start().catch(error => console.error('NasyrTech could not initialize its page interactions.', error));
 
 import "./showcase.css";
 
@@ -22,3 +26,4 @@ import "./visual-refresh.css";
 import './catalog-pages.css';
 import './service-refinement.css';
 import './brand-intro.css';
+import './performance.css';

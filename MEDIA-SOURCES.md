@@ -45,3 +45,9 @@ The owner confirms Cybertruck 3D and CDRC as completed projects. Two new studies
 Original rasters and source URLs are retained in `assets/completed-projects/manifest.json`. Responsive WebP variants in `public/images/projects/` are resized only at or below native resolution, with origin sidecars. `project-cybertruck-hd.mp4` is the actual HD clip; `project-cdrc-hd.mp4` is an optimized HD version and `project-cdrc-4k.mp4` retains the actual site's 4K source. Adjacent video JSON records attribution and playback dimensions. Films load near the viewport, play only while visible with motion enabled, pause offscreen/hidden-tab, and provide manual controls. CDRC has an optional 4K switch; Tesla is accurately labeled HD.
 
 Portfolio Motion & video remains a card collection; the new films are confined to their dedicated case pages. Homepage features the two completed sites, VORA and NasyrTech identity. The source-gathering reference captures and media records are saved with the October 6 review evidence.
+
+## Ambient delivery and withdrawn sections — 2026-10-13
+
+`assets/ambient-media.json` records the exact supplied hero/footer URLs, downloaded source hashes and local delivery files. `scripts/prepare-ambient-media.cjs` creates H.264 mobile/desktop copies and actual first-frame WebP posters without changing scene content. The hero is 551KB at 1280px and 1.12MB at 1920px; the footer is 116KB at 640px and 282KB at 960px. Poster-first playback waits for the intro, visibility and motion, and honors data saving.
+
+The original PNG logo remains preserved; `nasyrtech-logo-ui.webp` is a 1024px alpha-preserving UI delivery copy. WhatsApp/email closing film sections and captions are withdrawn from their pages. Original render files remain in the editable source archive. Current homepage projects remain CDRC, Zoox, Boddle and Philips.

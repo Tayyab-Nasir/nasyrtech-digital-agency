@@ -19,9 +19,19 @@ The pricing page provides 255 numeric USD packages across all 85 specific servic
 
 The current refinement uses the actual supplied logo as an interactive, beveled Three.js object in Studio, the homepage connection section and the landing intro. GSAP handles entrance and click-to-spin; pointer, drag, keyboard and scroll inputs rotate it. React Three Fiber loads near view and renders on demand, with responsive camera fitting and the exact supplied mark as its motion-off/WebGL fallback. Regenerate the geometry data with `scripts/trace-brand.py` using Python and Pillow; it reads the existing PNG without altering the artwork.
 
-The new intro reveals the same dimensional logo with a GSAP turn and scale, orbital lines, resolving blue pixels and staggered typography. It enters automatically 1.7 seconds after the scene is ready, with a 2.6-second hard deadline plus a 0.34-second exit. Enter the studio and Escape skip immediately. It plays only on the first homepage visit in a browser session; footer replay remains explicit. Motion-off uses the original logo and a 0.15-second entry, without mounting WebGL.
+The intro reveals the same dimensional logo with a GSAP turn and scale, orbital lines, resolving blue pixels and staggered typography. The October 13 revision keeps it visible for five seconds plus a 0.34-second exit. Enter the studio and Escape skip immediately. It plays only on the first homepage visit in a browser session; footer replay remains explicit. Motion-off uses the original logo and a 0.15-second entry, without mounting WebGL.
 
 Homepage service artwork now fills the viewport space remaining above its active copy and linked deliverables; direct panel selection uses the shared Lenis controller. The Services index has a larger desktop gallery and seven animated image-led bento panels, including all 85 searchable/filterable offering links. The obsolete Find your next direction section is removed. The homepage still features exactly CDRC, Zoox, Boddle and Philips. The previous capability carousel and Studio material video remain removed, and the floating footer N opens Contact. See [the current refinement QA](QA-INTERACTIVE-SERVICES-2026-10-10.md).
+
+## Loading and runtime refinement — 2026-10-13
+
+WhatsApp and email case studies retain their interactive workflows but no longer render closing local-film sections or captions. Editable film files remain archived in source.
+
+The browser hydrates the pre-rendered document instead of replacing it, with deterministic initial state for motion, service panels, pricing and contact preselection. It loads the Home or Inner page family as needed. Native links and static SEO content remain readable while route code arrives. Character rolls use CSS transitions instead of a JavaScript animation controller for every letter. Shared pixel matrices mount on first hover/focus; the ticker pauses offscreen and during the intro.
+
+Hero and footer use the same supplied footage through small local H.264 copies, with actual first-frame WebP posters, mobile/desktop sources, visibility and motion controls. No video starts behind the intro or in a hidden document; data-saving connections keep the poster. The alpha-preserving UI logo is 130KB instead of the original 1.15MB raster. Original artwork is retained. `scripts/prepare-ambient-media.cjs` and `assets/ambient-media.json` document sources, checksums and regeneration; set `NASYR_FFMPEG` and `NASYR_SHARP_MODULE` to your local tools if needed.
+
+See [performance and regression QA](QA-PERFORMANCE-2026-10-13.md) and the raw comparison in `qa/performance-2026-10-13/`. The lab excludes the intentional introduction delay; it is not a field Core Web Vitals or search-ranking guarantee.
 
 ## Experience
 

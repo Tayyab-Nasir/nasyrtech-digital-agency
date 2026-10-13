@@ -20,6 +20,7 @@ export default function InteractiveBrand({ symbolOnly = false, presentation = 's
   const [foreground, setForeground] = useState(true), [ready, setReady] = useState(false), [replay, setReplay] = useState(0);
   const onReady = useCallback(() => { setReady(true); reportReady?.(); }, [reportReady]), onFail = useCallback(() => setReady(false), []);
   const showScene = enabled && visible && foreground;
+  useEffect(()=>{if(!showScene)setReady(false);},[showScene]);
   useEffect(() => {
     const sync = () => setForeground(!document.hidden);
     sync(); document.addEventListener('visibilitychange', sync);
