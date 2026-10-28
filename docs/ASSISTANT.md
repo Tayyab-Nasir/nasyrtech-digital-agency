@@ -121,6 +121,12 @@ provision `OPENAI_API_KEY`; never paste keys into chat, source or a browser bund
 Configure the same key as a secret through the native Sites environment settings,
 then deploy the saved version to apply that revision. Local env files, `.dev.vars`
 and Wrangler runtime state are ignored by Git.
+For local development, `npm run dev` loads an approved `.env` into the local Worker.
+The current inline Worker configuration does not put that file into a production
+build, and `npm run preview` does not automatically load it. Verify real local AI
+responses with the dev server after secure provisioning. Before packaging, run
+`npm run verify:release`; it fails if the build output contains a local environment
+file. A local file does not configure the hosted Site secret.
 
 Runtime setting names:
 
