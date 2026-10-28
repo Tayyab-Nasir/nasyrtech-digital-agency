@@ -127,7 +127,9 @@ export function AnimatedWords({ text, play = true, singleVisibleRow = false }: {
 
 const heroWords = ["matter", "inspire", "connect", "perform"];
 export function TypewriterWord() {
-  const enabled = useSiteMotion() && usePageActive();
+  const motionEnabled = useSiteMotion();
+  const pageActive = usePageActive();
+  const enabled = motionEnabled && pageActive;
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref);
   const [typed, setTyped] = useState(heroWords[0]);
@@ -231,7 +233,9 @@ export function ReadingProgress() {
 }
 
 function CursorEffect() {
-  const enabled = useSiteMotion() && usePageActive();
+  const motionEnabled = useSiteMotion();
+  const pageActive = usePageActive();
+  const enabled = motionEnabled && pageActive;
   const x = useMotionValue(-100),
     y = useMotionValue(-100);
   const springX = useSpring(x, { stiffness: 480, damping: 35 }),

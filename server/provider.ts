@@ -57,11 +57,14 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
     });
   } catch { throw new HttpError(504, 'ai_timeout', 'That reply is taking longer than expected. Please retry, or send a project request.'); }
   if (!response.ok) throw new HttpError(response.status === 429 ? 429 : 503, 'ai_unavailable', response.status === 429 ? 'Our assistant is busy just now. Please try again in a minute, or send a request.' : 'Our assistant cannot reply just now. Please retry, or send a project request.');
-  const body = await response.json() as {status?:string; output?:{type:string; content?:{type:string; text?:string}[]}[]};
-  const output = body.output?.filter(item=>item.type==='message').flatMap(item=>item.content ?? []).filter(item=>item.type==='output_text').map(item=>item.text ?? '').join('');
+  let body: {status?:string; output?:{type:string; content?:{type:string; text?:string}[]}[]};
+  try { body = await response.json() as typeof body; }
+  catch { throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.');
+  const output = Array.isArray(body.output) ? body.output.filter(item=>item?.type==='message').flatMap(item=>Array.isArray(item.content)?item.content:[]).filter(item=>item?.type==='output_text').map(item=>typeof item.text==='string'?item.text:'').join('') : '';
   let parsed: StructuredReply;
   try { parsed = JSON.parse(output || ''); } catch { throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.'); }
-  if (body.status !== 'completed' || typeof parsed.reply !== 'string' || !parsed.reply.trim() || parsed.reply.length > 5000 || !Array.isArray(parsed.offeringSlugs) || !Array.isArray(parsed.suggestions) || !specialists.includes(parsed.specialist) || !['question','packages','meeting','handoff'].includes(parsed.nextStep)) throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.');
+  if (body.status !== 'completed' || !parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.reply !== 'string' || !parsed.reply.trim() || parsed.reply.length > 5000 || !Array.isArray(parsed.offeringSlugs) || !Array.isArray(parsed.suggestions) || !specialists.includes(parsed.specialist) || !['question','packages','meeting','handoff'].includes(parsed.nextStep)) throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.');
   const candidates = [...new Set(parsed.offeringSlugs)].slice(0,2).flatMap(slug=>catalogBySlug.has(slug) ? [catalogBySlug.get(slug)!] : []);
   const latest=messages.at(-1)!.content;
   const wantsPackages=/\b(pric(?:e|es|ing)|costs?|packages?|plans?|compar(?:e|ison)|difference|includ(?:e|ed|es)|features?|deliverables?|scope|inclusions?|exclusions?|revisions?|delivery|focused|connected|budget|rates?|fees?|investment|how\s+much)\b/i.test(latest);

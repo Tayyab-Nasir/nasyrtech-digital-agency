@@ -252,6 +252,15 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       const lock = await env.DB.prepare('UPDATE assistant_sessions SET locked_until = ? WHERE token_hash = ? AND locked_until < ?').bind(now+35000,session.hash,now).run();
       if (!lock.meta.changes) throw new HttpError(409,'reply_pending','Please wait for the current reply.');
       try { return json(await answerChat(env,messages,page,fetcher,capabilities)); }
+      catch (error) {
+        // Keep the catalog available if the model is unreachable, out of quota,
+        // or returns an unusable reply. The response is explicitly labelled as a
+        // guide; app rate limits and unexpected server errors still apply.
+        if (error instanceof HttpError && ['ai_unavailable','ai_timeout','invalid_reply'].includes(error.code)) {
+          return json(answerGuide(messages,page,capabilities.calendarConnected));
+        }
+        throw error;
+      }
       finally { await env.DB.prepare('UPDATE assistant_sessions SET locked_until = 0 WHERE token_hash = ?').bind(session.hash).run(); }
     }
     if (request.method==='POST' && path==='/api/assistant/leads') {

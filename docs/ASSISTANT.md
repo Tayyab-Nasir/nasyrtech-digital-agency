@@ -20,6 +20,10 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - If no AI key is configured, a visibly labelled guided catalog finder still helps
   visitors explore a relevant published package and request a discussion. It does
   not call an AI provider or claim to answer open-ended questions with AI.
+- If a configured provider is unavailable, out of quota, times out or returns an
+  unusable reply, that message falls back to the same labelled guide. Later messages
+  may still be sent to OpenAI and can return to AI mode when service recovers; the
+  privacy notice makes this clear. App-level request limits still apply.
 - Common questions about the studio's process, starting a project and supported
   markets use the same FAQ text as the public site. The local guide answers those
   directly, while relevant FAQ text is supplied to the AI prompt. Service, price

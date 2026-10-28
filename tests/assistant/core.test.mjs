@@ -250,6 +250,30 @@ test('unconfigured AI uses a labelled catalog guide without a provider call',asy
     assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
   }finally{session.db.close();}
 });
+test('provider failures use the labelled catalog guide and a later successful response restores AI',async()=>{
+  const session=await setup();try{
+    const message={messages:[{role:'user',content:'I want to redesign my website'}]};
+    const failures=[
+      async()=>Response.json({error:{type:'insufficient_quota',code:'credit_balance_exhausted'}},{status:429}),
+      async()=>new Response('private provider detail',{status:401}),
+      async()=>{throw new Error('synthetic network failure');},
+      async()=>new Response('not json',{status:200}),
+      async()=>Response.json(null),
+      async()=>Response.json({status:'completed',output:[null,{type:'message',content:[null,{type:'output_text',text:'null'}]}]}),
+    ];
+    for(const failure of failures){
+      const response=await handleAssistant(api('chat',message,session),session.env,undefined,failure);
+      assert.equal(response.status,200);
+      const result=await response.json();
+      assert.equal(result.mode,'guide');assert.equal(result.offerings[0].slug,'website-design');
+      assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
+      assert(!JSON.stringify(result).includes('private provider detail'));
+    }
+    const recovered=await handleAssistant(api('chat',message,session),session.env,undefined,provider());
+    assert.equal(recovered.status,200);assert.equal((await recovered.json()).mode,'ai');
+    assert.equal(session.db.prepare('SELECT locked_until FROM assistant_sessions').get().locked_until,0);
+  }finally{session.db.close();}
+});
 test('guided replies avoid guessing, preserve service context, and route specialist requests',()=>{
   const generic=answerGuide([{role:'user',content:'Hello, what can you do?'}],'/');
   assert.equal(generic.mode,'guide');assert.deepEqual(generic.offerings,[]);

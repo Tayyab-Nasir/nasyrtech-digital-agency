@@ -1,38 +1,348 @@
 {
   "status": "work_in_progress_not_deployed",
-  "base_site": {"version":23,"audience":"public","commit":"5830f1f3e1dd5df5e154e0e10dc357d66eec5074"},
-  "tests": {"passed":75,"failed":0,"backend_line_coverage_percent":99.21,"backend_branch_coverage_percent":88.28,"backend_function_coverage_percent":96.82,"lint":"not configured in package scripts"},
-  "catalog": {"service_pages_checked":85,"published_plans":255,"comparison_source":"site catalog","website_price_match":[1499,2499,4999],"checks":["specific request overrides unrelated page","follow-up uses most recent topic","ambiguous apps or videos prompt clarification","unrelated model-selected package suppressed","service-specific titles checked across catalog"]},
-  "site_regression": {"public_documents":123,"internal_links":6039,"status":"passed","private_inbox":"noindex and omitted from public sitemap"},
-  "browser_checks": {
-    "assistant_comparison": {"widths":[1440,390],"provider":"synthetic response fixture","matching_live_local_pricing_page":true},
-    "unconfigured_ai_guide": {"widths":[1440,390,320],"provider":"actual local worker; no AI or network fixture","website_package":"Custom website design & development","prices_usd":[1499,2499,4999],"specialist":"developer","meeting":"request only","privacy_disclosure":"passed","horizontal_overflow":false,"page_errors":0},
-    "meeting_request": {"width":390,"provider":"actual local D1","saved_and_removed":true,"reports_confirmation_only_after_actual_confirmation":true},
-    "connected_booking_fixture": {"width":390,"calendar":"synthetic responses; no real Google calls","lead_storage":"actual local D1","selected_instant_saved":true,"pending_and_ready_meet_states":"passed","uncertain_write_not_replayed":true,"request_deleted":true},
-    "unconnected_request_regression": {"widths":[1440,320],"provider":"actual local D1","calendar_disabled":true,"saved_and_removed":true,"no_false_confirmation":true},
-    "booking_inbox_fixture": {"widths":[1440,320],"identity":"synthetic fixture","confirmed_and_review_states":"passed","utc_instant_displayed":true,"unsafe_links_rendered":false},
-    "owner_booking_recovery_fixture": {"widths":[1440,320,390],"identity":"synthetic fixture","calendar":"synthetic responses","orphan_booking_visible":true,"uncertain_read_does_not_retry_write":true,"calendar_unconnected_disables_check":true,"horizontal_overflow":false},
-    "owner_notification_review_fixture": {"widths":[1440,390,320],"identity":"synthetic fixture","pending_or_uncertain_states_visible":true,"provider_acceptance_not_delivery":true,"no_automatic_resend":true,"orphan_notice_visible":true,"unsafe_links_rendered":false,"horizontal_overflow":false,"page_errors":0},
-    "connected_notification_consent_fixture": {"widths":[390,320],"calendar_and_email":"synthetic responses only","explicit_consent_visible":true,"in_flight_removal_disclosed":true,"delivery_not_claimed":true,"horizontal_overflow":false,"page_errors":0},
-    "cancelled_booking_fixture": {"widths":[390,320],"calendar":"synthetic responses only","neutral_status_and_removal_explanation":true,"no_false_confirmed_meeting":true,"horizontal_overflow":false,"page_errors":0},
-    "handoff_and_accessibility_fixture": {"widths":[390,320],"provider":"synthetic responses only","project_and_meeting_handoffs_distinct":true,"new_conversation_clears_previous_selection_and_form":true,"cancelled_booking_screen_reader_status_correct":true,"horizontal_overflow":false,"page_errors":0},
-    "enquiry_retry_recovery": {"widths":[390,320],"storage":"actual local D1 with synthetic enquiries and interrupted response","earlier_reference_shown":true,"changed_request_requires_explicit_new_request":true,"form_details_preserved":true,"recovery_action_focused_and_visible":true,"focus_returns_to_submit":"verified separately using synthetic response","both_test_enquiries_removed":true,"horizontal_overflow":false,"page_errors":0},
-    "catalog_routing_local": {"widths":[390,320],"provider":"actual local guide; no OpenAI call","packaging_and_ai_avatar_topics":true,"followup_retains_latest_service":true,"ambiguous_app_and_video_prompt_clarification":true,"both_web_and_mobile_packages":true,"explainer_suggestion_routes_correctly":true,"horizontal_overflow":false,"page_errors":0},
-    "restored_handoff_local": {"widths":[1440,390,320],"provider":"actual local guide; no OpenAI call","navigation_preserves_service_and_specialist":true,"ambiguous_new_topic_clears_old_selection":true,"no_card_ai_response":"separately verified with synthetic responses at 390 and 320","horizontal_overflow":false,"page_errors":0},
-    "conversation_retention": {"widths":[1440,390,320],"provider":"actual local worker; synthetic chat history","navigation_does_not_extend_expiry":true,"expired_storage_removed_without_opening_panel":true,"future_timestamp_rejected":true,"expiry_timer_works_while_panel_closed":true,"new_message_renews_window":true,"new_conversation_removes_storage":true,"website_redesign_guide_handoff":"website design and developer selected","horizontal_overflow":false,"page_errors":0},
-    "shared_faq_answers": {"widths":[1440,390,320],"provider":"actual local guide; no OpenAI call","questions":["design process","starting a project","markets"],"answers_from_site_faqs":true,"automation_request_still_routes_to_automation":true,"project_handoff_visible":true,"horizontal_overflow":false,"page_errors":0},
-    "unavailable_booking_retry": {"widths":[1440,390,320],"provider":"synthetic calendar and enquiry responses","previous_request_remains_visible":true,"details_preserved":true,"fresh_consent_required":true,"new_reference_and_idempotency_key":true,"no_automatic_resend":true,"uncertain_or_in_progress_outcomes_cannot_retry":true,"actual_database_gateway":"separate in-memory SQLite API test with synthetic calendar","horizontal_overflow":false,"page_errors":0,"final_button_style_preview":"passed at 390 pixels; 44px touch target"},
-    "local_guide_and_enquiry_recheck": {"width":390,"provider":"actual local worker and D1","guide_and_catalog_prices_visible":true,"synthetic_enquiry_saved_and_removed":true,"email_disconnected_disclosed":true,"prior_local_test_rate_limit_exhausted":"passed using a fresh synthetic test IP; limit not bypassed in code","page_errors":0},
-    "inbox": {"widths":[1440,320,390],"identity":"synthetic fixture for signed-in states","anonymous_request":"actual local worker rejects it","pagination":"passed","user_content_rendered_as_text":"passed","javascript_links_and_injected_images":0},
-    "unread_popup_and_keyboard": "passed",
-    "page_errors": 0
+  "base_site": {
+    "version": 23,
+    "audience": "public",
+    "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
-  "security": {"production_dependency_advisories":0,"identity_headers_on_hosted_site":"not verified","client_bundle_secret_references":0,"local_env_release_guard":"blocks local env files in build output; tested with synthetic fixtures","env_probe":"isolated inline Worker loads synthetic dotenv in dev, not preview; marker absent from fixture build"},
-  "calendar_groundwork": {"status":"UI and API gated; public worker injects no scheduling adapter","checks":["business hours and notice","time zones and daylight-saving transitions","free-busy failure handling","atomic overlapping-booking exclusion across independent SQLite connections","removal or expiry during availability lookup prevents a calendar write","stable event and conference IDs","service and specialist in invitation subject","pending or failed Meet links","owner-only review of unknown outcomes including removed enquiries","bounded cleanup of old settled bookings"],"provider":"synthetic only","real_events_created":0,"real_notifications_sent":0},
-  "email_groundwork": {"status":"provider-neutral queue; no sender or transport injected","checks":["consented confirmed upcoming meeting and Meet link required","one notice per role","atomic send claim","uncertain or in-progress sends are not automatically replayed","visitor and studio receive separate messages","pending sends cancelled on enquiry deletion","owner-only review and bounded retention","provider acceptance is not delivery"],"provider":"synthetic only","real_emails_sent":0},
+  "tests": {
+    "passed": 76,
+    "failed": 0,
+    "backend_line_coverage_percent": 99.06,
+    "backend_branch_coverage_percent": 88.34,
+    "backend_function_coverage_percent": 96.82,
+    "lint": "not configured in package scripts"
+  },
+  "catalog": {
+    "service_pages_checked": 85,
+    "published_plans": 255,
+    "comparison_source": "site catalog",
+    "website_price_match": [
+      1499,
+      2499,
+      4999
+    ],
+    "checks": [
+      "specific request overrides unrelated page",
+      "follow-up uses most recent topic",
+      "ambiguous apps or videos prompt clarification",
+      "unrelated model-selected package suppressed",
+      "service-specific titles checked across catalog"
+    ]
+  },
+  "site_regression": {
+    "public_documents": 123,
+    "internal_links": 6039,
+    "status": "passed",
+    "private_inbox": "noindex and omitted from public sitemap"
+  },
+  "browser_checks": {
+    "assistant_comparison": {
+      "widths": [
+        1440,
+        390
+      ],
+      "provider": "synthetic response fixture",
+      "matching_live_local_pricing_page": true
+    },
+    "unconfigured_ai_guide": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "provider": "actual local worker; no AI or network fixture",
+      "website_package": "Custom website design & development",
+      "prices_usd": [
+        1499,
+        2499,
+        4999
+      ],
+      "specialist": "developer",
+      "meeting": "request only",
+      "privacy_disclosure": "passed",
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "meeting_request": {
+      "width": 390,
+      "provider": "actual local D1",
+      "saved_and_removed": true,
+      "reports_confirmation_only_after_actual_confirmation": true
+    },
+    "connected_booking_fixture": {
+      "width": 390,
+      "calendar": "synthetic responses; no real Google calls",
+      "lead_storage": "actual local D1",
+      "selected_instant_saved": true,
+      "pending_and_ready_meet_states": "passed",
+      "uncertain_write_not_replayed": true,
+      "request_deleted": true
+    },
+    "unconnected_request_regression": {
+      "widths": [
+        1440,
+        320
+      ],
+      "provider": "actual local D1",
+      "calendar_disabled": true,
+      "saved_and_removed": true,
+      "no_false_confirmation": true
+    },
+    "booking_inbox_fixture": {
+      "widths": [
+        1440,
+        320
+      ],
+      "identity": "synthetic fixture",
+      "confirmed_and_review_states": "passed",
+      "utc_instant_displayed": true,
+      "unsafe_links_rendered": false
+    },
+    "owner_booking_recovery_fixture": {
+      "widths": [
+        1440,
+        320,
+        390
+      ],
+      "identity": "synthetic fixture",
+      "calendar": "synthetic responses",
+      "orphan_booking_visible": true,
+      "uncertain_read_does_not_retry_write": true,
+      "calendar_unconnected_disables_check": true,
+      "horizontal_overflow": false
+    },
+    "owner_notification_review_fixture": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "identity": "synthetic fixture",
+      "pending_or_uncertain_states_visible": true,
+      "provider_acceptance_not_delivery": true,
+      "no_automatic_resend": true,
+      "orphan_notice_visible": true,
+      "unsafe_links_rendered": false,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "connected_notification_consent_fixture": {
+      "widths": [
+        390,
+        320
+      ],
+      "calendar_and_email": "synthetic responses only",
+      "explicit_consent_visible": true,
+      "in_flight_removal_disclosed": true,
+      "delivery_not_claimed": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "cancelled_booking_fixture": {
+      "widths": [
+        390,
+        320
+      ],
+      "calendar": "synthetic responses only",
+      "neutral_status_and_removal_explanation": true,
+      "no_false_confirmed_meeting": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "handoff_and_accessibility_fixture": {
+      "widths": [
+        390,
+        320
+      ],
+      "provider": "synthetic responses only",
+      "project_and_meeting_handoffs_distinct": true,
+      "new_conversation_clears_previous_selection_and_form": true,
+      "cancelled_booking_screen_reader_status_correct": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "enquiry_retry_recovery": {
+      "widths": [
+        390,
+        320
+      ],
+      "storage": "actual local D1 with synthetic enquiries and interrupted response",
+      "earlier_reference_shown": true,
+      "changed_request_requires_explicit_new_request": true,
+      "form_details_preserved": true,
+      "recovery_action_focused_and_visible": true,
+      "focus_returns_to_submit": "verified separately using synthetic response",
+      "both_test_enquiries_removed": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "catalog_routing_local": {
+      "widths": [
+        390,
+        320
+      ],
+      "provider": "actual local guide; no OpenAI call",
+      "packaging_and_ai_avatar_topics": true,
+      "followup_retains_latest_service": true,
+      "ambiguous_app_and_video_prompt_clarification": true,
+      "both_web_and_mobile_packages": true,
+      "explainer_suggestion_routes_correctly": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "restored_handoff_local": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "provider": "actual local guide; no OpenAI call",
+      "navigation_preserves_service_and_specialist": true,
+      "ambiguous_new_topic_clears_old_selection": true,
+      "no_card_ai_response": "separately verified with synthetic responses at 390 and 320",
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "conversation_retention": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "provider": "actual local worker; synthetic chat history",
+      "navigation_does_not_extend_expiry": true,
+      "expired_storage_removed_without_opening_panel": true,
+      "future_timestamp_rejected": true,
+      "expiry_timer_works_while_panel_closed": true,
+      "new_message_renews_window": true,
+      "new_conversation_removes_storage": true,
+      "website_redesign_guide_handoff": "website design and developer selected",
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "shared_faq_answers": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "provider": "actual local guide; no OpenAI call",
+      "questions": [
+        "design process",
+        "starting a project",
+        "markets"
+      ],
+      "answers_from_site_faqs": true,
+      "automation_request_still_routes_to_automation": true,
+      "project_handoff_visible": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
+    "unavailable_booking_retry": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "provider": "synthetic calendar and enquiry responses",
+      "previous_request_remains_visible": true,
+      "details_preserved": true,
+      "fresh_consent_required": true,
+      "new_reference_and_idempotency_key": true,
+      "no_automatic_resend": true,
+      "uncertain_or_in_progress_outcomes_cannot_retry": true,
+      "actual_database_gateway": "separate in-memory SQLite API test with synthetic calendar",
+      "horizontal_overflow": false,
+      "page_errors": 0,
+      "final_button_style_preview": "passed at 390 pixels; 44px touch target"
+    },
+    "local_guide_and_enquiry_recheck": {
+      "width": 390,
+      "provider": "actual local worker and D1",
+      "guide_and_catalog_prices_visible": true,
+      "synthetic_enquiry_saved_and_removed": true,
+      "email_disconnected_disclosed": true,
+      "prior_local_test_rate_limit_exhausted": "passed using a fresh synthetic test IP; limit not bypassed in code",
+      "page_errors": 0
+    },
+    "inbox": {
+      "widths": [
+        1440,
+        320,
+        390
+      ],
+      "identity": "synthetic fixture for signed-in states",
+      "anonymous_request": "actual local worker rejects it",
+      "pagination": "passed",
+      "user_content_rendered_as_text": "passed",
+      "javascript_links_and_injected_images": 0
+    },
+    "unread_popup_and_keyboard": "passed",
+    "page_errors": 0,
+    "provider_outage_fallback": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "provider": "synthetic response fixtures",
+      "guide_notice_and_labels": true,
+      "privacy_disclosure": true,
+      "ai_recovery": true,
+      "horizontal_overflow": false,
+      "page_errors": 0,
+      "footer_state_rechecked_at": 390
+    },
+    "motion_hook_order": {
+      "provider": "local dev",
+      "pause_and_resume": "passed",
+      "assistant_launcher_available": true,
+      "react_hook_order_errors": 0
+    }
+  },
+  "security": {
+    "production_dependency_advisories": 0,
+    "identity_headers_on_hosted_site": "not verified",
+    "client_bundle_secret_references": 0,
+    "local_env_release_guard": "blocks local env files in build output; tested with synthetic fixtures",
+    "env_probe": "isolated inline Worker loads synthetic dotenv in dev, not preview; marker absent from fixture build"
+  },
+  "calendar_groundwork": {
+    "status": "UI and API gated; public worker injects no scheduling adapter",
+    "checks": [
+      "business hours and notice",
+      "time zones and daylight-saving transitions",
+      "free-busy failure handling",
+      "atomic overlapping-booking exclusion across independent SQLite connections",
+      "removal or expiry during availability lookup prevents a calendar write",
+      "stable event and conference IDs",
+      "service and specialist in invitation subject",
+      "pending or failed Meet links",
+      "owner-only review of unknown outcomes including removed enquiries",
+      "bounded cleanup of old settled bookings"
+    ],
+    "provider": "synthetic only",
+    "real_events_created": 0,
+    "real_notifications_sent": 0
+  },
+  "email_groundwork": {
+    "status": "provider-neutral queue; no sender or transport injected",
+    "checks": [
+      "consented confirmed upcoming meeting and Meet link required",
+      "one notice per role",
+      "atomic send claim",
+      "uncertain or in-progress sends are not automatically replayed",
+      "visitor and studio receive separate messages",
+      "pending sends cancelled on enquiry deletion",
+      "owner-only review and bounded retention",
+      "provider acceptance is not delivery"
+    ],
+    "provider": "synthetic only",
+    "real_emails_sent": 0
+  },
   "remaining": [
-    "The OpenAI picker returned the selected key name and project. The subsequent local destination confirmation was declined; no key was created or saved.",
-    "Only resume secure key creation when the user chooses to approve a local destination, following the installed key setup skill.",
+    "The provided OpenAI key returned credit_balance_exhausted; no successful AI reply was obtained and the key was not saved. Resolve API billing and retry securely before configuring the hosted secret.",
     "Configure the OpenAI key in the Site runtime and verify real provider responses, limits and errors.",
     "Verify Sites strips forged identity headers and denies unauthorized users before enabling the owner inbox.",
     "Configure the Site-specific owner ID, or use the authenticated Sites database viewer for submitted enquiries.",
