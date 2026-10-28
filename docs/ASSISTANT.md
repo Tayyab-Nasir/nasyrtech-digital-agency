@@ -22,6 +22,9 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - A visible contact form collects first/last name, email, country-code phone,
   optional company/website, service/package, specialist, project brief, time zone
   and optional meeting preference. Consent is required before submission.
+- Project-enquiry and meeting handoffs open their respective form modes. Starting
+  a new conversation clears the prior chat, selection, booking and locally held
+  form details in the widget; it does not delete a request already submitted.
 - D1 persists submitted requests with idempotency, records consent version, and
   supports removal during the same session. It does not persist chat transcripts.
 - An essential HttpOnly/SameSite cookie and server-held CSRF token protect writes.
