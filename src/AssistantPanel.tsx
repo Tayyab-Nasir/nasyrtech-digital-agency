@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowUp, ArrowUpRight, ArrowLeft, Minus, ArrowCounterClockwise, CalendarBlank, Check, CheckCircle, WarningCircle, DownloadSimple, Trash, ShieldCheck, Sparkle } from '@phosphor-icons/react';
 import { BrandLogo } from './BrandLogo';
+import { conversationLifetime, conversationStorageKey as storageKey } from './assistant-storage';
 import type { AssistantConfig, AssistantOffering, AssistantReply, ChatTurn, LeadInput, LeadReceipt, MeetingBookingView, MeetingSlot, Specialist } from '../shared/assistant';
 import './assistant-panel.css';
 
@@ -9,7 +10,6 @@ type Message = {id:string; role:ChatTurn['role']; text:string; result?:Assistant
 class AssistantRequestError extends Error {
   constructor(public code:string,message:string){super(message);}
 }
-const storageKey='nt-assistant-conversation-v1';
 const specialistNames: Record<Specialist,string>={consultant:'Project consultant',designer:'Brand / UI designer',developer:'Website / app developer',marketing:'Marketing specialist',animation:'Animation specialist',ai:'AI solutions specialist'};
 const starterPrompts=['I want to redesign my website','Help me compare packages','I need AI automation'];
 function localTime(timestamp:number,zone:string) {
@@ -35,8 +35,15 @@ function bookingMessage(value:MeetingBookingView) {
   if(['rejected','unavailable','expired','slot_unavailable'].includes(value.state))return 'Your project request is saved, but this time was not booked. Please choose another time or contact the studio.';
   return 'Your project request is saved. The booking status is not yet confirmed; check its status before trying again.';
 }
-function restore(): Message[] {
-  try {const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');return saved&&Date.now()-saved.savedAt<1800000&&Array.isArray(saved.messages)?saved.messages.filter((m:Message)=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-12):[];} catch{return [];}
+function restore(): {messages:Message[];savedAt:number|null} {
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');
+    const age=Date.now()-saved?.savedAt;
+    if(typeof saved?.savedAt==='number'&&Number.isFinite(saved.savedAt)&&age>=0&&age<conversationLifetime&&Array.isArray(saved.messages)) {
+      return {messages:saved.messages.filter((m:Message)=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-12),savedAt:saved.savedAt};
+    }
+  }catch{/* storage is optional */}
+  return {messages:[],savedAt:null};
 }
 function restoredSelection(messages:Message[]) {
   const result=[...messages].reverse().find(message=>message.role==='assistant'&&message.result)?.result;
@@ -71,7 +78,10 @@ function PackageCard({item,onChoose}:{item:AssistantOffering;onChoose:(item:Assi
 
 export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;onMinimize:()=>void;onUnread:()=>void}) {
   const [config,setConfig]=useState<AssistantConfig|null>(null);
-  const [messages,setMessages]=useState<Message[]>(restore);
+  const [restored]=useState(restore);
+  const [messages,setMessages]=useState<Message[]>(restored.messages);
+  const persistedMessages=useRef(messages);
+  const savedAt=useRef(restored.savedAt);
   const [input,setInput]=useState('');
   const [pending,setPending]=useState(false);
   const [error,setError]=useState('');
@@ -114,7 +124,29 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     return()=>document.removeEventListener('keydown',close);
   },[open,onMinimize]);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
-  useEffect(()=>{try{sessionStorage.setItem(storageKey,JSON.stringify({savedAt:Date.now(),messages:messages.slice(-12)}));}catch{/* storage is optional */}},[messages]);
+  useEffect(()=>{
+    try {
+      if(messages!==persistedMessages.current) {
+        persistedMessages.current=messages;
+        if(messages.length) {
+          savedAt.current=Date.now();
+          sessionStorage.setItem(storageKey,JSON.stringify({savedAt:savedAt.current,messages:messages.slice(-12)}));
+        } else {
+          savedAt.current=null;
+          sessionStorage.removeItem(storageKey);
+        }
+      } else if(savedAt.current===null) sessionStorage.removeItem(storageKey);
+      const timestamp=savedAt.current;
+      if(timestamp===null)return;
+      const timer=window.setTimeout(()=>{
+        try {
+          const current=JSON.parse(sessionStorage.getItem(storageKey)||'null');
+          if(current?.savedAt===timestamp)sessionStorage.removeItem(storageKey);
+        }catch{/* storage is optional */}
+      },Math.max(0,timestamp+conversationLifetime-Date.now()));
+      return()=>window.clearTimeout(timer);
+    }catch{/* storage is optional */}
+  },[messages]);
   useEffect(()=>{if(mode==='chat'&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[messages,pending,mode]);
   useEffect(()=>{
     if(mode!=='form'||!error)return;

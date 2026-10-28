@@ -32,6 +32,11 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - The last clear service context and specialist are restored with the conversation
   across page navigation, even when the last reply has no package card. An ambiguous
   new topic clears the prior service selection instead of carrying it into the form.
+- Up to 12 recent chat messages are kept in the current tab's session storage for
+  30 minutes after the last message. Navigating or reopening the panel does not reset
+  that window. Expired stored conversations are removed, and New conversation also
+  removes them. An open panel may still display its in-memory conversation until the
+  visitor starts a new conversation or leaves the page.
 - D1 persists submitted requests with idempotency, records consent version, and
   supports removal during the same session. It does not persist chat transcripts.
   A retry with the same request key succeeds only when the submitted details match

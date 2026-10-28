@@ -1,7 +1,7 @@
 {
   "status": "work_in_progress_not_deployed",
   "base_site": {"version":23,"audience":"public","commit":"5830f1f3e1dd5df5e154e0e10dc357d66eec5074"},
-  "tests": {"passed":67,"failed":0,"backend_line_coverage_percent":99.18,"backend_branch_coverage_percent":87.72,"backend_function_coverage_percent":96.67,"lint":"not configured in package scripts"},
+  "tests": {"passed":71,"failed":0,"backend_line_coverage_percent":99.18,"backend_branch_coverage_percent":87.72,"backend_function_coverage_percent":96.67,"lint":"not configured in package scripts"},
   "catalog": {"service_pages_checked":85,"published_plans":255,"comparison_source":"site catalog","website_price_match":[1499,2499,4999],"checks":["specific request overrides unrelated page","follow-up uses most recent topic","ambiguous apps or videos prompt clarification","unrelated model-selected package suppressed","service-specific titles checked across catalog"]},
   "site_regression": {"public_documents":123,"internal_links":6039,"status":"passed","private_inbox":"noindex and omitted from public sitemap"},
   "browser_checks": {
@@ -19,6 +19,7 @@
     "enquiry_retry_recovery": {"widths":[390,320],"storage":"actual local D1 with synthetic enquiries and interrupted response","earlier_reference_shown":true,"changed_request_requires_explicit_new_request":true,"form_details_preserved":true,"recovery_action_focused_and_visible":true,"focus_returns_to_submit":"verified separately using synthetic response","both_test_enquiries_removed":true,"horizontal_overflow":false,"page_errors":0},
     "catalog_routing_local": {"widths":[390,320],"provider":"actual local guide; no OpenAI call","packaging_and_ai_avatar_topics":true,"followup_retains_latest_service":true,"ambiguous_app_and_video_prompt_clarification":true,"both_web_and_mobile_packages":true,"explainer_suggestion_routes_correctly":true,"horizontal_overflow":false,"page_errors":0},
     "restored_handoff_local": {"widths":[1440,390,320],"provider":"actual local guide; no OpenAI call","navigation_preserves_service_and_specialist":true,"ambiguous_new_topic_clears_old_selection":true,"no_card_ai_response":"separately verified with synthetic responses at 390 and 320","horizontal_overflow":false,"page_errors":0},
+    "conversation_retention": {"widths":[1440,390,320],"provider":"actual local worker; synthetic chat history","navigation_does_not_extend_expiry":true,"expired_storage_removed_without_opening_panel":true,"future_timestamp_rejected":true,"expiry_timer_works_while_panel_closed":true,"new_message_renews_window":true,"new_conversation_removes_storage":true,"website_redesign_guide_handoff":"website design and developer selected","horizontal_overflow":false,"page_errors":0},
     "local_guide_and_enquiry_recheck": {"width":390,"provider":"actual local worker and D1","guide_and_catalog_prices_visible":true,"synthetic_enquiry_saved_and_removed":true,"email_disconnected_disclosed":true,"prior_local_test_rate_limit_exhausted":"passed using a fresh synthetic test IP; limit not bypassed in code","page_errors":0},
     "inbox": {"widths":[1440,320,390],"identity":"synthetic fixture for signed-in states","anonymous_request":"actual local worker rejects it","pagination":"passed","user_content_rendered_as_text":"passed","javascript_links_and_injected_images":0},
     "unread_popup_and_keyboard": "passed",
