@@ -64,6 +64,27 @@ Removing an enquiry does not cancel a calendar event that may have been created.
 An explicit, verified manual resolution procedure is still needed for outcomes that
 remain uncertain after provider checks.
 
+`server/notifications.ts` prepares optional separate visitor and studio meeting
+messages only after a confirmed event has a valid Google Meet link and an unexpired,
+consented enquiry. The public Worker supplies no sender or email transport; it cannot
+send these messages. A future owner-authorized integration must supply verified
+business sender and recipient addresses and an appropriate provider gateway. Google
+Calendar already requests attendee invitations, so the owner must decide whether to
+enable additional messages to avoid unwanted duplicate notifications.
+
+The D1 outbox stores the booking reference, recipient role and state, but not a copy
+of the email address or message. Each target is queued once and claimed before a
+send; an ambiguous outcome or a database failure after submission is retained for
+owner review and is never automatically resent. A gateway may report `rejected` only
+when it knows the provider did not accept the message; timeouts and ambiguous results
+must be `unknown`. `accepted` means accepted by the provider, not delivered. The
+private inbox identifies pending, in-progress, uncertain and rejected notices without
+offering a resend action. An explicit provider-specific recovery procedure is still
+needed before activating email. Removing an enquiry cancels unclaimed notifications,
+but cannot recall a send already in progress or cancel a calendar event. Old terminal
+notices without an enquiry are cleaned after 90 days on subsequent traffic; uncertain
+or in-progress notices and their booking records are retained for review.
+
 Complete the OpenAI Developers secure picker and confirmed local destination to
 provision `OPENAI_API_KEY`; never paste keys into chat, source or a browser bundle.
 Configure the same key as a secret through the native Sites environment settings,

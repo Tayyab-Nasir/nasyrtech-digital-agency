@@ -52,3 +52,15 @@ export const assistantBookings = sqliteTable('assistant_bookings', {
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
 }, table => [index('assistant_bookings_availability').on(table.calendarKey, table.startAt, table.endAt, table.state), index('assistant_bookings_session').on(table.sessionHash, table.createdAt)]);
+
+// Delivery records keep status and provider references only; recipient details
+// remain in the consented enquiry and are not duplicated into the queue.
+export const assistantNotifications = sqliteTable('assistant_notifications', {
+  id: text('id').primaryKey(),
+  bookingId: text('booking_id').notNull(),
+  recipientRole: text('recipient_role').notNull(),
+  state: text('state').notNull(),
+  providerReference: text('provider_reference').notNull().default(''),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+}, table => [uniqueIndex('assistant_notification_target').on(table.bookingId, table.recipientRole), index('assistant_notification_review').on(table.state, table.updatedAt)]);

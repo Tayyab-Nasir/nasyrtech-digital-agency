@@ -4,6 +4,8 @@ import { answerGuide } from './guide';
 import { bookMeeting, calendarKey, findMeetingSlots, reconcileMeeting } from './booking';
 import type { CalendarGateway } from './booking';
 import type { MeetingPolicy } from './google-calendar';
+import { dispatchMeetingNotifications, notificationSettingsReady } from './notifications';
+import type { NotificationSettings } from './notifications';
 import type { ProviderEnv } from './provider';
 import { HttpError, specialists, validateChat, validateLead } from './validation';
 import { catalog, catalogBySlug, specialistFor } from './catalog';
@@ -79,11 +81,23 @@ async function createLead(request: Request, env: AssistantEnv, session: Session,
 }
 async function cleanup(env: AssistantEnv, now: number) {
   const expired=['assistant_sessions','assistant_limits','assistant_leads'].map(table=>env.DB.prepare(`DELETE FROM ${table} WHERE rowid IN (SELECT rowid FROM ${table} WHERE expires_at < ? LIMIT 100)`).bind(now));
+  const cancelPending=env.DB.prepare(`UPDATE assistant_notifications SET state='cancelled',updated_at=? WHERE rowid IN
+    (SELECT n.rowid FROM assistant_notifications n WHERE n.state='pending' AND NOT EXISTS
+      (SELECT 1 FROM assistant_leads l WHERE l.id=n.booking_id AND l.expires_at > ?) LIMIT 100)`).bind(now,now);
   const settled=env.DB.prepare(`DELETE FROM assistant_bookings WHERE rowid IN (SELECT b.rowid FROM assistant_bookings b
     WHERE (b.state IN ('confirmed','cancelled','rejected','unavailable','expired') OR (b.state = 'held' AND b.hold_until < ?))
-    AND b.updated_at < ? AND b.end_at < ? AND NOT EXISTS (SELECT 1 FROM assistant_leads l WHERE l.id = b.id) LIMIT 100)`)
+    AND b.updated_at < ? AND b.end_at < ? AND NOT EXISTS (SELECT 1 FROM assistant_leads l WHERE l.id = b.id)
+    AND NOT EXISTS (SELECT 1 FROM assistant_notifications n WHERE n.booking_id=b.id AND n.state IN ('pending','sending','uncertain')) LIMIT 100)`)
     .bind(now,now-90*86400000,now-90*86400000);
-  await env.DB.batch([...expired,settled]);
+  const notices=env.DB.prepare(`DELETE FROM assistant_notifications WHERE rowid IN (SELECT n.rowid FROM assistant_notifications n
+    WHERE n.state IN ('accepted','rejected','cancelled') AND n.updated_at < ?
+    AND NOT EXISTS (SELECT 1 FROM assistant_leads l WHERE l.id=n.booking_id) LIMIT 100)`).bind(now-90*86400000);
+  await env.DB.batch([...expired,cancelPending,notices,settled]);
+}
+async function maybeDispatchNotifications(db:D1Database,bookingId:string,settings:NotificationSettings|undefined,ctx?:{waitUntil(promise:Promise<unknown>):void}) {
+  if(!settings||!notificationSettingsReady(settings))return;
+  const task=dispatchMeetingNotifications(db,bookingId,settings).catch(()=>undefined);
+  if(ctx)ctx.waitUntil(task);else await task;
 }
 function ownerIdentity(request: Request, env: AssistantEnv) {
   // These identity headers are set by Sites dispatch after ChatGPT sign-in.
@@ -97,6 +111,7 @@ function ownerIdentity(request: Request, env: AssistantEnv) {
 }
 type LeadRow = {id:string;created_at:number;[key:string]:unknown};
 type ReviewRow = {id:string;start_at:number;end_at:number;state:string;conference:string;updated_at:number;has_enquiry:number};
+type NotificationReviewRow = {id:string;booking_id:string;recipient_role:string;state:string;updated_at:number;has_enquiry:number};
 async function listOwnerLeads(request: Request, db: D1Database, now: number) {
   const cursor=new URL(request.url).searchParams.get('cursor');
   let params: (number|string)[]=[now];
@@ -108,7 +123,9 @@ async function listOwnerLeads(request: Request, db: D1Database, now: number) {
     filter=' AND (l.created_at < ? OR (l.created_at = ? AND l.id < ?))';params=[now,at,at,match[2]];
   }
   const result=await db.prepare(`SELECT l.id, l.first_name, l.last_name, l.email, l.phone, l.company, l.website, l.offering, l.plan, l.specialist, l.brief, l.timezone, l.preferred_time, l.preferred_at, l.status, l.consent_version, l.created_at,
-    b.state AS booking_state, b.hold_until AS booking_hold_until, b.conference AS booking_conference, b.meet_url AS booking_meet_url
+    b.state AS booking_state, b.hold_until AS booking_hold_until, b.conference AS booking_conference, b.meet_url AS booking_meet_url,
+    (SELECT state FROM assistant_notifications n WHERE n.booking_id=l.id AND n.recipient_role='visitor') AS visitor_email_state,
+    (SELECT state FROM assistant_notifications n WHERE n.booking_id=l.id AND n.recipient_role='owner') AS owner_email_state
     FROM assistant_leads l LEFT JOIN assistant_bookings b ON b.id = l.id AND b.session_hash = l.session_hash
     WHERE l.expires_at > ?${filter} ORDER BY l.created_at DESC, l.id DESC LIMIT 51`).bind(...params).all<LeadRow>();
   const rows=result.results.slice(0,50);
@@ -133,8 +150,26 @@ async function listBookingReview(request: Request, db: D1Database, now: number) 
   return {bookings:rows.map(({id,start_at,end_at,state,conference,updated_at,has_enquiry})=>({reference:`NT-${id}`,start:start_at,end:end_at,state,conference,updatedAt:updated_at,hasEnquiry:Boolean(has_enquiry)})),
     nextCursor:result.results.length>50&&last?`${last.updated_at}.${last.id}`:null};
 }
+async function listNotificationReview(request: Request, db: D1Database, now: number) {
+  const cursor=new URL(request.url).searchParams.get('cursor');
+  const params:(number|string)[]=[now];let filter='';
+  if(cursor){
+    const match=cursor.match(/^(\d{1,16})\.([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/i);
+    const at=match?Number(match[1]):NaN;
+    if(!match||!Number.isSafeInteger(at))throw new HttpError(400,'invalid_cursor','The review page is unavailable. Refresh and try again.');
+    filter=' AND (n.updated_at < ? OR (n.updated_at = ? AND n.id < ?))';params.push(at,at,match[2]);
+  }
+  const result=await db.prepare(`SELECT n.id,n.booking_id,n.recipient_role,n.state,n.updated_at,
+    CASE WHEN l.id IS NOT NULL AND l.expires_at > ? THEN 1 ELSE 0 END AS has_enquiry
+    FROM assistant_notifications n LEFT JOIN assistant_leads l ON l.id=n.booking_id
+    WHERE n.state IN ('pending','sending','uncertain','rejected')${filter}
+    ORDER BY n.updated_at DESC,n.id DESC LIMIT 51`).bind(...params).all<NotificationReviewRow>();
+  const rows=result.results.slice(0,50),last=rows.at(-1);
+  return {notifications:rows.map(({booking_id,recipient_role,state,updated_at,has_enquiry})=>({reference:`NT-${booking_id}`,recipientRole:recipient_role,state,updatedAt:updated_at,hasEnquiry:Boolean(has_enquiry)})),
+    nextCursor:result.results.length>50&&last?`${last.updated_at}.${last.id}`:null};
+}
 
-export async function handleAssistant(request: Request, env: AssistantEnv, ctx?: {waitUntil(promise: Promise<unknown>): void}, fetcher: typeof fetch = fetch, scheduling?: SchedulingDependencies): Promise<Response> {
+export async function handleAssistant(request: Request, env: AssistantEnv, ctx?: {waitUntil(promise: Promise<unknown>): void}, fetcher: typeof fetch = fetch, scheduling?: SchedulingDependencies, notifications?:NotificationSettings): Promise<Response> {
   const path = new URL(request.url).pathname;
   const now = Date.now();
   try {
@@ -154,14 +189,14 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       }
       if (ctx) ctx.waitUntil(cleanup(env,now).catch(()=>undefined));
       const schedulingSpecialists=specialists.filter(specialist=>Boolean(scheduling?.specialists[specialist]));
-      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(env.OPENAI_API_KEY),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:false,schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
+      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(env.OPENAI_API_KEY),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:schedulingSpecialists.length>0&&notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
       return json(config,200,setCookie?{'Set-Cookie':setCookie}:{});
     }
     if (path==='/api/assistant/admin/session' && request.method==='GET') {
       const identity=ownerIdentity(request,env);
       return json(identity.authorized?{...identity,calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist])))}:identity);
     }
-    if ((request.method==='GET'&&['/api/assistant/admin/leads','/api/assistant/admin/booking-review'].includes(path))
+    if ((request.method==='GET'&&['/api/assistant/admin/leads','/api/assistant/admin/booking-review','/api/assistant/admin/notification-review'].includes(path))
       ||(request.method==='POST'&&path==='/api/assistant/admin/reconcile')) {
       const identity=ownerIdentity(request,env);
       if(!identity.authorized){
@@ -170,6 +205,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       }
       if(path==='/api/assistant/admin/leads'&&request.method==='GET')return json(await listOwnerLeads(request,env.DB,now));
       if(path==='/api/assistant/admin/booking-review'&&request.method==='GET')return json(await listBookingReview(request,env.DB,now));
+      if(path==='/api/assistant/admin/notification-review'&&request.method==='GET')return json(await listNotificationReview(request,env.DB,now));
       if(path==='/api/assistant/admin/reconcile'&&request.method==='POST'){
         if(request.headers.get('Origin')!==new URL(request.url).origin)throw new HttpError(403,'origin_rejected','Please open the studio inbox on the NasyrTech website.');
         await requireSession(request,env,now);
@@ -187,7 +223,9 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
         if(!selected)throw new HttpError(503,'calendar_unavailable','The calendar for this booking is not connected.');
         const requestForBooking={leadId:row.id,sessionHash:row.session_hash,calendarId:selected.calendarId,ownerEmail:selected.ownerEmail,
           slot:{start:row.start_at,end:row.end_at},policy:selected.policy,visitorConfirmed:true};
-        return json(await reconcileMeeting(env.DB,selected.gateway,requestForBooking,Date.now,true));
+        const result=await reconcileMeeting(env.DB,selected.gateway,requestForBooking,Date.now,true);
+        if(result.state==='confirmed'&&result.conference==='ready')await maybeDispatchNotifications(env.DB,row.id,notifications,ctx);
+        return json(result);
       }
       return json({error:'not_found',message:'That assistant endpoint is unavailable.'},404);
     }
@@ -196,12 +234,13 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       const {messages,page}=validateChat(await bodyJSON(request));
       await consume(env.DB,`chat-ip:${ip||`session:${session.hash}`}`,20,3600000,now);
       await consume(env.DB,`chat-session:${session.hash}`,40,sessionMs,now);
-      if (!env.OPENAI_API_KEY) return json(answerGuide(messages,page));
+      const capabilities={calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:notificationSettingsReady(notifications)&&Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist])))};
+      if (!env.OPENAI_API_KEY) return json(answerGuide(messages,page,capabilities.calendarConnected));
       const maximum = Math.max(1, Math.min(2000,Number(env.CHAT_DAILY_LIMIT)||250));
       await consume(env.DB,'chat-global',maximum,86400000,now);
       const lock = await env.DB.prepare('UPDATE assistant_sessions SET locked_until = ? WHERE token_hash = ? AND locked_until < ?').bind(now+35000,session.hash,now).run();
       if (!lock.meta.changes) throw new HttpError(409,'reply_pending','Please wait for the current reply.');
-      try { return json(await answerChat(env,messages,page,fetcher)); }
+      try { return json(await answerChat(env,messages,page,fetcher,capabilities)); }
       finally { await env.DB.prepare('UPDATE assistant_sessions SET locked_until = 0 WHERE token_hash = ?').bind(session.hash).run(); }
     }
     if (request.method==='POST' && path==='/api/assistant/leads') {
@@ -241,11 +280,17 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       const result=path==='/api/assistant/book'
         ?await bookMeeting(env.DB,service.gateway,bookingRequest)
         :await reconcileMeeting(env.DB,service.gateway,bookingRequest);
+      if(result.state==='confirmed'&&result.conference==='ready')await maybeDispatchNotifications(env.DB,leadId,notifications,ctx);
       return json(result);
     }
     if (request.method==='DELETE' && /^\/api\/assistant\/leads\/NT-[a-f0-9-]{36}$/i.test(path)) {
       const session=await requireSession(request,env,now);
-      const removed=await env.DB.prepare('DELETE FROM assistant_leads WHERE id = ? AND session_hash = ?').bind(path.split('/').at(-1)!.slice(3),session.hash).run();
+      const id=path.split('/').at(-1)!.slice(3);
+      const [,removed]=await env.DB.batch([
+        env.DB.prepare(`UPDATE assistant_notifications SET state='cancelled',updated_at=? WHERE state='pending' AND booking_id IN
+          (SELECT id FROM assistant_leads WHERE id=? AND session_hash=?)`).bind(now,id,session.hash),
+        env.DB.prepare('DELETE FROM assistant_leads WHERE id = ? AND session_hash = ?').bind(id,session.hash),
+      ]);
       if(!removed.meta.changes)throw new HttpError(404,'request_not_found','This request is not available in the current chat session.');
       return json({deleted:true});
     }

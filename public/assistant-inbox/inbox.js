@@ -7,6 +7,9 @@ let loading = false;
 let reviewCursor = null;
 let reviewLoaded = 0;
 let reviewLoading = false;
+let noticeCursor = null;
+let noticeLoaded = 0;
+let noticeLoading = false;
 let calendarConnected = false;
 
 function element(tag, text, className) {
@@ -86,6 +89,9 @@ function card(item) {
     const meet=item.booking_conference==='ready'?safeMeet(item.booking_meet_url):null;
     addDetail(details,'MEET',meet?'Open Google Meet':`Link ${item.booking_conference==='ready'?'unavailable':item.booking_conference||'pending'}`,meet);
   }
+  const emailStates={pending:'Pending',sending:'Sending; review if it does not finish',accepted:'Accepted by provider; delivery not verified',uncertain:'Outcome uncertain; needs review',rejected:'Not accepted by provider',cancelled:'Cancelled'};
+  addDetail(details,'VISITOR NOTIFICATION',emailStates[item.visitor_email_state]);
+  addDetail(details,'STUDIO NOTIFICATION',emailStates[item.owner_email_state]);
   article.append(details);
   const bottom=element('div',null,'card-bottom');
   bottom.append(element('span',`Reference NT-${item.id}`));
@@ -106,7 +112,7 @@ async function checkBooking(reference,button,message) {
       announce(message.textContent);return;
     }
     announce(result.state==='cancelled'?'The calendar event is cancelled.':'Calendar status updated.');
-    await Promise.all([load(true),loadReview(true)]);
+    await Promise.all([load(true),loadReview(true),loadNotices(true)]);
   } catch(error) {
     message.textContent=error instanceof Error?error.message:'The calendar could not be checked.';
     announce('The calendar could not be checked.');
@@ -126,11 +132,20 @@ function reviewItem(item) {
   } else action.append(element('p','Connect the studio calendar to check this booking.'));
   action.append(message);row.append(details,action);return row;
 }
+function noticeItem(item) {
+  const row=element('article',null,'review-item');
+  const details=element('div',null,'review-copy');
+  const state={pending:'Notification pending',sending:'Notification in progress',uncertain:'Notification outcome uncertain',rejected:'Notification not accepted'}[item.state]||'Notification needs review';
+  details.append(element('strong',state),element('p',`${item.reference} · ${item.recipientRole==='visitor'?'Visitor':'Studio'} · ${utcInstant(item.updatedAt)||'Time unavailable'}`));
+  if(!item.hasEnquiry)details.append(element('p','The original enquiry details were removed or expired.'));
+  row.append(details,element('p','Check the email provider before taking action. This notice will not be resent automatically.','review-action'));
+  return row;
+}
 function inboxShell() {
   const toolbar=element('div',null,'toolbar');
   const count=element('p','Loading enquiries…');count.id='inbox-count';
   const actions=element('div',null,'toolbar-actions');
-  const refresh=element('button','Refresh ↻','secondary');refresh.type='button';refresh.addEventListener('click',()=>load(true));
+  const refresh=element('button','Refresh ↻','secondary');refresh.type='button';refresh.addEventListener('click',()=>Promise.all([load(true),loadReview(true),loadNotices(true)]));
   actions.append(refresh,link('Sign out ↗','/signout-with-chatgpt?return_to=%2Fassistant-inbox%2F'));
   toolbar.append(count,actions);
   const review=element('section',null,'review');review.id='booking-review';review.hidden=true;
@@ -140,11 +155,33 @@ function inboxShell() {
   const reviewMessage=element('p','','message');reviewMessage.id='booking-review-message';reviewMessage.setAttribute('role','alert');
   const reviewMore=element('button','Load more bookings ↓','secondary');reviewMore.type='button';reviewMore.id='booking-review-more';reviewMore.hidden=true;reviewMore.addEventListener('click',()=>loadReview(false));
   review.append(reviewHeader,reviewItems,reviewMessage,reviewMore);
+  const notices=element('section',null,'review');notices.id='notification-review';notices.hidden=true;
+  const noticeHeader=element('div',null,'review-header');noticeHeader.append(element('div',null,'review-title'),element('p','Provider acceptance does not confirm delivery.'));
+  noticeHeader.firstChild.append(element('span','EMAIL FOLLOW-UP','eyebrow'),element('h2','Notifications to check.'));
+  const noticeItems=element('div',null,'review-items');noticeItems.id='notification-review-items';
+  const noticeMessage=element('p','','message');noticeMessage.id='notification-review-message';noticeMessage.setAttribute('role','alert');
+  const noticeMore=element('button','Load more notifications ↓','secondary');noticeMore.type='button';noticeMore.id='notification-review-more';noticeMore.hidden=true;noticeMore.addEventListener('click',()=>loadNotices(false));
+  notices.append(noticeHeader,noticeItems,noticeMessage,noticeMore);
   const cards=element('div',null,'cards');cards.id='inbox-cards';
   const message=element('p','','message');message.id='inbox-message';message.setAttribute('role','alert');
   const moreWrap=element('div',null,'more-wrap');
   const more=element('button','Load more enquiries ↓','secondary');more.type='button';more.id='inbox-more';more.hidden=true;more.addEventListener('click',()=>load(false));
-  moreWrap.append(more);inbox.replaceChildren(toolbar,review,cards,message,moreWrap);
+  moreWrap.append(more);inbox.replaceChildren(toolbar,review,notices,cards,message,moreWrap);
+}
+async function loadNotices(reset) {
+  if(noticeLoading)return;
+  noticeLoading=true;
+  const section=document.getElementById('notification-review'),items=document.getElementById('notification-review-items'),message=document.getElementById('notification-review-message'),more=document.getElementById('notification-review-more');
+  message.textContent='';more.disabled=true;
+  try {
+    const path='/api/assistant/admin/notification-review'+(!reset&&noticeCursor?`?cursor=${encodeURIComponent(noticeCursor)}`:'');
+    const data=await read(path);
+    if(reset){items.replaceChildren();noticeLoaded=0;}
+    for(const item of data.notifications)items.append(noticeItem(item));
+    noticeLoaded+=data.notifications.length;noticeCursor=data.nextCursor;
+    section.hidden=noticeLoaded===0;more.hidden=!noticeCursor;
+  }catch(error){section.hidden=false;message.textContent=error instanceof Error?error.message:'Notification review could not be reached.';more.hidden=true;}
+  finally{noticeLoading=false;more.disabled=false;}
 }
 async function loadReview(reset) {
   if(reviewLoading)return;
@@ -193,7 +230,7 @@ async function start() {
       gate('One last connection.',[element('p','The studio inbox still needs to be linked to the approved owner account.'),element('p','Use the account ID below to complete the server configuration.'),id,element('p','This identifier belongs to your account on this site.','detail')],link('Sign out ↗','/signout-with-chatgpt?return_to=%2Fassistant-inbox%2F','secondary'));
     } else if(!session.authorized){
       gate('This inbox is private.',[element('p','This account does not have access to the studio inbox. Sign in with the approved owner account to continue.')],link('Sign out ↗','/signout-with-chatgpt?return_to=%2Fassistant-inbox%2F','secondary'));
-    } else { calendarConnected=session.calendarConnected===true;inboxShell();await Promise.all([load(true),loadReview(true)]); }
+    } else { calendarConnected=session.calendarConnected===true;inboxShell();await Promise.all([load(true),loadReview(true),loadNotices(true)]); }
   } catch(error) {
     gate('The inbox is unavailable.',[element('p',error instanceof Error?error.message:'Please try again shortly.')],link('Reload page ↻','/assistant-inbox/','secondary'));
   }
