@@ -6,6 +6,9 @@ import type { AssistantConfig, AssistantOffering, AssistantReply, ChatTurn, Lead
 import './assistant-panel.css';
 
 type Message = {id:string; role:ChatTurn['role']; text:string; result?:AssistantReply};
+class AssistantRequestError extends Error {
+  constructor(public code:string,message:string){super(message);}
+}
 const storageKey='nt-assistant-conversation-v1';
 const specialistNames: Record<Specialist,string>={consultant:'Project consultant',designer:'Brand / UI designer',developer:'Website / app developer',marketing:'Marketing specialist',animation:'Animation specialist',ai:'AI solutions specialist'};
 const starterPrompts=['I want to redesign my website','Help me compare packages','I need AI automation'];
@@ -65,6 +68,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const [input,setInput]=useState('');
   const [pending,setPending]=useState(false);
   const [error,setError]=useState('');
+  const [requestChanged,setRequestChanged]=useState(false);
   const [mode,setMode]=useState<'chat'|'form'|'receipt'>('chat');
   const [meeting,setMeeting]=useState(false);
   const [selection,setSelection]=useState({offering:'',plan:'',specialist:'consultant' as Specialist});
@@ -83,6 +87,8 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const [bookingChoice,setBookingChoice]=useState<{start:number;specialist:Specialist}|null>(null);
   const scroll=useRef<HTMLDivElement>(null);
   const composer=useRef<HTMLTextAreaElement>(null);
+  const formError=useRef<HTMLDivElement>(null);
+  const formSubmit=useRef<HTMLButtonElement>(null);
   const openRef=useRef(open);
   const formTitle=useRef<HTMLHeadingElement>(null);
   const formKey=useRef(crypto.randomUUID());
@@ -103,6 +109,14 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   useEffect(()=>{try{sessionStorage.setItem(storageKey,JSON.stringify({savedAt:Date.now(),messages:messages.slice(-12)}));}catch{/* storage is optional */}},[messages]);
   useEffect(()=>{if(mode==='chat'&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[messages,pending,mode]);
+  useEffect(()=>{
+    if(mode!=='form'||!error)return;
+    const frame=requestAnimationFrame(()=>{
+      if(requestChanged)formError.current?.querySelector('button')?.focus({preventScroll:true});
+      formError.current?.scrollIntoView({block:'nearest'});
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[error,mode,requestChanged]);
   async function connect() {
     const response=await fetch('/api/assistant/config',{credentials:'same-origin',cache:'no-store'});
     const data=await response.json();
@@ -116,7 +130,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     let response=await send();
     if(response.status===401){current=await connect();response=await send();}
     const data=await response.json();
-    if(!response.ok)throw new Error(data.message||'This request could not be completed. Please retry.');
+    if(!response.ok)throw new AssistantRequestError(typeof data.error==='string'?data.error:'request_failed',data.message||'This request could not be completed. Please retry.');
     return data;
   }
   async function send(text:string,retry=false) {
@@ -135,7 +149,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     finally{busy.current=false;if(mounted.current)setPending(false);}
   }
   const handoff=(wantMeeting:boolean,item?:AssistantOffering,plan='')=>{
-    setError('');setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
+    setError('');setRequestChanged(false);setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
     setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);setBooking(null);setBookingChoice(null);
     if(item)setSelection({offering:item.slug,plan,specialist:config?.offerings.find(offering=>offering.slug===item.slug)?.specialist||'consultant'});
     if(scroll.current)scroll.current.scrollTop=0;
@@ -160,7 +174,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     finally{busy.current=false;setPending(false);}
   }
   async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(busy.current)return;
+    event.preventDefault();if(busy.current||requestChanged)return;
     const form=new FormData(event.currentTarget);
     const selected=useSlots?Number(slotStart):NaN;
     const preferredTime=useSlots?localTime(selected,timezone):meeting?String(form.get('preferredTime')||''):'';
@@ -176,13 +190,16 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
       }else{setBooking(null);setBookingChoice(null);}
       setMode('receipt');if(!openRef.current)onUnread();
     }
-    catch(reason){setError(reason instanceof Error?reason.message:'Your request was not saved. Please retry.');}
+    catch(reason){
+      if(reason instanceof AssistantRequestError&&reason.code==='request_changed')setRequestChanged(true);
+      setError(reason instanceof AssistantRequestError?reason.message:'We could not confirm whether your request was saved. Retrying unchanged details on this form during the same session avoids a duplicate.');
+    }
     finally{busy.current=false;setPending(false);}
   }
   const last=messages.at(-1);
   const meetUrl=safeMeetUrl(booking?.meetUrl);
   return <section id="nt-assistant-panel" className="nt-panel" role="dialog" aria-label="NasyrTech studio assistant" hidden={!open} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onMinimize();}}}>
-    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?.aiAvailable?'AI studio assistant':'Studio guide'}</p></div><button onClick={()=>{if(!pending){setMessages([]);setMode('chat');setError('');setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
+    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?.aiAvailable?'AI studio assistant':'Studio guide'}</p></div><button onClick={()=>{if(!pending){setMessages([]);setMode('chat');setError('');setRequestChanged(false);setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
     <div className="nt-panel-nav"><span>{mode==='chat'?'YOUR IDEA. OUR NEXT CONVERSATION.':mode==='form'?'A LITTLE CONTEXT GOES A LONG WAY.':'YOUR NEXT STEP.'}</span><button onClick={()=>setPrivacy(!privacy)} aria-expanded={privacy} aria-label="Chat privacy information"><ShieldCheck size={17}/></button></div>
     {privacy&&<div className="nt-privacy"><strong>You choose what to share.</strong><p>{config?.aiAvailable?'Chat messages are processed by OpenAI.':'Guided replies use our service catalog; AI replies are not connected yet.'} This tab can restore your chat, including anything you type, for up to 30 minutes after your last message; New conversation clears it. The studio receives the details in your request form only when you submit it. No payment details or passwords, please.</p><button onClick={()=>setPrivacy(false)}>Got it</button></div>}
     <div className="nt-panel-scroll" ref={scroll} data-native-scroll>
@@ -220,8 +237,8 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
           <label className="nt-trap" aria-hidden="true">Leave this empty<input name="websiteTrap" tabIndex={-1} autoComplete="off"/></label>
           <label className="nt-checkbox nt-consent"><input type="checkbox" name="consent" required/><span>I agree to send these details to NasyrTech for a follow-up about my project or meeting request.{useSlots?' I agree to share my email, selected service and specialist with Google Calendar to request meeting invitations.':''}{useSlots&&config?.emailConnected?' I agree to meeting notifications being sent to me and the studio.':''}</span></label>
           <div className="nt-form-note"><ShieldCheck size={16}/><p>{useSlots?'Selecting Book meeting submits your project request and attempts to reserve this time. Invitations are requested through Google Calendar.':'Your request will be saved; no appointment or email is confirmed here.'}</p></div>
-          {error&&<p className="nt-error" role="alert">{error}</p>}
-          <button type="submit" className="nt-primary" disabled={pending||!config?.leadCapture||(useSlots&&!slotStart)}>{pending?'Saving your request…':useSlots?'Book meeting':meeting?'Send meeting request':'Send project enquiry'}<ArrowUpRight size={18}/></button>
+          {error&&<div ref={formError} className="nt-error" role="alert"><p>{error}</p>{requestChanged&&<button type="button" onClick={()=>{formKey.current=crypto.randomUUID();setRequestChanged(false);setError('');requestAnimationFrame(()=>formSubmit.current?.focus());}}>Keep these details for a new request</button>}</div>}
+          <button ref={formSubmit} type="submit" className="nt-primary" disabled={pending||requestChanged||!config?.leadCapture||(useSlots&&!slotStart)}>{pending?'Saving your request…':useSlots?'Book meeting':meeting?'Send meeting request':'Send project enquiry'}<ArrowUpRight size={18}/></button>
         </form>
       </>:<div className="nt-receipt">
         <span className="nt-receipt-icon">{!deleted&&booking?.state==='cancelled'?<WarningCircle size={40} weight="light"/>:<CheckCircle size={40} weight="light"/>}</span><span className="nt-eyebrow">{deleted?'REQUEST REMOVED':booking?.state==='cancelled'?'MEETING UPDATE':'REQUEST SAVED'}</span>

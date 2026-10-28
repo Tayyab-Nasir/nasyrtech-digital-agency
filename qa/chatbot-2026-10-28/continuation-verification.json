@@ -1,7 +1,7 @@
 {
   "status": "work_in_progress_not_deployed",
   "base_site": {"version":23,"audience":"public","commit":"5830f1f3e1dd5df5e154e0e10dc357d66eec5074"},
-  "tests": {"passed":62,"failed":0,"backend_line_coverage_percent":99.14,"backend_branch_coverage_percent":86.97,"backend_function_coverage_percent":96.32,"lint":"not configured in package scripts"},
+  "tests": {"passed":64,"failed":0,"backend_line_coverage_percent":99.15,"backend_branch_coverage_percent":86.72,"backend_function_coverage_percent":96.40,"lint":"not configured in package scripts"},
   "catalog": {"service_pages_checked":85,"published_plans":255,"comparison_source":"site catalog","website_price_match":[1499,2499,4999]},
   "site_regression": {"public_documents":123,"internal_links":6039,"status":"passed","private_inbox":"noindex and omitted from public sitemap"},
   "browser_checks": {
@@ -16,6 +16,7 @@
     "connected_notification_consent_fixture": {"widths":[390,320],"calendar_and_email":"synthetic responses only","explicit_consent_visible":true,"in_flight_removal_disclosed":true,"delivery_not_claimed":true,"horizontal_overflow":false,"page_errors":0},
     "cancelled_booking_fixture": {"widths":[390,320],"calendar":"synthetic responses only","neutral_status_and_removal_explanation":true,"no_false_confirmed_meeting":true,"horizontal_overflow":false,"page_errors":0},
     "handoff_and_accessibility_fixture": {"widths":[390,320],"provider":"synthetic responses only","project_and_meeting_handoffs_distinct":true,"new_conversation_clears_previous_selection_and_form":true,"cancelled_booking_screen_reader_status_correct":true,"horizontal_overflow":false,"page_errors":0},
+    "enquiry_retry_recovery": {"widths":[390,320],"storage":"actual local D1 with synthetic enquiries and interrupted response","earlier_reference_shown":true,"changed_request_requires_explicit_new_request":true,"form_details_preserved":true,"recovery_action_focused_and_visible":true,"focus_returns_to_submit":"verified separately using synthetic response","both_test_enquiries_removed":true,"horizontal_overflow":false,"page_errors":0},
     "local_guide_and_enquiry_recheck": {"width":390,"provider":"actual local worker and D1","guide_and_catalog_prices_visible":true,"synthetic_enquiry_saved_and_removed":true,"email_disconnected_disclosed":true,"prior_local_test_rate_limit_exhausted":"passed using a fresh synthetic test IP; limit not bypassed in code","page_errors":0},
     "inbox": {"widths":[1440,320,390],"identity":"synthetic fixture for signed-in states","anonymous_request":"actual local worker rejects it","pagination":"passed","user_content_rendered_as_text":"passed","javascript_links_and_injected_images":0},
     "unread_popup_and_keyboard": "passed",

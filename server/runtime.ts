@@ -1,4 +1,4 @@
-import type { AssistantConfig, LeadReceipt, Specialist } from '../shared/assistant';
+import type { AssistantConfig, LeadInput, LeadReceipt, Specialist } from '../shared/assistant';
 import { answerChat } from './provider';
 import { answerGuide } from './guide';
 import { bookMeeting, calendarKey, findMeetingSlots, reconcileMeeting } from './booking';
@@ -66,18 +66,29 @@ function receipt(id: string, status: string): LeadReceipt {
     message:status==='meeting_requested' ? 'Your meeting request is saved. Your preferred time is awaiting team confirmation; no invitation or email has been sent yet.' : 'Your project enquiry is saved for the NasyrTech team. Email follow-up is not connected yet. Keep this reference or download your request.',
   };
 }
+type SavedLead = {id:string;status:string;first_name:string;last_name:string;email:string;phone:string;company:string;website:string;offering:string;plan:string;specialist:string;brief:string;timezone:string;preferred_time:string;preferred_at:number|null};
+async function findSavedLead(db:D1Database,sessionHash:string,idempotencyKey:string) {
+  return db.prepare(`SELECT id,status,first_name,last_name,email,phone,company,website,offering,plan,specialist,brief,timezone,preferred_time,preferred_at
+    FROM assistant_leads WHERE session_hash = ? AND idempotency_key = ?`).bind(sessionHash,idempotencyKey).first<SavedLead>();
+}
+function requireSameLead(saved:SavedLead,lead:LeadInput) {
+  const actual=[saved.first_name,saved.last_name,saved.email,saved.phone,saved.company,saved.website,saved.offering,saved.plan,saved.specialist,saved.brief,saved.timezone,saved.preferred_time,saved.preferred_at];
+  const submitted=[lead.firstName,lead.lastName,lead.email,lead.phone,lead.company,lead.website,lead.offering,lead.plan,lead.specialist,lead.brief,lead.timezone,lead.preferredTime,lead.preferredInstant??null];
+  if(actual.some((value,index)=>value!==submitted[index]))throw new HttpError(409,'request_changed',`An earlier version was already saved as NT-${saved.id}. To send your changes, start a new request.`);
+}
 async function createLead(request: Request, env: AssistantEnv, session: Session, ip: string, now: number) {
   const lead = validateLead(await bodyJSON(request),now);
-  const existing = await env.DB.prepare('SELECT id, status FROM assistant_leads WHERE session_hash = ? AND idempotency_key = ?').bind(session.hash,lead.idempotencyKey).first<{id:string;status:string}>();
-  if (existing) return json(receipt(existing.id,existing.status));
+  const existing = await findSavedLead(env.DB,session.hash,lead.idempotencyKey);
+  if (existing) {requireSameLead(existing,lead);return json(receipt(existing.id,existing.status));}
   await consume(env.DB,`lead:${ip}`,5,3600000,now);
   const id = crypto.randomUUID();
   const status = lead.preferredTime ? 'meeting_requested' : 'received';
-  await env.DB.prepare(`INSERT INTO assistant_leads (id, session_hash, idempotency_key, first_name, last_name, email, phone, company, website, offering, plan, specialist, brief, timezone, preferred_time, preferred_at, status, consent_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(session_hash, idempotency_key) DO NOTHING`)
+  const inserted=await env.DB.prepare(`INSERT INTO assistant_leads (id, session_hash, idempotency_key, first_name, last_name, email, phone, company, website, offering, plan, specialist, brief, timezone, preferred_time, preferred_at, status, consent_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(session_hash, idempotency_key) DO NOTHING`)
     .bind(id,session.hash,lead.idempotencyKey,lead.firstName,lead.lastName,lead.email,lead.phone,lead.company,lead.website,lead.offering,lead.plan,lead.specialist,lead.brief,lead.timezone,lead.preferredTime,lead.preferredInstant,status,'2026-10-28',now,now+90*86400000).run();
-  const saved = await env.DB.prepare('SELECT id, status FROM assistant_leads WHERE session_hash = ? AND idempotency_key = ?').bind(session.hash,lead.idempotencyKey).first<{id:string;status:string}>();
+  const saved = await findSavedLead(env.DB,session.hash,lead.idempotencyKey);
   if (!saved) throw new HttpError(503,'save_failed','Your request was not saved. Please try again.');
-  return json(receipt(saved.id,saved.status),201);
+  requireSameLead(saved,lead);
+  return json(receipt(saved.id,saved.status),inserted.meta.changes?201:200);
 }
 async function cleanup(env: AssistantEnv, now: number) {
   const expired=['assistant_sessions','assistant_limits','assistant_leads'].map(table=>env.DB.prepare(`DELETE FROM ${table} WHERE rowid IN (SELECT rowid FROM ${table} WHERE expires_at < ? LIMIT 100)`).bind(now));

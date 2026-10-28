@@ -150,6 +150,27 @@ test('a submitted meeting preference is saved once and never reported as booked 
     assert.deepEqual(session.db.prepare('SELECT state FROM assistant_notifications ORDER BY recipient_role').all().map(row=>row.state),['sending','cancelled']);
   }finally{session.db.close();}
 });
+test('a changed retry cannot silently overwrite or masquerade as an earlier enquiry',async()=>{
+  const session=await setup();try{
+    const original=await handleAssistant(api('leads',lead,session),session.env);assert.equal(original.status,201);const saved=await original.json();
+    const same=await handleAssistant(api('leads',lead,session),session.env);assert.equal(same.status,200);assert.equal((await same.json()).reference,saved.reference);
+    for(const change of [{brief:'An updated and more detailed redesign request.'},{email:'changed@example.test'},{offering:'logo-design',plan:''},{specialist:'designer'},{timezone:'Europe/London'}]){
+      const conflict=await handleAssistant(api('leads',{...lead,...change},session),session.env);assert.equal(conflict.status,409);
+      const body=await conflict.json();assert.equal(body.error,'request_changed');assert(body.message.includes(saved.reference));assert(!body.message.includes(lead.email));
+    }
+    assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,1);
+    const revised={...lead,brief:'An updated and more detailed redesign request.',idempotencyKey:crypto.randomUUID()};
+    const next=await handleAssistant(api('leads',revised,session),session.env);assert.equal(next.status,201);assert.notEqual((await next.json()).reference,saved.reference);
+    assert.equal(session.db.prepare('SELECT brief FROM assistant_leads WHERE idempotency_key = ?').get(revised.idempotencyKey).brief,revised.brief);
+  }finally{session.db.close();}
+});
+test('concurrent different payloads using one request key do not both report success',async()=>{
+  const session=await setup();try{
+    const responses=await Promise.all([handleAssistant(api('leads',lead,session),session.env),handleAssistant(api('leads',{...lead,brief:'A different project request submitted at the same time.'},session),session.env)]);
+    assert.deepEqual(responses.map(response=>response.status).sort(),[201,409]);
+    assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,1);
+  }finally{session.db.close();}
+});
 test('unconfigured AI uses a labelled catalog guide without a provider call',async()=>{
   const session=await setup();try{
     let called=false;const response=await handleAssistant(api('chat',{messages:[{role:'user',content:'I want to redesign my website'}]},session),{...session.env,OPENAI_API_KEY:undefined},undefined,async()=>{called=true;throw new Error('must not call');});

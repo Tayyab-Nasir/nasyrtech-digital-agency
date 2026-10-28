@@ -27,6 +27,10 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
   form details in the widget; it does not delete a request already submitted.
 - D1 persists submitted requests with idempotency, records consent version, and
   supports removal during the same session. It does not persist chat transcripts.
+  A retry with the same request key succeeds only when the submitted details match
+  the saved enquiry. If details changed after an interrupted response, the widget
+  shows the earlier reference and offers an explicit new request without clearing
+  the visitor's form; it never silently treats the revised details as saved.
 - An essential HttpOnly/SameSite cookie and server-held CSRF token protect writes.
   Requests are limited by IP, session and a global daily cap. Inputs have server
   size/type/role validation. Public APIs do not expose saved enquiries.
