@@ -29,6 +29,9 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - Project-enquiry and meeting handoffs open their respective form modes. Starting
   a new conversation clears the prior chat, selection, booking and locally held
   form details in the widget; it does not delete a request already submitted.
+- The last clear service context and specialist are restored with the conversation
+  across page navigation, even when the last reply has no package card. An ambiguous
+  new topic clears the prior service selection instead of carrying it into the form.
 - D1 persists submitted requests with idempotency, records consent version, and
   supports removal during the same session. It does not persist chat transcripts.
   A retry with the same request key succeeds only when the submitted details match

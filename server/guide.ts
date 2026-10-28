@@ -9,7 +9,7 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
   const latest = messages.at(-1)!.content;
   const history = messages.filter(message => message.role === 'user').slice(-5,-1).map(message => message.content);
   const base: AssistantReply = {
-    mode: 'guide', offerings: [], suggestions: ['Explore website design', 'Explore branding', 'Explore AI automation'],
+    mode: 'guide', offerings: [], contextOffering:'', suggestions: ['Explore website design', 'Explore branding', 'Explore AI automation'],
     nextStep: 'question', specialist: 'consultant', sources: [{title: 'Explore all services', href: '/services/'}],
     reply: 'I can guide you through NasyrTech’s published services and packages. What would you like to build or improve?',
   };
@@ -20,7 +20,7 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
       : /\bmarketing\s+specialist\b/i.test(latest) ? 'marketing' : /\banimation\s+specialist\b/i.test(latest) ? 'animation'
         : /\bai\s+specialist\b/i.test(latest) ? 'ai' : undefined;
     return {
-      ...base, offerings: selected, specialist: explicit || (selected[0] ? specialistFor(selected[0].family) : 'consultant'),
+      ...base, offerings: selected, contextOffering:selected.length===1?selected[0].slug:'', specialist: explicit || (selected[0] ? specialistFor(selected[0].family) : 'consultant'),
       reply: calendarConnected
         ? 'You can use the form below to choose an available time if your specialist has a connected calendar. Nothing is booked until you confirm and the booking succeeds.'
         : 'You can request a conversation with a specialist using the form below. Your preferred time is a request; no meeting or invitation is confirmed yet.',
@@ -35,7 +35,7 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
   }
   const item = selected[0];
   return {
-    mode: 'guide', offerings: selected, specialist: specialistFor(item.family), nextStep: 'packages',
+    mode: 'guide', offerings: selected, contextOffering:selected.length===1?item.slug:'', specialist: specialistFor(item.family), nextStep: 'packages',
     reply: selected.length>1
       ? `Here are published options for ${selected.map(option=>option.title).join(' and ')}. Compare the price, scope, timing and exclusions below. What are you hoping to achieve?`
       : `Here is a published option for ${item.title}. Compare the price, scope, timing and exclusions below. What are you hoping to achieve?`,

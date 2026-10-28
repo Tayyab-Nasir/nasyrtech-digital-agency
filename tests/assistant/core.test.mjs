@@ -79,7 +79,8 @@ test('follow-ups use the most recent service and vague requests do not pick an a
   assert.match(answerGuide([{role:'user',content:'I need an app'}],'/').reply,/web app, a mobile app/);
   assert.match(answerGuide([{role:'user',content:'I need a video'}],'/').reply,/What kind of video/);
   assert.equal(answerGuide([{role:'user',content:'I need a video'},{role:'assistant',content:'What kind?'},{role:'user',content:'An explainer video'}],'/').offerings[0]?.slug,'animated-explainer-videos');
-  assert.deepEqual(answerGuide([{role:'user',content:'I need an app'},{role:'assistant',content:'Web or mobile?'},{role:'user',content:'Both web and mobile'}],'/').offerings.map(item=>item.slug),['web-app-development','mobile-app-development']);
+  const both=answerGuide([{role:'user',content:'I need an app'},{role:'assistant',content:'Web or mobile?'},{role:'user',content:'Both web and mobile'}],'/');
+  assert.deepEqual(both.offerings.map(item=>item.slug),['web-app-development','mobile-app-development']);assert.equal(both.contextOffering,'');
 });
 test('every service page grounds follow-up questions in its own package',()=>{
   for(const item of catalogModule.catalog){
@@ -127,6 +128,14 @@ test('provider request is server-owned, does not retain responses, and returns c
   assert.equal(sent.store,false);assert.equal(sent.text.format.strict,true);assert.equal(sent.max_output_tokens,1100);
   assert.equal(result.offerings[0].plans[0].price,catalogModule.catalogBySlug.get('website-design').plans[0].price);
   assert.equal(result.sources[0].href,'/services/website-design/');
+});
+test('a service context survives a conversational AI response without package cards',async()=>{
+  const noCards=modelResult({reply:'What would you like to improve about your site?',offeringSlugs:[],nextStep:'question'});
+  const first=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website redesign'}],'/services/logo-design/',provider(noCards));
+  assert.deepEqual(first.offerings,[]);assert.equal(first.contextOffering,'website-design');
+  const followup=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website redesign'},{role:'assistant',content:'What should improve?'},{role:'user',content:'Can I meet a developer?'}],'/services/logo-design/',provider(modelResult({reply:'You can request a discussion.',offeringSlugs:[],nextStep:'meeting'})));
+  assert.equal(followup.contextOffering,'website-design');assert.equal(followup.nextStep,'meeting');
+  const ambiguous=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need an app'}],'/',provider(noCards));assert.equal(ambiguous.contextOffering,'');
 });
 test('invented offerings are discarded and generated prices are replaced with authoritative package cards',async()=>{
   const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'Services'}],'/',provider(modelResult({offeringSlugs:['fake-package']})));

@@ -11,6 +11,7 @@ export type AssistantOffering = {
 export type AssistantReply = {
   reply: string; offerings: AssistantOffering[]; suggestions: string[];
   nextStep: 'question' | 'packages' | 'meeting' | 'handoff'; specialist: Specialist;
+  contextOffering?: string;
   sources: {title: string; href: string}[];
   mode: 'ai' | 'guide';
 };

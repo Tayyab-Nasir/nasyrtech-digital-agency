@@ -38,6 +38,13 @@ function bookingMessage(value:MeetingBookingView) {
 function restore(): Message[] {
   try {const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');return saved&&Date.now()-saved.savedAt<1800000&&Array.isArray(saved.messages)?saved.messages.filter((m:Message)=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-12):[];} catch{return [];}
 }
+function restoredSelection(messages:Message[]) {
+  const result=[...messages].reverse().find(message=>message.role==='assistant'&&message.result)?.result;
+  const slug=result?.contextOffering??(Array.isArray(result?.offerings)&&result.offerings.length===1?result.offerings[0]?.slug:'');
+  const offering=typeof slug==='string'&&/^[a-z0-9-]{1,80}$/.test(slug)?slug:'';
+  const specialist=typeof result?.specialist==='string'&&Object.prototype.hasOwnProperty.call(specialistNames,result.specialist)?result.specialist:'consultant';
+  return {offering,plan:'',specialist:specialist as Specialist};
+}
 function saveFile(name:string, value:unknown) {
   const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),500);
@@ -71,7 +78,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const [requestChanged,setRequestChanged]=useState(false);
   const [mode,setMode]=useState<'chat'|'form'|'receipt'>('chat');
   const [meeting,setMeeting]=useState(false);
-  const [selection,setSelection]=useState({offering:'',plan:'',specialist:'consultant' as Specialist});
+  const [selection,setSelection]=useState(()=>restoredSelection(messages));
   const [receipt,setReceipt]=useState<LeadReceipt|null>(null);
   const [submitted,setSubmitted]=useState<LeadInput|null>(null);
   const [deleted,setDeleted]=useState(false);
@@ -143,7 +150,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
       if(!mounted.current)return;
       setConfig(previous=>previous&&result.mode?{...previous,aiAvailable:result.mode==='ai'}:previous);
       setMessages([...next,{id:crypto.randomUUID(),role:'assistant',text:result.reply,result}]);
-      setSelection(previous=>({offering:result.offerings[0]?.slug||previous.offering,plan:result.offerings[0]&&result.offerings[0].slug!==previous.offering?'':previous.plan,specialist:result.specialist}));
+      setSelection(previous=>{const offering=result.contextOffering??(result.offerings.length===1?result.offerings[0]?.slug:'')??'';return {offering,plan:offering&&offering===previous.offering?previous.plan:'',specialist:result.specialist};});
       if(!openRef.current)onUnread();
     }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Connection interrupted. Please try again.');}
     finally{busy.current=false;if(mounted.current)setPending(false);}

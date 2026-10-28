@@ -79,7 +79,8 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
         : 'I can help you explore our services. What kind of project are you planning?'
     : parsed.reply.trim();
   const nextStep=useCatalogText?(selected.length?'packages':'question'):parsed.nextStep;
-  return {reply, offerings:selected, nextStep, specialist:lacksFacts&&!selected.length?'consultant':parsed.specialist, mode:'ai',
+  return {reply, offerings:selected, nextStep, specialist:lacksFacts&&!selected.length?'consultant':parsed.specialist,
+    contextOffering:selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'',mode:'ai',
     suggestions:parsed.suggestions.filter(item=>typeof item==='string'&&item.length<=100&&!generatedPrice.test(item)).slice(0,3),
     sources:selected.length ? selected.map(({title,href})=>({title,href})) : [{title:'NasyrTech services',href:'/services/'}],
   };
