@@ -227,6 +227,22 @@ test('booking status refreshes a pending Meet link without repeating the externa
     await call('booking-status',selection);assert.equal(sends,2);
   }finally{session.db.close();}
 });
+test('removing an enquiry while availability is checked prevents a later calendar write',async()=>{
+  const session=await setup();let release,notify;try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();let writes=0;
+    const gate=new Promise(resolve=>release=resolve),started=new Promise(resolve=>notify=resolve);
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    const gateway={busy:async()=>{notify();await gate;return [];},insert:async()=>{writes++;return {kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'requested'};},reconcile:async()=>({kind:'unknown'})};
+    const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
+    const call=(path,body)=>handleAssistant(api(path,body,session),session.env,undefined,provider(),scheduling);
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    const pending=call('book',{reference:saved.reference,specialist:'developer',start,confirm:true});await started;
+    const remove=new Request(`https://nasyrtech.test/api/assistant/leads/${saved.reference}`,{method:'DELETE',headers:{Origin:'https://nasyrtech.test',Cookie:session.cookie,'X-Assistant-CSRF':session.csrf}});
+    assert.equal((await handleAssistant(remove,session.env)).status,200);release();
+    assert.equal((await(await pending).json()).state,'cancelled');assert.equal(writes,0);
+    assert.equal(session.db.prepare('SELECT state FROM assistant_bookings').get().state,'cancelled');
+  }finally{release?.();session.db.close();}
+});
 test('only the authenticated owner can reconcile an uncertain booking, including an enquiry removed by its visitor',async()=>{
   const session=await setup();try{
     const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();let writes=0,reads=0;

@@ -60,7 +60,9 @@ free/busy lookup and insertion; a shared external calendar needs an explicit con
 policy. The owner inbox lists uncertain or incomplete bookings, including records
 whose enquiry was removed, and offers a read-only calendar check when an adapter is
 connected. A rejected or missing calendar read does not release an uncertain hold.
-Removing an enquiry does not cancel a calendar event that may have been created.
+Removing an enquiry cancels an unsubmitted hold and prevents a calendar write that
+has not yet been claimed. It does not cancel an event already submitted to Google;
+the write may still complete if it was already in flight when the enquiry was removed.
 An explicit, verified manual resolution procedure is still needed for outcomes that
 remain uncertain after provider checks.
 

@@ -128,18 +128,36 @@ export async function bookMeeting(db: D1Database, gateway: CalendarGateway, requ
   let busy: TimeRange[];
   try { busy = await gateway.busy(request.calendarId, request.slot); }
   catch {
-    await mark(db, request.leadId, request.sessionHash, ['held'], 'unavailable', clock());
-    return {state: 'unavailable'};
+    const marked=await mark(db, request.leadId, request.sessionHash, ['held'], 'unavailable', clock());
+    if(marked.meta.changes)return {state:'unavailable'};
+    const current=await ownRow(db,request.leadId,request.sessionHash);
+    return current ? view(current,clock()) : {state:'not_found'};
   }
   const afterLookup = clock();
   if (!canOfferSlot(request.slot, afterLookup, request.policy, busy)) {
-    await mark(db, request.leadId, request.sessionHash, ['held'], 'unavailable', afterLookup);
-    return {state: 'unavailable'};
+    const marked=await mark(db, request.leadId, request.sessionHash, ['held'], 'unavailable', afterLookup);
+    if(marked.meta.changes)return {state:'unavailable'};
+    const current=await ownRow(db,request.leadId,request.sessionHash);
+    return current ? view(current,clock()) : {state:'not_found'};
   }
   const claim = await db.prepare(`UPDATE assistant_bookings SET state = 'submitting', updated_at = ?
-    WHERE id = ? AND session_hash = ? AND state = 'held' AND hold_until > ?`)
-    .bind(afterLookup, request.leadId, request.sessionHash, afterLookup).run();
-  if (!claim.meta.changes) return {state: 'expired'};
+    WHERE id = ? AND session_hash = ? AND state = 'held' AND hold_until > ?
+      AND EXISTS (SELECT 1 FROM assistant_leads l WHERE l.id = assistant_bookings.id
+        AND l.session_hash = assistant_bookings.session_hash AND l.status = 'meeting_requested'
+        AND l.consent_version != '' AND l.expires_at > ?)`)
+    .bind(afterLookup, request.leadId, request.sessionHash, afterLookup, afterLookup).run();
+  if (!claim.meta.changes) {
+    // A removed or expired request must not start a calendar write after the
+    // availability check. Release its hold without affecting another booking.
+    await db.prepare(`UPDATE assistant_bookings SET state = 'cancelled', updated_at = ?
+      WHERE id = ? AND session_hash = ? AND state = 'held' AND NOT EXISTS
+        (SELECT 1 FROM assistant_leads l WHERE l.id = assistant_bookings.id
+          AND l.session_hash = assistant_bookings.session_hash AND l.status = 'meeting_requested'
+          AND l.consent_version != '' AND l.expires_at > ?)`)
+      .bind(afterLookup,request.leadId,request.sessionHash,afterLookup).run();
+    const current=await ownRow(db,request.leadId,request.sessionHash);
+    return current ? view(current,clock()) : {state:'not_found'};
+  }
   let outcome: BookingResult;
   try { outcome = verifiedOutcome(await gateway.insert(request.calendarId, booking)); } catch { outcome = {kind: 'unknown'}; }
   await applyOutcome(db, request.leadId, request.sessionHash, outcome, clock());

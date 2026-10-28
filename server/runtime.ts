@@ -286,7 +286,8 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
     if (request.method==='DELETE' && /^\/api\/assistant\/leads\/NT-[a-f0-9-]{36}$/i.test(path)) {
       const session=await requireSession(request,env,now);
       const id=path.split('/').at(-1)!.slice(3);
-      const [,removed]=await env.DB.batch([
+      const [,,removed]=await env.DB.batch([
+        env.DB.prepare("UPDATE assistant_bookings SET state='cancelled',updated_at=? WHERE id=? AND session_hash=? AND state='held'").bind(now,id,session.hash),
         env.DB.prepare(`UPDATE assistant_notifications SET state='cancelled',updated_at=? WHERE state='pending' AND booking_id IN
           (SELECT id FROM assistant_leads WHERE id=? AND session_hash=?)`).bind(now,id,session.hash),
         env.DB.prepare('DELETE FROM assistant_leads WHERE id = ? AND session_hash = ?').bind(id,session.hash),

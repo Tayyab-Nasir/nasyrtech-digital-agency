@@ -120,6 +120,19 @@ test('provider conflicts release holds before a write, including unavailable fre
   } finally {db.close();}
 });
 
+test('a request that expires during availability lookup never creates a calendar event', async () => {
+  const {db,adapter}=await database();let release,notify;try {
+    let time=now,writes=0;const gate=new Promise(resolve=>release=resolve),started=new Promise(resolve=>notify=resolve);
+    const slow={busy:async()=>{notify();await gate;return [];},insert:async()=>{writes++;return confirmed;},reconcile:async()=>({kind:'unknown'})};
+    db.prepare('UPDATE assistant_leads SET expires_at = ? WHERE id = ?').run(now+1000,ids[0]);
+    const first=bookMeeting(adapter,slow,request(),()=>time);await started;time+=1001;
+    release();assert.deepEqual(await first,{state:'cancelled'});assert.equal(writes,0);
+    assert.equal(db.prepare('SELECT state FROM assistant_bookings WHERE id = ?').get(ids[0]).state,'cancelled');
+    const next=await bookMeeting(adapter,{...slow,busy:async()=>[]},request(ids[1]),()=>time);
+    assert.equal(next.state,'confirmed');assert.equal(writes,1);
+  } finally {release?.();db.close();}
+});
+
 test('a write with an unknown outcome stays reserved and is never replayed', async () => {
   const {db,adapter}=await database();try {
     let inserts=0,reads=0;let reconciliation={kind:'unknown'};

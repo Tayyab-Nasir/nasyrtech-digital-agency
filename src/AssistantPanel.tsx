@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowUp, ArrowUpRight, ArrowLeft, Minus, ArrowCounterClockwise, CalendarBlank, Check, CheckCircle, DownloadSimple, Trash, ShieldCheck, Sparkle } from '@phosphor-icons/react';
+import { ArrowUp, ArrowUpRight, ArrowLeft, Minus, ArrowCounterClockwise, CalendarBlank, Check, CheckCircle, WarningCircle, DownloadSimple, Trash, ShieldCheck, Sparkle } from '@phosphor-icons/react';
 import { BrandLogo } from './BrandLogo';
 import type { AssistantConfig, AssistantOffering, AssistantReply, ChatTurn, LeadInput, LeadReceipt, MeetingBookingView, MeetingSlot, Specialist } from '../shared/assistant';
 import './assistant-panel.css';
@@ -28,7 +28,7 @@ function bookingMessage(value:MeetingBookingView) {
     const conference=value.conference==='ready'&&safeMeetUrl(value.meetUrl)?'Your Google Meet link is ready.':value.conference==='pending'?'Your Google Meet link is being prepared.':'The Google Meet link needs follow-up.';
     return `Your meeting is on the calendar. ${conference} ${value.notifications==='requested'?'Invitations were requested, but email delivery is not verified.':'Invitation delivery has not been verified.'}`;
   }
-  if(value.state==='cancelled')return 'The calendar meeting was cancelled. Your project request remains saved.';
+  if(value.state==='cancelled')return 'This meeting was not booked, or its calendar event was cancelled. Check your project request before choosing another time.';
   if(['rejected','unavailable','expired','slot_unavailable'].includes(value.state))return 'Your project request is saved, but this time was not booked. Please choose another time or contact the studio.';
   return 'Your project request is saved. The booking status is not yet confirmed; check its status before trying again.';
 }
@@ -224,14 +224,14 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
           <button type="submit" className="nt-primary" disabled={pending||!config?.leadCapture||(useSlots&&!slotStart)}>{pending?'Saving your request…':useSlots?'Book meeting':meeting?'Send meeting request':'Send project enquiry'}<ArrowUpRight size={18}/></button>
         </form>
       </>:<div className="nt-receipt">
-        <span className="nt-receipt-icon"><CheckCircle size={40} weight="light"/></span><span className="nt-eyebrow">{deleted?'REQUEST REMOVED':'REQUEST SAVED'}</span>
-        <h2>{deleted?'You’re in control.':'A good start.'}</h2>
+        <span className="nt-receipt-icon">{!deleted&&booking?.state==='cancelled'?<WarningCircle size={40} weight="light"/>:<CheckCircle size={40} weight="light"/>}</span><span className="nt-eyebrow">{deleted?'REQUEST REMOVED':booking?.state==='cancelled'?'MEETING UPDATE':'REQUEST SAVED'}</span>
+        <h2>{deleted?'You’re in control.':booking?.state==='cancelled'?'Let’s take another look.':'A good start.'}</h2>
         <p>{deleted?'Your submitted request was removed from our enquiry records.':booking?bookingMessage(booking):receipt?.message}</p>
         {!deleted&&<>
           {meetUrl&&booking?.state==='confirmed'&&<a className="nt-meet-link" href={meetUrl} target="_blank" rel="noopener noreferrer">Open Google Meet<ArrowUpRight size={15}/></a>}
           {bookingChoice&&booking&&['held','submitting','uncertain','confirmed','not_found'].includes(booking.state)&&!(booking.conference==='ready'&&meetUrl)&&<button className="nt-slots-link nt-status-check" disabled={pending} onClick={refreshBooking}>{pending?'Checking…':'Check booking status'}</button>}
           <code>{receipt?.reference}</code><button className="nt-primary" onClick={()=>saveFile('nasyrtech-project-request.json',{receipt,request:submitted,booking})}><DownloadSimple size={17}/>Download your request</button>
-          {bookingChoice&&<p className="nt-removal-note">Removing enquiry details does not cancel a calendar event that may have been created{config?.emailConnected?' or recall a notification already being sent':''}.</p>}
+          {bookingChoice&&<p className="nt-removal-note">Removing enquiry details stops a booking still waiting to be submitted. It does not cancel a calendar event that may have been created{config?.emailConnected?' or recall a notification already being sent':''}.</p>}
           <button className="nt-delete" disabled={pending} onClick={async()=>{setPending(true);setError('');try{await request(`leads/${receipt!.reference}`,undefined,'DELETE');setDeleted(true);setSubmitted(null);}catch(reason){setError(reason instanceof Error?reason.message:'Could not remove this request.');}finally{setPending(false);}}}><Trash size={14}/>Remove this request</button>
         </>}
         {error&&<p className="nt-error" role="alert">{error}</p>}<button className="nt-back" onClick={()=>{setMode('chat');setError('');}}>Back to conversation<ArrowUpRight size={15}/></button>

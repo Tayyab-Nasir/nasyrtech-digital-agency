@@ -1,7 +1,7 @@
 {
   "status": "work_in_progress_not_deployed",
   "base_site": {"version":23,"audience":"public","commit":"5830f1f3e1dd5df5e154e0e10dc357d66eec5074"},
-  "tests": {"passed":60,"failed":0,"backend_line_coverage_percent":99.13,"backend_branch_coverage_percent":86.83,"backend_function_coverage_percent":96.32,"lint":"not configured in package scripts"},
+  "tests": {"passed":62,"failed":0,"backend_line_coverage_percent":99.14,"backend_branch_coverage_percent":86.97,"backend_function_coverage_percent":96.32,"lint":"not configured in package scripts"},
   "catalog": {"service_pages_checked":85,"published_plans":255,"comparison_source":"site catalog","website_price_match":[1499,2499,4999]},
   "site_regression": {"public_documents":123,"internal_links":6039,"status":"passed","private_inbox":"noindex and omitted from public sitemap"},
   "browser_checks": {
@@ -14,13 +14,14 @@
     "owner_booking_recovery_fixture": {"widths":[1440,320,390],"identity":"synthetic fixture","calendar":"synthetic responses","orphan_booking_visible":true,"uncertain_read_does_not_retry_write":true,"calendar_unconnected_disables_check":true,"horizontal_overflow":false},
     "owner_notification_review_fixture": {"widths":[1440,390,320],"identity":"synthetic fixture","pending_or_uncertain_states_visible":true,"provider_acceptance_not_delivery":true,"no_automatic_resend":true,"orphan_notice_visible":true,"unsafe_links_rendered":false,"horizontal_overflow":false,"page_errors":0},
     "connected_notification_consent_fixture": {"widths":[390,320],"calendar_and_email":"synthetic responses only","explicit_consent_visible":true,"in_flight_removal_disclosed":true,"delivery_not_claimed":true,"horizontal_overflow":false,"page_errors":0},
+    "cancelled_booking_fixture": {"widths":[390,320],"calendar":"synthetic responses only","neutral_status_and_removal_explanation":true,"no_false_confirmed_meeting":true,"horizontal_overflow":false,"page_errors":0},
     "local_guide_and_enquiry_recheck": {"width":390,"provider":"actual local worker and D1","guide_and_catalog_prices_visible":true,"synthetic_enquiry_saved_and_removed":true,"email_disconnected_disclosed":true,"prior_local_test_rate_limit_exhausted":"passed using a fresh synthetic test IP; limit not bypassed in code","page_errors":0},
     "inbox": {"widths":[1440,320,390],"identity":"synthetic fixture for signed-in states","anonymous_request":"actual local worker rejects it","pagination":"passed","user_content_rendered_as_text":"passed","javascript_links_and_injected_images":0},
     "unread_popup_and_keyboard": "passed",
     "page_errors": 0
   },
   "security": {"production_dependency_advisories":0,"identity_headers_on_hosted_site":"not verified","client_bundle_secret_references":0},
-  "calendar_groundwork": {"status":"UI and API gated; public worker injects no scheduling adapter","checks":["business hours and notice","time zones and daylight-saving transitions","free-busy failure handling","atomic overlapping-booking exclusion across independent SQLite connections","stable event and conference IDs","service and specialist in invitation subject","pending or failed Meet links","owner-only review of unknown outcomes including removed enquiries","bounded cleanup of old settled bookings"],"provider":"synthetic only","real_events_created":0,"real_notifications_sent":0},
+  "calendar_groundwork": {"status":"UI and API gated; public worker injects no scheduling adapter","checks":["business hours and notice","time zones and daylight-saving transitions","free-busy failure handling","atomic overlapping-booking exclusion across independent SQLite connections","removal or expiry during availability lookup prevents a calendar write","stable event and conference IDs","service and specialist in invitation subject","pending or failed Meet links","owner-only review of unknown outcomes including removed enquiries","bounded cleanup of old settled bookings"],"provider":"synthetic only","real_events_created":0,"real_notifications_sent":0},
   "email_groundwork": {"status":"provider-neutral queue; no sender or transport injected","checks":["consented confirmed upcoming meeting and Meet link required","one notice per role","atomic send claim","uncertain or in-progress sends are not automatically replayed","visitor and studio receive separate messages","pending sends cancelled on enquiry deletion","owner-only review and bounded retention","provider acceptance is not delivery"],"provider":"synthetic only","real_emails_sent":0},
   "remaining": [
     "The OpenAI picker returned the selected key name and project. The subsequent local destination confirmation was declined; no key was created or saved.",
