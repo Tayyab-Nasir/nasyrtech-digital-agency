@@ -23,8 +23,8 @@
   "calendar_groundwork": {"status":"UI and API gated; public worker injects no scheduling adapter","checks":["business hours and notice","time zones and daylight-saving transitions","free-busy failure handling","atomic overlapping-booking exclusion across independent SQLite connections","stable event and conference IDs","service and specialist in invitation subject","pending or failed Meet links","owner-only review of unknown outcomes including removed enquiries","bounded cleanup of old settled bookings"],"provider":"synthetic only","real_events_created":0,"real_notifications_sent":0},
   "email_groundwork": {"status":"provider-neutral queue; no sender or transport injected","checks":["consented confirmed upcoming meeting and Meet link required","one notice per role","atomic send claim","uncertain or in-progress sends are not automatically replayed","visitor and studio receive separate messages","pending sends cancelled on enquiry deletion","owner-only review and bounded retention","provider acceptance is not delivery"],"provider":"synthetic only","real_emails_sent":0},
   "remaining": [
-    "Secure OpenAI picker has opened, but the key name and project selection have not returned.",
-    "After picker response, confirm the local destination and provision the OpenAI key through the installed key setup skill.",
+    "The OpenAI picker returned the selected key name and project. The subsequent local destination confirmation was declined; no key was created or saved.",
+    "Only resume secure key creation when the user chooses to approve a local destination, following the installed key setup skill.",
     "Configure the OpenAI key in the Site runtime and verify real provider responses, limits and errors.",
     "Verify Sites strips forged identity headers and denies unauthorized users before enabling the owner inbox.",
     "Configure the Site-specific owner ID, or use the authenticated Sites database viewer for submitted enquiries.",
