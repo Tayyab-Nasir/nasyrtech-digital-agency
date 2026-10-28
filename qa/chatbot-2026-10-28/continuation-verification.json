@@ -1,7 +1,7 @@
 {
   "status": "work_in_progress_not_deployed",
   "base_site": {"version":23,"audience":"public","commit":"5830f1f3e1dd5df5e154e0e10dc357d66eec5074"},
-  "tests": {"passed":73,"failed":0,"backend_line_coverage_percent":99.21,"backend_branch_coverage_percent":88.08,"backend_function_coverage_percent":96.82,"lint":"not configured in package scripts"},
+  "tests": {"passed":73,"failed":0,"backend_line_coverage_percent":99.21,"backend_branch_coverage_percent":88.27,"backend_function_coverage_percent":96.82,"lint":"not configured in package scripts"},
   "catalog": {"service_pages_checked":85,"published_plans":255,"comparison_source":"site catalog","website_price_match":[1499,2499,4999],"checks":["specific request overrides unrelated page","follow-up uses most recent topic","ambiguous apps or videos prompt clarification","unrelated model-selected package suppressed","service-specific titles checked across catalog"]},
   "site_regression": {"public_documents":123,"internal_links":6039,"status":"passed","private_inbox":"noindex and omitted from public sitemap"},
   "browser_checks": {

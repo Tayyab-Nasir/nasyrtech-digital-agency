@@ -104,7 +104,7 @@ test('general questions use the published FAQs instead of unrelated service card
   assert.equal(following.contextOffering,'website-design');assert.equal(following.specialist,'developer');
 });
 test('specific service, price and automation requests do not become generic FAQs',()=>{
-  for(const question of ['How does your business process automation work?','What is the starting cost for a website?','Can you redesign my website in Australia?','Do you work with us?'])assert.equal(findSiteAnswer(question),undefined,question);
+  for(const question of ['How does your business process automation work?','What is the starting cost for a website?','What is the design process and cost of a website?','Can you redesign my website in Australia?','Do you work with us?'])assert.equal(findSiteAnswer(question),undefined,question);
   assert.equal(answerGuide([{role:'user',content:'How does your business process automation work?'}],'/').offerings[0]?.slug,'business-process-automation');
   assert.equal(answerGuide([{role:'user',content:'How much does a website cost in Australia?'}],'/').offerings[0]?.slug,'website-design');
   const prompt=buildPrompt([{role:'user',content:'What is your design process?'}],'/');

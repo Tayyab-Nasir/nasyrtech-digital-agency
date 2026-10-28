@@ -19,11 +19,11 @@ export function findSiteAnswer(query:string):SiteAnswer|undefined {
   const text=query.toLowerCase();
   const processQuestion=/\b(process|approach|stages|phases|steps)\b/.test(text)
     && /\b(your|you|nasyrtech|project|design|development|build|work|how)\b/.test(text)
-    && !/\b(automation|automate|automating|automated|workflow|whatsapp|chatbot|pricing|price|prices|billing|fees)\b/.test(text);
+    && !/\b(automation|automate|automating|automated|workflow|whatsapp|chatbot|pricing|price|prices|cost|costs|package|packages|plans?|quote|billing|fees?)\b/.test(text);
   if(processQuestion)return siteAnswers.find(item=>item.id==='process');
   const startQuestion=/\b(start|started|begin|beginning|kick[ -]?off)\b/.test(text)
     && /\b(how|where|what|can|project|nasyrtech|you)\b/.test(text)
-    && !/\b(timeline|delivery|schedule|deadline|price|prices|pricing|cost|package|packages)\b/.test(text);
+    && !/\b(timeline|delivery|schedule|deadline|price|prices|pricing|cost|costs|package|packages|plans?|quote|billing|fees?)\b/.test(text);
   if(startQuestion)return siteAnswers.find(item=>item.id==='start');
   const marketQuestion=(/\b(countr(?:y|ies)|markets?|regions?|locations?|abroad|overseas|international(?:ly)?|worldwide|global(?:ly)?|australia|australian|aus|gcc|usa|uk|united states|united kingdom|dubai|uae|saudi|qatar|bahrain|kuwait|oman)\b|\bthe us\b/i.test(query)||/\bUS\b/.test(query))
     && /\b(work|serve|available|clients?|customers?|business(?:es)?|people|countries|markets|regions|locations)\b/.test(text)
