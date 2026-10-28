@@ -6,6 +6,9 @@ const catalogModule=await import('../../server/catalog.ts');
 const {validateChat,validateLead,zonedTimestamp}=await import('../../server/validation.ts');
 const {answerChat,buildPrompt}=await import('../../server/provider.ts');
 const {answerGuide}=await import('../../server/guide.ts');
+const {siteAnswers,findSiteAnswer}=await import('../../server/knowledge.ts');
+const {faqs}=await import('../../src/faq-data.ts');
+const {pricingFaqs}=await import('../../src/pricing-faq-data.ts');
 const {handleAssistant}=await import('../../server/runtime.ts');
 const now=Date.now();
 const lead={firstName:'Test',lastName:'Visitor',email:'visitor@example.test',phone:'+1 202 555 0100',company:'Synthetic QA',website:'https://example.test',offering:'website-design',plan:'Focused',specialist:'developer',brief:'A five-page website redesign for a test business.',timezone:'America/New_York',preferredTime:'',consent:true,idempotencyKey:'9b1addd4-1c4d-4033-afbd-222222222222',websiteTrap:''};
@@ -81,6 +84,33 @@ test('follow-ups use the most recent service and vague requests do not pick an a
   assert.equal(answerGuide([{role:'user',content:'I need a video'},{role:'assistant',content:'What kind?'},{role:'user',content:'An explainer video'}],'/').offerings[0]?.slug,'animated-explainer-videos');
   const both=answerGuide([{role:'user',content:'I need an app'},{role:'assistant',content:'Web or mobile?'},{role:'user',content:'Both web and mobile'}],'/');
   assert.deepEqual(both.offerings.map(item=>item.slug),['web-app-development','mobile-app-development']);assert.equal(both.contextOffering,'');
+});
+test('general questions use the published FAQs instead of unrelated service cards',()=>{
+  const cases=[
+    ['What is your design process?','process',faqs.find(item=>item.id==='process').answer],
+    ['How do I start a project?','start',faqs.find(item=>item.id==='start').answer],
+    ['Do you work with clients in Australia?','markets',pricingFaqs.find(item=>item.id==='markets').copy],
+    ['Which countries do you serve?','markets',pricingFaqs.find(item=>item.id==='markets').copy],
+  ];
+  for(const [question,id,expected] of cases){
+    assert.equal(findSiteAnswer(question)?.id,id);
+    const answer=answerGuide([{role:'user',content:question}],'/');
+    assert.equal(answer.reply,expected,question);assert.deepEqual(answer.offerings,[]);
+    assert.equal(answer.sources[0].href,siteAnswers.find(item=>item.id===id).href);
+  }
+  assert.deepEqual(catalogModule.retrieveCatalog('What is your design process?'),[]);
+  assert.equal(answerGuide([{role:'user',content:'How do I start a project?'}],'/').nextStep,'handoff');
+  const following=answerGuide([{role:'user',content:'I need a website redesign'},{role:'assistant',content:'What would you like to improve?'},{role:'user',content:'How do I start a project?'}],'/');
+  assert.equal(following.contextOffering,'website-design');assert.equal(following.specialist,'developer');
+});
+test('specific service, price and automation requests do not become generic FAQs',()=>{
+  for(const question of ['How does your business process automation work?','What is the starting cost for a website?','Can you redesign my website in Australia?','Do you work with us?'])assert.equal(findSiteAnswer(question),undefined,question);
+  assert.equal(answerGuide([{role:'user',content:'How does your business process automation work?'}],'/').offerings[0]?.slug,'business-process-automation');
+  assert.equal(answerGuide([{role:'user',content:'How much does a website cost in Australia?'}],'/').offerings[0]?.slug,'website-design');
+  const prompt=buildPrompt([{role:'user',content:'What is your design process?'}],'/');
+  const context=JSON.parse(prompt.instructions.split('AUTHORITATIVE WEBSITE DATA:\n')[1]);
+  assert.equal(context.relevantFAQ.answer,faqs.find(item=>item.id==='process').answer);
+  assert.deepEqual(prompt.relevant,[]);
 });
 test('every service page grounds follow-up questions in its own package',()=>{
   for(const item of catalogModule.catalog){

@@ -1,5 +1,6 @@
 import type { AssistantReply, ChatTurn } from '../shared/assistant';
 import { retrieveCatalog, specialistFor } from './catalog';
+import { findSiteAnswer } from './knowledge';
 
 // This deliberately limited, clearly labelled fallback never impersonates AI.
 // It offers published catalog cards only when a visitor supplies a service hint.
@@ -15,6 +16,14 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
   };
   const bothApps=/\bboth\b/i.test(latest)&&/\bweb\b/i.test(latest)&&/\bmobile\b/i.test(latest);
   const selected = retrieveCatalog(latest,page,history).slice(0,bothApps?2:1);
+  const siteAnswer=findSiteAnswer(latest);
+  if(siteAnswer&&!meetingHint.test(latest))return {
+    ...base,reply:siteAnswer.answer,contextOffering:selected.length===1?selected[0].slug:'',
+    specialist:selected[0]?specialistFor(selected[0].family):'consultant',
+    nextStep:siteAnswer.id==='start'?'handoff':'question',
+    suggestions:siteAnswer.id==='start'?[]:['Explore website design','Request a meeting'],
+    sources:[{title:siteAnswer.sourceTitle,href:siteAnswer.href}],
+  };
   if (meetingHint.test(latest)) {
     const explicit = /\bdesigner\b/i.test(latest) ? 'designer' : /\bdeveloper\b/i.test(latest) ? 'developer'
       : /\bmarketing\s+specialist\b/i.test(latest) ? 'marketing' : /\banimation\s+specialist\b/i.test(latest) ? 'animation'

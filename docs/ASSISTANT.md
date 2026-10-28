@@ -20,6 +20,10 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - If no AI key is configured, a visibly labelled guided catalog finder still helps
   visitors explore a relevant published package and request a discussion. It does
   not call an AI provider or claim to answer open-ended questions with AI.
+- Common questions about the studio's process, starting a project and supported
+  markets use the same FAQ text as the public site. The local guide answers those
+  directly, while relevant FAQ text is supplied to the AI prompt. Service, price
+  and automation requests remain routed to the service catalog.
 - Project context distinguishes client, concept and in-house work. The assistant
   asks about goals and current websites, offers package comparisons, and routes
   human enquiries to a relevant specialist.

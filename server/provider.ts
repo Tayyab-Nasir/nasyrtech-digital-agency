@@ -1,6 +1,7 @@
 import type { AssistantReply, ChatTurn, Specialist } from '../shared/assistant';
 import { catalog, catalogBySlug, projectOverview, retrieveCatalog, serviceOverview } from './catalog';
 import { HttpError, specialists } from './validation';
+import { findSiteAnswer } from './knowledge';
 
 export type ProviderEnv = {OPENAI_API_KEY?: string; OPENAI_MODEL?: string};
 export type AssistantCapabilities = {calendarConnected:boolean;emailConnected:boolean};
@@ -30,6 +31,7 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
     brand: 'NasyrTech', markets: ['US','UK','Australia','GCC'], audiences: 'Individuals and companies of every size', currentPage:page,
     services: serviceOverview, offeringIndex: catalog.map(({slug,title})=>({slug,title})),
     matchingPackages: relevant, projects: projectOverview,
+    relevantFAQ:findSiteAnswer(latest)??null,
     business: {contact:'/contact/',portfolio:'/portfolio/',pricing:'/pricing/',about:'/about/',meeting:capabilities.calendarConnected?'available_times_for_connected_specialists':'request_only',email:capabilities.emailConnected?'notification_attempt_after_confirmed_booking':'not_connected'},
   };
   const availability=capabilities.calendarConnected
