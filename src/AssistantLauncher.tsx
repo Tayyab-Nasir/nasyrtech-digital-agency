@@ -1,0 +1,41 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ChatCircleDots, ArrowUpRight, X } from '@phosphor-icons/react';
+import './assistant-launcher.css';
+
+const AssistantPanel = lazy(() => import('./AssistantPanel'));
+export default function AssistantLauncher({ready}: {ready: boolean}) {
+  const [mounted,setMounted]=useState(false);
+  const [loaded,setLoaded]=useState(false);
+  const [open,setOpen]=useState(false);
+  const [teaser,setTeaser]=useState(false);
+  const [unread,setUnread]=useState(false);
+  const button=useRef<HTMLButtonElement>(null);
+  useEffect(()=>setMounted(true),[]);
+  useEffect(()=>{
+    if (!ready || !mounted) return;
+    let seen=false; try {seen=sessionStorage.getItem('nt-assistant-greeting')==='seen';} catch { /* optional preference */ }
+    if (seen) return;
+    const timer=window.setTimeout(()=>{if(!document.querySelector('dialog[open]'))setTeaser(true);},18000);
+    return ()=>clearTimeout(timer);
+  },[ready,mounted]);
+  const dismiss=()=>{setTeaser(false);try{sessionStorage.setItem('nt-assistant-greeting','seen');}catch{/* optional preference */}};
+  const show=()=>{dismiss();setLoaded(true);setOpen(true);setUnread(false);};
+  const minimize=()=>{setOpen(false);window.setTimeout(()=>button.current?.focus(),0);};
+  if (!mounted || !ready) return null;
+  return <div className="nt-assistant" data-native-scroll data-open={open}>
+    {teaser&&!open&&<aside className="nt-greeting" aria-label="NasyrTech assistant introduction">
+      <button className="nt-greeting-close" aria-label="Dismiss assistant greeting" onClick={dismiss}><X size={15}/></button>
+      <span className="nt-eyebrow">A GOOD PLACE TO START</span>
+      <button className="nt-greeting-action" onClick={show}>{unread?<>Your reply is ready.<br/>Let's pick up your idea.</>:<>Have an idea?<br/>Let's find your next step.</>} <ArrowUpRight size={20}/></button>
+      <p>{unread?'Open the assistant to continue your conversation.':'Services, packages, or a chat with the team.'}</p>
+    </aside>}
+    {loaded&&<Suspense fallback={open?<section className="nt-panel nt-panel-loading" role="status">Opening your studio assistant…</section>:null}>
+      <AssistantPanel open={open} onMinimize={minimize} onUnread={()=>{setUnread(true);setTeaser(true);}}/>
+    </Suspense>}
+    <button ref={button} className="nt-launcher" onClick={open?minimize:show} aria-label={open?'Minimize NasyrTech assistant':`Open NasyrTech assistant${unread?', new message':''}`} aria-expanded={open} aria-controls={loaded?'nt-assistant-panel':undefined}>
+      <span className="nt-launcher-icon">{open?<X size={24}/>:<ChatCircleDots size={27} weight="regular"/>}</span>
+      <span className="nt-launcher-label">Ask NasyrTech <span>Ideas start here.</span></span>
+      {!open&&unread&&<span className="nt-unread" aria-label="New reply">1</span>}
+    </button>
+  </div>;
+}

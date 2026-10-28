@@ -1,0 +1,146 @@
+# NasyrTech studio assistant
+
+The assistant is a lazy-loaded React widget on every page. The launcher does not
+call a provider, create a session, or load the panel until opened. It follows the
+existing Archivo / royal-blue system and stays hidden during the logo intro and
+native dialogs. A minimized reply creates an unread badge and a dismissible popup.
+
+## Current implementation
+
+- OpenAI Responses API, server-only credential, `store: false`, strict structured
+  output, bounded context and response length, and a 28-second provider timeout.
+- One authoritative catalog derived from `src/service-offerings.ts`,
+  `src/content.ts` and `src/pricing-data.ts`: 85 offerings and 255 scoped USD plans.
+  Package cards and comparison rows display source data. Explicit package questions
+  and generated currency references get a neutral, catalog-backed response.
+- If no AI key is configured, a visibly labelled guided catalog finder still helps
+  visitors explore a relevant published package and request a discussion. It does
+  not call an AI provider or claim to answer open-ended questions with AI.
+- Project context distinguishes client, concept and in-house work. The assistant
+  asks about goals and current websites, offers package comparisons, and routes
+  human enquiries to a relevant specialist.
+- A visible contact form collects first/last name, email, country-code phone,
+  optional company/website, service/package, specialist, project brief, time zone
+  and optional meeting preference. Consent is required before submission.
+- D1 persists submitted requests with idempotency, records consent version, and
+  supports removal during the same session. It does not persist chat transcripts.
+- An essential HttpOnly/SameSite cookie and server-held CSRF token protect writes.
+  Requests are limited by IP, session and a global daily cap. Inputs have server
+  size/type/role validation. Public APIs do not expose saved enquiries.
+- No visitor is asked to connect a personal Google account to use the assistant.
+
+## Explicitly pending business configuration
+
+The owner has deferred business email details. Calendar / Google Meet and email
+notifications are not connected. A preferred time is stored as `meeting_requested`,
+not a confirmed appointment. Neither the UI nor its API claims an invitation or
+email was sent. Live AI acceptance requires a securely provisioned API key and
+enabled API billing; a ChatGPT subscription does not supply API credits.
+The booking interface and API are present but disabled in the deployed Worker
+unless a supported, owner-authorized scheduling adapter is wired in. A business
+calendar and email setup are needed to complete and verify those features.
+
+`server/google-calendar.ts` and `server/booking.ts` contain a bounded available-slot
+generator, free/busy checks, and a D1-backed reservation state machine. Atomic holds
+exclude overlapping bookings made by this app; an uncertain external write stays
+reserved and is reconciled without repeating the write. A confirmed event can later
+refresh a pending Meet link. The interface displays the visitor's time zone and UTC
+offset and stores the selected instant separately from its local representation.
+The API requires the visitor's explicit confirmation, session ownership and the
+same selected instant saved with the request. Calendar invitations are only marked
+as requested; that does not prove email delivery. Invitation text identifies the
+catalog service and specialist, without copying the visitor's project brief or phone.
+
+The public Worker injects **no** scheduling adapter, so these endpoints return
+unavailable and the UI remains in request-only mode. Tests inject synthetic adapters.
+Before enabling booking, use a supported owner-authorized path that satisfies Sites
+app eligibility and consent rules, select canonical calendar IDs and hours, and
+verify hosted behavior. Calendar changes made outside this app can race between a
+free/busy lookup and insertion; a shared external calendar needs an explicit conflict
+policy. The owner inbox lists uncertain or incomplete bookings, including records
+whose enquiry was removed, and offers a read-only calendar check when an adapter is
+connected. A rejected or missing calendar read does not release an uncertain hold.
+Removing an enquiry does not cancel a calendar event that may have been created.
+An explicit, verified manual resolution procedure is still needed for outcomes that
+remain uncertain after provider checks.
+
+Complete the OpenAI Developers secure picker and confirmed local destination to
+provision `OPENAI_API_KEY`; never paste keys into chat, source or a browser bundle.
+Configure the same key as a secret through the native Sites environment settings,
+then deploy the saved version to apply that revision. Local env files, `.dev.vars`
+and Wrangler runtime state are ignored by Git.
+
+Runtime setting names:
+
+| Setting | Purpose |
+| --- | --- |
+| `OPENAI_API_KEY` | Required secret for real AI replies |
+| `OPENAI_MODEL` | Optional model override; default `gpt-5.4-mini` |
+| `CHAT_DAILY_LIMIT` | Global daily ceiling, default 250, allowed 1–2,000 |
+| `ASSISTANT_OWNER_USER_ID` | Site-specific authenticated owner ID for the private inbox |
+
+The unlisted `/assistant-inbox/` page is designed for the existing Sites sign-in. A signed-in
+visitor sees only their own site-specific account ID while the inbox is unconfigured;
+after `ASSISTANT_OWNER_USER_ID` is set, only that ID can read enquiry pages. IDs
+from Google Calendar or another Site are not interchangeable. Before enabling the
+owner inbox on the public Site, verify that Sites dispatch strips externally supplied
+identity headers and that another signed-in account is denied. Local header fixtures
+cannot establish that hosted security boundary. Site owners can also review D1 data
+through the native Sites Settings database viewer, without enabling the inbox UI.
+
+The connected Google Calendar tool in the authoring environment is not an unattended
+credential for anonymous website visitors. The native Sites integration uses each
+visitor's app connection and consent. A supported owner-authorized scheduling path,
+the business calendar and email details must be configured and verified before
+enabling confirmed bookings or invitations. Avoid sending actual test invitations.
+
+## Deployment and verification
+
+The existing static site is retained as 123 prerendered documents in `dist/client`.
+A small Cloudflare Worker in `dist/server` handles `/api/assistant/*`; other assets
+use the static asset binding. `.openai/hosting.json` retains the original Site ID,
+declares the logical `DB` binding, and the supplied `sites()` plugin packages the
+manifest and generated Drizzle migration. The public audience must be preserved.
+
+```text
+npm run build
+npm run db:local
+npm run preview -- --port 4175
+npm run test:assistant
+npm run test:assistant:coverage
+npm run verify:seo
+```
+
+Backend tests use synthetic provider responses and an in-memory SQLite adapter
+with the actual generated migration. They verify security/error boundaries,
+catalog grounding, lead persistence, deduplication, deletion and rate limits.
+They do not prove a real OpenAI response or a Google appointment was delivered.
+Browser QA must separately cover desktop/mobile layout, keyboard controls,
+minimizing during a reply, unread popups, plan selection, form submission and
+reduced motion. Live API, hosted D1 and deployment acceptance remain separate gates.
+
+The local verification checkpoints are recorded under `qa/chatbot-2026-10-28/`.
+Browser package/reply and owner-identity checks use synthetic fixtures; mobile
+request saving and removal use the actual local D1 runtime. These checks do not
+constitute a published or provider-connected release.
+
+Records have a 90-day expiry used by the protected retrieval endpoint. Expired
+sessions, rate counters and leads are removed in bounded cleanup on subsequent
+session opens. This is traffic-triggered cleanup, not a guaranteed scheduled purge.
+The tab-local conversation expires on restore after 30 minutes; New conversation
+clears it. No requests send visitor contact information to external email/calendar
+services in the current configuration.
+Booking rows hold no visitor name, email or phone. Uncertain booking rows are kept
+until reconciled to avoid releasing a potentially booked time. Old settled booking
+rows without an associated enquiry are removed after 90 days, using bounded,
+traffic-triggered cleanup. Hosted identity protection, owner recovery and retention
+behavior still require verification before activation.
+
+## Reference documentation
+
+- [OpenAI structured output](https://developers.openai.com/api/docs/guides/structured-outputs)
+- [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+- [Separate ChatGPT/API billing](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)
+- [Cloudflare Vite static assets](https://developers.cloudflare.com/workers/vite-plugin/reference/static-assets/)
+- [Calendar availability](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query)
+- [Calendar invitations and Meet creation](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)

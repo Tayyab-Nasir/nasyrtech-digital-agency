@@ -1,15 +1,16 @@
 import { createServer } from "vite";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import react from '@vitejs/plugin-react';
 
 // Build real, readable documents for every route. Native links keep direct
 // navigation, refresh, browser history and no-JavaScript navigation intact.
-const server = await createServer({ server: { middlewareMode: true }, appType: "custom", ssr: { noExternal: ["gsap"] } });
+const server = await createServer({ configFile:false, plugins:[react()], server: { middlewareMode: true }, appType: "custom", ssr: { noExternal: ["gsap"] } });
 const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 try {
   const { render, services, specialties, offerings, offeringLink, plansFor, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
-  const template = await readFile("dist/index.html", "utf8");
-  const artifacts = await readdir('dist/assets');
+  const template = await readFile("dist/client/index.html", "utf8");
+  const artifacts = await readdir('dist/client/assets');
   const pageScripts = { home:artifacts.find(name=>/^HomePage-.*\.js$/.test(name)), inner:artifacts.find(name=>/^InnerPages-.*\.js$/.test(name)) };
   const innerStyles = artifacts.filter(name=>/^InnerPages-.*\.css$/.test(name));
   const latinFont = artifacts.find(name=>/^archivo-latin-wght-normal-.*\.woff2$/.test(name));
@@ -60,11 +61,11 @@ try {
     // Style server-rendered media immediately, including before JavaScript arrives.
     const routeAssets = `${page.kind==='home'?'':innerStyles.map(name=>`<link rel="stylesheet" href="/assets/${name}" />`).join('')}<link rel="modulepreload" href="/assets/${page.kind==='home'?pageScripts.home:pageScripts.inner}" />${latinFont?`<link rel="preload" as="font" href="/assets/${latinFont}" type="font/woff2" crossorigin />`:''}`;
     result=result.replace('</head>',`${routeAssets}</head>`);
-    const out = page.kind === "not-found" ? "dist/404.html" : page.path === "/" ? "dist/index.html" : `dist${page.path}index.html`;
+    const out = page.kind === "not-found" ? "dist/client/404.html" : page.path === "/" ? "dist/client/index.html" : `dist/client${page.path}index.html`;
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, result);
   }
-  await writeFile("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page=>`  <url><loc>${origin+page.path}</loc></url>`).join("\n")}\n</urlset>\n`);
-  await writeFile("dist/route-manifest.json", JSON.stringify(pages.map(({path,title,kind})=>({path,title,kind})),null,2));
+  await writeFile("dist/client/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page=>`  <url><loc>${origin+page.path}</loc></url>`).join("\n")}\n</urlset>\n`);
+  await writeFile("dist/client/route-manifest.json", JSON.stringify(pages.map(({path,title,kind})=>({path,title,kind})),null,2));
   console.log(`Pre-rendered ${pages.length} pages and a 404 document; ${services.length} service categories, ${services.reduce((n,s)=>n+s.items.length,0)} offerings.`);
 } finally { await server.close(); }

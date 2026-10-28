@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
 
-const html = await readFile("dist/index.html", "utf8");
+const html = await readFile("dist/client/index.html", "utf8");
 const documents = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
 const organization = documents.find(item => item["@type"] === "Organization");
 const faq = documents.find(item => item["@type"] === "FAQPage");
@@ -22,13 +22,13 @@ for (const match of ids) assert(!/\shidden(?:=|\s|>)/.test(match[0]), `Static se
 const schemaOfferings = organization.hasOfferCatalog.itemListElement.reduce((n, category) => n + category.itemListElement.length, 0);
 assert.equal(schemaOfferings, 81);
 for (const image of ["branding-design", "websites-ecommerce", "apps-products", "marketing-growth", "animation-video", "games-experiences", "ai-automation"]) {
-  for (const width of [720,1440,2560,3840]) await access(`dist/images/services/${image}-${width}.webp`);
+  for (const width of [720,1440,2560,3840]) await access(`dist/client/images/services/${image}-${width}.webp`);
 }
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 81 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
-const routes = JSON.parse(await readFile("dist/route-manifest.json", "utf8"));
+const routes = JSON.parse(await readFile("dist/client/route-manifest.json", "utf8"));
 assert.equal(routes.length, 123, "Seven main pages, seven families, 85 specific service pages and 24 case studies must ship.");
-const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/index.html" : `dist${route.path}index.html`, "utf8")])));
+const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/client/index.html" : `dist/client${route.path}index.html`, "utf8")])));
 const servicesIndex = pageHtml.get('/services/');
 assert(!servicesIndex.includes('Find your') && !servicesIndex.includes('next direction.'), 'Removed services directory must not return.');
 assert.equal((servicesIndex.match(/data-service-family=/g) || []).length, 7, 'All seven service families must appear in the bento index.');
@@ -53,7 +53,7 @@ for (const route of routes) {
     const url = new URL(match[1].replaceAll("&amp;", "&"), base + route.path);
     if (url.origin !== base) continue;
     if (/\.(mp4|webp|png|pdf)$/.test(url.pathname)) {
-      await access(`dist${url.pathname}`);
+      await access(`dist/client${url.pathname}`);
       checkedLinks++;
       continue;
     }
@@ -63,9 +63,9 @@ for (const route of routes) {
     checkedLinks++;
   }
 }
-const sitemap = await readFile("dist/sitemap.xml", "utf8");
+const sitemap = await readFile("dist/client/sitemap.xml", "utf8");
 for (const route of routes) assert(sitemap.includes(`<loc>${base}${route.path}</loc>`));
-assert((await readFile("dist/404.html", "utf8")).includes('content="noindex,follow"'));
+assert((await readFile("dist/client/404.html", "utf8")).includes('content="noindex,follow"'));
 console.log(`Routes verified: ${routes.length} unique documents, ${checkedLinks} internal links, sitemap and 404.`);
 
 assert.equal(routes.filter(route=>route.kind==='specialty').length,12);
@@ -77,11 +77,11 @@ for(const route of routes.filter(route=>['service','specialty','offering'].inclu
   assert(document.includes('contact/?service='), `${route.path}: preselected brief destination`);
 }
 for(const concept of ['vora','forme','play','orbit','pulse','relay','signal','lumen','kinetic','brandkit','animation','studio','nasyrtech-studio','nasyrtech-stationery','nasyrtech-merch','nasyrtech-packaging']) {
-  for(const width of [720,1440,2560,3840]) await access(`dist/images/generated/${concept}-${width}.webp`);
+  for(const width of [720,1440,2560,3840]) await access(`dist/client/images/generated/${concept}-${width}.webp`);
 }
-for(const film of ['studio','product','material']) for(const quality of ['hd','4k']) await access(`dist/videos/nasyrtech-${film}-${quality}.mp4`);
+for(const film of ['studio','product','material']) for(const quality of ['hd','4k']) await access(`dist/client/videos/nasyrtech-${film}-${quality}.mp4`);
 for(const withdrawn of ['videos/nasyrtech-explainer-hd.mp4','videos/nasyrtech-explainer-4k.mp4','videos/nasyrtech-explainer-mobile-hd.mp4','videos/nasyrtech-explainer-mobile-4k.mp4','images/ai-explainer-poster.webp','images/ai-explainer-mobile-poster.webp']) {
-  await assert.rejects(access(`dist/${withdrawn}`), {code:'ENOENT'}, `Withdrawn media must not ship: ${withdrawn}`);
+  await assert.rejects(access(`dist/client/${withdrawn}`), {code:'ENOENT'}, `Withdrawn media must not ship: ${withdrawn}`);
 }
 assert(pageHtml.get('/portfolio/').includes('FastestVPN')&&pageHtml.get('/portfolio/').includes('Zoox')&&pageHtml.get('/portfolio/').includes('/case-studies/animation-philips/'));
 assert(!pageHtml.get('/portfolio/').includes('portfolio-film-after-work')&&!pageHtml.get('/portfolio/').includes('NasyrTech / motion reel'),'Portfolio closing reel must be removed.');
@@ -125,8 +125,8 @@ for (const [slug, live] of [['tesla-cybertruck','https://tesla-3d.framer.website
   assert(!page.includes('An independent exploration of what a brand could become.'), `${slug}: no concept-only brief`);
 }
 const actualMedia = JSON.parse(await readFile('assets/completed-projects/manifest.json','utf8'));
-for (const asset of actualMedia) for (const file of asset.outputs) { await access(file.replace(/^public\//,'dist/')); await access(file.replace(/^public\//,'dist/')+'.json'); }
-for (const file of ['project-cybertruck-hd.mp4','project-cdrc-hd.mp4','project-cdrc-4k.mp4']) await access(`dist/videos/${file}`);
+for (const asset of actualMedia) for (const file of asset.outputs) { await access(file.replace(/^public\//,'dist/client/')); await access(file.replace(/^public\//,'dist/client/')+'.json'); }
+for (const file of ['project-cybertruck-hd.mp4','project-cdrc-hd.mp4','project-cdrc-4k.mp4']) await access(`dist/client/videos/${file}`);
 for(const document of pageHtml.values()) assert(!document.includes('AI workflow / explainer concept')&&!document.includes('Less busywork. More momentum.'), 'Withdrawn explainer must not remain on any route.');
 assert(pageHtml.get('/services/animated-explainer-videos/').includes('/case-studies/animation-philips/'));
 assert(!html.includes('class="reel-tabs"')&&!html.includes('id="possibilities"'), 'Withdrawn homepage capability carousel must be absent.');
@@ -154,8 +154,8 @@ for(const name of ['cybertruck','cdrc','fastestvpn','zoox']) {
  const slug=name==='cybertruck'?'tesla-cybertruck':name;
  const page=pageHtml.get(`/case-studies/${slug}/`);
  assert(page.includes('Watch the walkthrough')&&page.includes('Full homepage')&&page.includes('Live website'),`${slug}: all three accepted media views`);
- await access(`dist/videos/${name}-homepage-walkthrough.mp4`);
- await access(`dist/images/projects/${name}-full-homepage.webp`);
+ await access(`dist/client/videos/${name}-homepage-walkthrough.mp4`);
+ await access(`dist/client/images/projects/${name}-full-homepage.webp`);
  const capture=JSON.parse(await readFile(`assets/project-captures/${name}/capture.json`,'utf8'));
  assert(capture.frames.length>80,`${slug}: genuine source scroll sequence retained`);
 }
@@ -166,8 +166,14 @@ for(const slug of ['whatsapp-workflow','email-outreach']) {
  assert(!page.includes('class="section local-film"')&&!page.includes('Play the film'),`${slug}: closing film section must be removed`);
  assert(/<link rel="stylesheet" href="\/assets\/InnerPages-/.test(page),`${slug}: media layout must be styled before hydration`);
 }
-for(const file of ['videos/whatsapp-workflow-hd.mp4','videos/whatsapp-workflow-4k.mp4','videos/email-outreach-hd.mp4','images/projects/whatsapp-film-poster.webp','images/projects/email-outreach-film-poster.webp']) await access(`dist/${file}`);
+for(const file of ['videos/whatsapp-workflow-hd.mp4','videos/whatsapp-workflow-4k.mp4','videos/email-outreach-hd.mp4','images/projects/whatsapp-film-poster.webp','images/projects/email-outreach-film-poster.webp']) await access(`dist/client/${file}`);
 for(const [route,document] of pageHtml) {
- for(const match of document.matchAll(/<(?:img|video)\b[^>]*(?:src|poster)="(\/[^"?]+)"/g)) await access(`dist${match[1]}`).catch(()=>assert.fail(`${route}: missing media ${match[1]}`));
+ for(const match of document.matchAll(/<(?:img|video)\b[^>]*(?:src|poster)="(\/[^"?]+)"/g)) await access(`dist/client${match[1]}`).catch(()=>assert.fail(`${route}: missing media ${match[1]}`));
 }
 console.log('Catalog verified: 81 linked offerings, 85 specific service pages, 24 case studies, priced packages, four captured walkthroughs, six embedded client films and seven service slides. Removed attribution, external watch links and portfolio closing reel do not ship.');
+const inboxDocument=await readFile('dist/client/assistant-inbox/index.html','utf8');
+assert(/<meta name="robots" content="noindex, nofollow">/.test(inboxDocument),'The private inbox must request exclusion from search.');
+assert(!sitemap.includes('/assistant-inbox/'),'The private inbox must not appear in the public sitemap.');
+await access('dist/client/assistant-inbox/inbox.js');
+await access('dist/client/assistant-inbox/inbox.css');
+console.log('Private inbox excluded from the sitemap and marked noindex.');

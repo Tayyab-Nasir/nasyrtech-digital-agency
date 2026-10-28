@@ -1,0 +1,244 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ArrowUp, ArrowUpRight, ArrowLeft, Minus, ArrowCounterClockwise, CalendarBlank, Check, CheckCircle, DownloadSimple, Trash, ShieldCheck, Sparkle } from '@phosphor-icons/react';
+import { BrandLogo } from './BrandLogo';
+import type { AssistantConfig, AssistantOffering, AssistantReply, ChatTurn, LeadInput, LeadReceipt, MeetingBookingView, MeetingSlot, Specialist } from '../shared/assistant';
+import './assistant-panel.css';
+
+type Message = {id:string; role:ChatTurn['role']; text:string; result?:AssistantReply};
+const storageKey='nt-assistant-conversation-v1';
+const specialistNames: Record<Specialist,string>={consultant:'Project consultant',designer:'Brand / UI designer',developer:'Website / app developer',marketing:'Marketing specialist',animation:'Animation specialist',ai:'AI solutions specialist'};
+const starterPrompts=['I want to redesign my website','Help me compare packages','I need AI automation'];
+function localTime(timestamp:number,zone:string) {
+  try {
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(timestamp).map(part=>[part.type,part.value]));
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  }catch{return '';}
+}
+function slotLabel(timestamp:number,zone:string) {
+  try{return new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'shortOffset'}).format(timestamp);}
+  catch{return 'Enter a valid time zone to view times';}
+}
+function safeMeetUrl(value:string|undefined) {
+  if(!value)return '';
+  try{const url=new URL(value);return url.protocol==='https:'&&url.hostname==='meet.google.com'&&!url.username&&!url.password&&!url.port?url.href:'';}catch{return '';}
+}
+function bookingMessage(value:MeetingBookingView) {
+  if(value.state==='confirmed'){
+    const conference=value.conference==='ready'&&safeMeetUrl(value.meetUrl)?'Your Google Meet link is ready.':value.conference==='pending'?'Your Google Meet link is being prepared.':'The Google Meet link needs follow-up.';
+    return `Your meeting is on the calendar. ${conference} ${value.notifications==='requested'?'Invitations were requested, but email delivery is not verified.':'Invitation delivery has not been verified.'}`;
+  }
+  if(value.state==='cancelled')return 'The calendar meeting was cancelled. Your project request remains saved.';
+  if(['rejected','unavailable','expired','slot_unavailable'].includes(value.state))return 'Your project request is saved, but this time was not booked. Please choose another time or contact the studio.';
+  return 'Your project request is saved. The booking status is not yet confirmed; check its status before trying again.';
+}
+function restore(): Message[] {
+  try {const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');return saved&&Date.now()-saved.savedAt<1800000&&Array.isArray(saved.messages)?saved.messages.filter((m:Message)=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-12):[];} catch{return [];}
+}
+function saveFile(name:string, value:unknown) {
+  const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),500);
+}
+
+function PackageCard({item,onChoose}:{item:AssistantOffering;onChoose:(item:AssistantOffering,plan:string)=>void}) {
+  const [active,setActive]=useState(0);
+  const plan=item.plans[active];
+  return <section className="nt-package" aria-label={`${item.title} packages`}>
+    <a className="nt-package-title" href={item.href}>{item.title}<ArrowUpRight size={15}/></a>
+    <div className="nt-package-tabs" role="group" aria-label={`Choose a ${item.title} package to compare`}>
+      {item.plans.map((p,index)=><button key={p.name} onClick={()=>setActive(index)} aria-pressed={active===index}>{p.name}</button>)}
+    </div>
+    <div className="nt-package-detail">
+      <p className="nt-price"><strong>${plan.price.toLocaleString('en-US')}</strong><span>USD · {plan.billing==='month'?'per month':plan.billing==='setup'?'one-time setup':'one-time project'}</span></p>
+      <p className="nt-package-summary">{plan.summary}</p>
+      <details className="nt-compare" onToggle={event=>{const details=event.currentTarget;if(details.open)requestAnimationFrame(()=>details.querySelector('ul')?.scrollIntoView({block:'nearest',inline:'nearest'}));}}><summary>Compare all three packages</summary><ul className="nt-compare-list">{item.plans.map((option,index)=><li key={option.name}><button onClick={()=>setActive(index)}><span><strong>{option.name}</strong><b>${option.price.toLocaleString('en-US')}</b></span><small>{option.summary} · {option.billing==='month'?'per month':option.billing==='setup'?'one-time setup':'one-time project'}</small></button></li>)}</ul></details>
+      <ul>{plan.features.map(feature=><li key={feature}><Check size={13}/><span>{feature}</span></li>)}</ul>
+      <details><summary>Timing, revisions & exclusions</summary><p>{plan.delivery}. {plan.revisions}</p><p>{plan.note}</p></details>
+      <div className="nt-package-actions"><button onClick={()=>onChoose(item,plan.name)}>Discuss {plan.name}<ArrowUpRight size={15}/></button><a href={item.pricingHref}>Full comparison</a></div>
+    </div>
+  </section>;
+}
+
+export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;onMinimize:()=>void;onUnread:()=>void}) {
+  const [config,setConfig]=useState<AssistantConfig|null>(null);
+  const [messages,setMessages]=useState<Message[]>(restore);
+  const [input,setInput]=useState('');
+  const [pending,setPending]=useState(false);
+  const [error,setError]=useState('');
+  const [mode,setMode]=useState<'chat'|'form'|'receipt'>('chat');
+  const [meeting,setMeeting]=useState(false);
+  const [selection,setSelection]=useState({offering:'',plan:'',specialist:'consultant' as Specialist});
+  const [receipt,setReceipt]=useState<LeadReceipt|null>(null);
+  const [submitted,setSubmitted]=useState<LeadInput|null>(null);
+  const [deleted,setDeleted]=useState(false);
+  const [privacy,setPrivacy]=useState(false);
+  const [timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
+  const [slots,setSlots]=useState<MeetingSlot[]>([]);
+  const [slotState,setSlotState]=useState<'idle'|'loading'|'ready'|'error'>('idle');
+  const [slotError,setSlotError]=useState('');
+  const [slotsTruncated,setSlotsTruncated]=useState(false);
+  const [slotStart,setSlotStart]=useState('');
+  const [manualTime,setManualTime]=useState(false);
+  const [booking,setBooking]=useState<MeetingBookingView|null>(null);
+  const [bookingChoice,setBookingChoice]=useState<{start:number;specialist:Specialist}|null>(null);
+  const scroll=useRef<HTMLDivElement>(null);
+  const composer=useRef<HTMLTextAreaElement>(null);
+  const openRef=useRef(open);
+  const formTitle=useRef<HTMLHeadingElement>(null);
+  const formKey=useRef(crypto.randomUUID());
+  const busy=useRef(false);
+  const mounted=useRef(true);
+  useEffect(()=>{
+    openRef.current=open;
+    if(!open)return;
+    const timer=window.setTimeout(()=>mode==='chat'?composer.current?.focus({preventScroll:true}):formTitle.current?.focus(),80);
+    return()=>clearTimeout(timer);
+  },[open,mode]);
+  useEffect(()=>{
+    if(!open)return;
+    const close=(event:KeyboardEvent)=>{if(event.key==='Escape'&&!document.querySelector('dialog[open]')){event.preventDefault();onMinimize();}};
+    document.addEventListener('keydown',close);
+    return()=>document.removeEventListener('keydown',close);
+  },[open,onMinimize]);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+  useEffect(()=>{try{sessionStorage.setItem(storageKey,JSON.stringify({savedAt:Date.now(),messages:messages.slice(-12)}));}catch{/* storage is optional */}},[messages]);
+  useEffect(()=>{if(mode==='chat'&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[messages,pending,mode]);
+  async function connect() {
+    const response=await fetch('/api/assistant/config',{credentials:'same-origin',cache:'no-store'});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.message||'The assistant could not connect. Please try again.');
+    setConfig(data);return data as AssistantConfig;
+  }
+  useEffect(()=>{connect().catch(reason=>{if(mounted.current)setError(reason.message);});},[]);
+  async function request(path:string,body?:unknown,method='POST') {
+    let current=config||await connect();
+    const send=()=>fetch(`/api/assistant/${path}`,{method,credentials:'same-origin',headers:{'Content-Type':'application/json','X-Assistant-CSRF':current.csrf},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(35000)});
+    let response=await send();
+    if(response.status===401){current=await connect();response=await send();}
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.message||'This request could not be completed. Please retry.');
+    return data;
+  }
+  async function send(text:string,retry=false) {
+    if(busy.current||!text.trim())return;
+    busy.current=true;setPending(true);setError('');
+    const next=retry?messages:[...messages,{id:crypto.randomUUID(),role:'user' as const,text:text.trim()}];
+    setMessages(next);if(!retry)setInput('');
+    try{
+      const result=await request('chat',{messages:next.slice(-15).map(({role,text:content})=>({role,content})),page:location.pathname+location.search}) as AssistantReply;
+      if(!mounted.current)return;
+      setConfig(previous=>previous&&result.mode?{...previous,aiAvailable:result.mode==='ai'}:previous);
+      setMessages([...next,{id:crypto.randomUUID(),role:'assistant',text:result.reply,result}]);
+      setSelection(previous=>({offering:result.offerings[0]?.slug||previous.offering,plan:result.offerings[0]&&result.offerings[0].slug!==previous.offering?'':previous.plan,specialist:result.specialist}));
+      if(!openRef.current)onUnread();
+    }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Connection interrupted. Please try again.');}
+    finally{busy.current=false;if(mounted.current)setPending(false);}
+  }
+  const handoff=(wantMeeting:boolean,item?:AssistantOffering,plan='')=>{
+    setError('');setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
+    setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);setBooking(null);setBookingChoice(null);
+    if(item)setSelection({offering:item.slug,plan,specialist:config?.offerings.find(offering=>offering.slug===item.slug)?.specialist||'consultant'});
+    if(scroll.current)scroll.current.scrollTop=0;
+  };
+  const canBook=Boolean(config?.calendarConnected&&config.schedulingSpecialists?.includes(selection.specialist));
+  const useSlots=meeting&&canBook&&!manualTime;
+  async function loadSlots(){
+    if(busy.current)return;
+    busy.current=true;setPending(true);setSlotState('loading');setSlotStart('');setSlotError('');setError('');
+    try{
+      const result=await request('slots',{specialist:selection.specialist,days:14}) as {slots:MeetingSlot[];truncated:boolean};
+      if(!Array.isArray(result.slots)||result.slots.length>500||result.slots.some(slot=>!Number.isSafeInteger(slot.start)||!Number.isSafeInteger(slot.end)||slot.start>=slot.end))throw new Error('Available times could not be loaded.');
+      setSlots(result.slots);setSlotsTruncated(result.truncated===true);setSlotState('ready');
+    }catch(reason){setSlots([]);setSlotState('error');setSlotError(reason instanceof Error?reason.message:'Available times could not be loaded.');}
+    finally{busy.current=false;setPending(false);}
+  }
+  async function refreshBooking(){
+    if(!receipt||!bookingChoice||busy.current)return;
+    busy.current=true;setPending(true);setError('');
+    try{const result=await request('booking-status',{reference:receipt.reference,...bookingChoice}) as MeetingBookingView;setBooking(result);if(!openRef.current)onUnread();}
+    catch{setError('Booking status could not be checked. Your request remains saved; please try again later.');}
+    finally{busy.current=false;setPending(false);}
+  }
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(busy.current)return;
+    const form=new FormData(event.currentTarget);
+    const selected=useSlots?Number(slotStart):NaN;
+    const preferredTime=useSlots?localTime(selected,timezone):meeting?String(form.get('preferredTime')||''):'';
+    if(useSlots&&(!slotStart||!slots.some(slot=>slot.start===selected)||!preferredTime)){setError('Choose an available time and a valid time zone.');return;}
+    const lead={...Object.fromEntries(form.entries()),offering:selection.offering,plan:selection.plan,specialist:selection.specialist,timezone,consent:form.get('consent')==='on',preferredTime,preferredInstant:useSlots?selected:null,idempotencyKey:formKey.current} as LeadInput;
+    busy.current=true;setPending(true);setError('');
+    try{
+      const result=await request('leads',lead) as LeadReceipt;setReceipt(result);setSubmitted(lead);setDeleted(false);
+      if(useSlots){
+        const choice={start:selected,specialist:selection.specialist};setBookingChoice(choice);
+        try{setBooking(await request('book',{reference:result.reference,...choice,confirm:true}) as MeetingBookingView);}
+        catch{setBooking({state:'uncertain'});}
+      }else{setBooking(null);setBookingChoice(null);}
+      setMode('receipt');if(!openRef.current)onUnread();
+    }
+    catch(reason){setError(reason instanceof Error?reason.message:'Your request was not saved. Please retry.');}
+    finally{busy.current=false;setPending(false);}
+  }
+  const last=messages.at(-1);
+  const meetUrl=safeMeetUrl(booking?.meetUrl);
+  return <section id="nt-assistant-panel" className="nt-panel" role="dialog" aria-label="NasyrTech studio assistant" hidden={!open} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onMinimize();}}}>
+    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?.aiAvailable?'AI studio assistant':'Studio guide'}</p></div><button onClick={()=>{if(!pending){setMessages([]);setMode('chat');setError('');setInput('');}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
+    <div className="nt-panel-nav"><span>{mode==='chat'?'YOUR IDEA. OUR NEXT CONVERSATION.':mode==='form'?'A LITTLE CONTEXT GOES A LONG WAY.':'YOUR NEXT STEP.'}</span><button onClick={()=>setPrivacy(!privacy)} aria-expanded={privacy} aria-label="Chat privacy information"><ShieldCheck size={17}/></button></div>
+    {privacy&&<div className="nt-privacy"><strong>You choose what to share.</strong><p>{config?.aiAvailable?'Chat messages are processed by OpenAI.':'Guided replies use our service catalog; AI replies are not connected yet.'} This tab can restore your chat, including anything you type, for up to 30 minutes after your last message; New conversation clears it. The studio receives the details in your request form only when you submit it. No payment details or passwords, please.</p><button onClick={()=>setPrivacy(false)}>Got it</button></div>}
+    <div className="nt-panel-scroll" ref={scroll} data-native-scroll>
+      {mode==='chat'&&config&&!config.aiAvailable&&<div className="nt-setup-notice" role="status">AI replies are being connected. For now, use our guided service and package finder or send a project request.</div>}
+      {mode==='chat'?<>
+        {!messages.length&&<div className="nt-welcome"><span className="nt-eyebrow">CREATIVE THINKING. CLEAR DIRECTION.</span><h2>Good questions.<br/><span>Better next steps.</span></h2><p>I'm NasyrTech's {config?.aiAvailable?'AI assistant':'studio guide'}. Tell me what you're working on. I'll help you explore services, compare packages, or reach the right specialist.</p><div className="nt-starters">{starterPrompts.map(text=><button disabled={pending} key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={17}/></button>)}</div><span className="nt-welcome-foot"><Sparkle size={14}/> Branding, digital, motion & AI. Connected.</span></div>}
+        <div className="nt-messages" aria-label="Conversation">{messages.map(message=><article className={`nt-message nt-message-${message.role}`} key={message.id}><span className="nt-message-author">{message.role==='user'?'YOU':message.result?.mode==='guide'?'NASYRTECH · GUIDE':'NASYRTECH · AI'}</span><p>{message.text}</p>{message.result?.offerings.map(item=><PackageCard key={item.slug} item={item} onChoose={(offering,plan)=>handoff(false,offering,plan)}/>)}{message.result?.sources&&<div className="nt-sources">{message.result.sources.map(source=><a key={source.href} href={source.href}>{source.title}<ArrowUpRight size={12}/></a>)}</div>}</article>)}</div>
+        {pending&&<div className="nt-thinking" role="status"><i/><i/><i/><span>Finding the right direction…</span></div>}
+        {last?.result&&!pending&&<div className="nt-followups">{last.result.suggestions.map(text=><button key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={13}/></button>)}{['meeting','handoff'].includes(last.result.nextStep)&&<button className="nt-followup-primary" onClick={()=>handoff(true)}><CalendarBlank size={16}/>Request a discussion</button>}</div>}
+        {error&&<div className="nt-error" role="alert"><p>{error}</p>{last?.role==='user'?<button disabled={pending} onClick={()=>send(last.text,true)}>Retry message</button>:<button onClick={()=>{setError('');connect().catch(reason=>setError(reason.message));}}>Reconnect</button>}<a href="/contact/">Open contact page<ArrowUpRight size={13}/></a></div>}
+      </>:mode==='form'?<>
+        <button className="nt-back" onClick={()=>{setMode('chat');setError('');}}><ArrowLeft size={16}/>Back to conversation</button>
+        <div className="nt-form-intro"><h2 tabIndex={-1} ref={formTitle}>{meeting?'Meet the right mind.':'Make the first connection.'}</h2><p>{useSlots?'Share your project and choose an available time for your conversation.':meeting?'Share your project and preferred time. The team will need to confirm the appointment.':'Tell us a little about you and what you would like to build.'}</p></div>
+        <form className="nt-lead-form" onSubmit={submit}>
+          <div className="nt-field-row"><label>First name<input name="firstName" autoComplete="given-name" required maxLength={80}/></label><label>Last name<input name="lastName" autoComplete="family-name" required maxLength={80}/></label></div>
+          <label>Email address<input type="email" name="email" autoComplete="email" required maxLength={254} placeholder="you@company.com"/></label>
+          <label>Phone number<input type="tel" name="phone" autoComplete="tel" required maxLength={40} placeholder="Include your country code"/></label>
+          <label>Company <span>(optional)</span><input name="company" autoComplete="organization" maxLength={140}/></label>
+          <label>Current website <span>(optional)</span><input type="url" name="website" autoComplete="url" placeholder="https://your-website.com" maxLength={300}/></label>
+          <label>What can we help with?<select disabled={pending} value={selection.offering} onChange={event=>{const selected=config?.offerings.find(item=>item.slug===event.target.value);setSelection({offering:event.target.value,plan:'',specialist:selected?.specialist||'consultant'});setSlots([]);setSlotStart('');setSlotState('idle');}}><option value="">Help me decide</option>{config?.offerings.map(item=><option value={item.slug} key={item.slug}>{item.title}</option>)}</select></label>
+          {selection.plan&&<p className="nt-selected-package"><CheckCircle size={17}/>{selection.plan} package selected<button type="button" onClick={()=>setSelection({...selection,plan:''})}>Clear</button></p>}
+          <label>Who would you like to speak with?<select disabled={pending} value={selection.specialist} onChange={event=>{setSelection({...selection,specialist:event.target.value as Specialist});setSlots([]);setSlotStart('');setSlotState('idle');}}>{Object.entries(specialistNames).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
+          <label>A little about your project<textarea name="brief" required minLength={12} maxLength={2500} rows={4} placeholder="Your goal, what needs to change, and any timeline or budget…" defaultValue={messages.filter(item=>item.role==='user').slice(-3).map(item=>item.text).join('\n').slice(0,2500)}/></label>
+          <label className="nt-checkbox"><input type="checkbox" disabled={pending} checked={meeting} onChange={event=>{setMeeting(event.target.checked);setSlots([]);setSlotStart('');setSlotState('idle');}}/><span>I'd like a meeting</span></label>
+          <label>Your time zone<input name="timezone" required value={timezone} onChange={event=>setTimezone(event.target.value)} list="nt-timezones" maxLength={80}/><datalist id="nt-timezones">{['America/New_York','America/Chicago','America/Los_Angeles','Europe/London','Australia/Sydney','Australia/Perth','Asia/Dubai','Asia/Riyadh','Asia/Qatar','Asia/Karachi','UTC'].map(zone=><option key={zone} value={zone}/>)}</datalist></label>
+          {useSlots?<div className="nt-slots">
+            <div className="nt-slots-head"><strong>Choose an available time</strong><button type="button" onClick={loadSlots} disabled={pending}>{slotState==='loading'?'Checking…':slotState==='idle'?'Check availability':'Refresh times'}</button></div>
+            <p>Times are shown in your time zone, including the UTC offset.</p>
+            {slotState==='ready'&&slots.length>0&&<label>Available times<select aria-label="Available times" required value={slotStart} onChange={event=>setSlotStart(event.target.value)}><option value="">Select a time</option>{slots.map(slot=><option key={slot.start} value={slot.start}>{slotLabel(slot.start,timezone)}</option>)}</select></label>}
+            {slotState==='ready'&&slotsTruncated&&<p>Showing the earliest available times.</p>}
+            {slotState==='ready'&&!slots.length&&<p role="status">No times are available in the next two weeks.</p>}
+            {slotState==='error'&&<p role="alert">{slotError}</p>}
+            <button type="button" className="nt-slots-link" onClick={()=>{setManualTime(true);setSlotStart('');}}>Request a time instead</button>
+          </div>:meeting&&<label>Preferred date & time<input type="datetime-local" name="preferredTime" required/><small>This is a preference, not a reserved slot.</small>{canBook&&<button type="button" className="nt-slots-link" onClick={()=>setManualTime(false)}>Choose an available time instead</button>}</label>}
+          <label className="nt-trap" aria-hidden="true">Leave this empty<input name="websiteTrap" tabIndex={-1} autoComplete="off"/></label>
+          <label className="nt-checkbox nt-consent"><input type="checkbox" name="consent" required/><span>I agree to send these details to NasyrTech for a follow-up about my project or meeting request.{useSlots?' I agree to share my email, selected service and specialist with Google Calendar to request meeting invitations.':''}</span></label>
+          <div className="nt-form-note"><ShieldCheck size={16}/><p>{useSlots?'Selecting Book meeting submits your project request and attempts to reserve this time. Invitations are requested through Google Calendar.':'Your request will be saved; no appointment or email is confirmed here.'}</p></div>
+          {error&&<p className="nt-error" role="alert">{error}</p>}
+          <button type="submit" className="nt-primary" disabled={pending||!config?.leadCapture||(useSlots&&!slotStart)}>{pending?'Saving your request…':useSlots?'Book meeting':meeting?'Send meeting request':'Send project enquiry'}<ArrowUpRight size={18}/></button>
+        </form>
+      </>:<div className="nt-receipt">
+        <span className="nt-receipt-icon"><CheckCircle size={40} weight="light"/></span><span className="nt-eyebrow">{deleted?'REQUEST REMOVED':'REQUEST SAVED'}</span>
+        <h2>{deleted?'You’re in control.':'A good start.'}</h2>
+        <p>{deleted?'Your submitted request was removed from our enquiry records.':booking?bookingMessage(booking):receipt?.message}</p>
+        {!deleted&&<>
+          {meetUrl&&booking?.state==='confirmed'&&<a className="nt-meet-link" href={meetUrl} target="_blank" rel="noopener noreferrer">Open Google Meet<ArrowUpRight size={15}/></a>}
+          {bookingChoice&&booking&&['held','submitting','uncertain','confirmed','not_found'].includes(booking.state)&&!(booking.conference==='ready'&&meetUrl)&&<button className="nt-slots-link nt-status-check" disabled={pending} onClick={refreshBooking}>{pending?'Checking…':'Check booking status'}</button>}
+          <code>{receipt?.reference}</code><button className="nt-primary" onClick={()=>saveFile('nasyrtech-project-request.json',{receipt,request:submitted,booking})}><DownloadSimple size={17}/>Download your request</button>
+          {bookingChoice&&<p className="nt-removal-note">Removing enquiry details does not cancel a calendar event that may have been created.</p>}
+          <button className="nt-delete" disabled={pending} onClick={async()=>{setPending(true);setError('');try{await request(`leads/${receipt!.reference}`,undefined,'DELETE');setDeleted(true);setSubmitted(null);}catch(reason){setError(reason instanceof Error?reason.message:'Could not remove this request.');}finally{setPending(false);}}}><Trash size={14}/>Remove this request</button>
+        </>}
+        {error&&<p className="nt-error" role="alert">{error}</p>}<button className="nt-back" onClick={()=>{setMode('chat');setError('');}}>Back to conversation<ArrowUpRight size={15}/></button>
+      </div>}
+    </div>
+    {mode==='chat'&&<><div className="nt-handoff-bar"><button onClick={()=>handoff(false)}>Start a project<ArrowUpRight size={13}/></button><button onClick={()=>handoff(true)}><CalendarBlank size={14}/>Request a meeting</button></div><form className="nt-composer" onSubmit={event=>{event.preventDefault();send(input);}}><label className="nt-sr-only" htmlFor="nt-chat-message">Message NasyrTech assistant</label><textarea ref={composer} id="nt-chat-message" placeholder="What's on your mind?" value={input} onChange={event=>setInput(event.target.value)} maxLength={1600} rows={2} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();send(input);}}}/><button type="submit" disabled={pending||!input.trim()} aria-label="Send message"><ArrowUp size={21}/></button></form></>}
+    <footer className="nt-panel-foot"><span>{config?.aiAvailable?'AI guidance. Human expertise.':'Clear direction. Human expertise.'}</span><button onClick={()=>setPrivacy(!privacy)}>Privacy</button></footer>
+    <div className="nt-sr-only" role="status" aria-live="polite">{!open?'':pending?'Preparing a reply':mode==='receipt'?deleted?'Request removed':'Request saved':last?.role==='assistant'?last.text:''}</div>
+  </section>;
+}

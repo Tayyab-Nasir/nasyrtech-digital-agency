@@ -10,6 +10,7 @@ import StudioFooter from "./StudioFooter";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 import { navigation, origin, resolvePage } from "./routes";
 import type { Page } from './routes';
+import AssistantLauncher from './AssistantLauncher';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -87,14 +88,17 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
         <PageContent page={page} ready={!intro} intro={intro} motion={motion} toggleMotion={toggleMotion}/>
       </main>
       <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onPrivacy={() => dialog.current?.showModal()} />
+      <AssistantLauncher ready={!intro}/>
       <dialog className="detail-dialog" ref={dialog} aria-labelledby="privacy-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="dialog-inner">
           <PhysicsButton autoFocus className="dialog-close icon-button" onClick={() => dialog.current?.close()} aria-label="Close details"><X size={23} /></PhysicsButton>
           <h2 id="privacy-title">Your privacy</h2><span className="dialog-tag">Website information</span>
           <div className="dialog-body">
-            <p>This website does not send form entries to a server, use analytics, or store your project details. Your motion preference is saved only in this browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. Your project brief is created in your browser and downloaded only when you request it.</p>
+            <p>The AI studio assistant processes your messages using OpenAI to explain NasyrTech services and packages. Avoid sending passwords, payment details or sensitive information. An essential chat-session cookie protects requests. When available, a hash of the connection address is temporarily stored to limit abuse. A short conversation is kept in this tab's session storage so you can explore pages; you can clear it with New conversation.</p>
+            <p>Contact details are saved for team follow-up only when you review and submit the assistant's enquiry form with consent. A preferred meeting time is a request awaiting confirmation. Calendar invitations and email notifications will be enabled after the business accounts are connected. You can download your request or remove it during the same chat session. The separate project-brief form still creates a local download.</p>
+            <p>Your motion preference stays in your browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. We do not use analytics on this site.</p>
             <p>The portfolio includes NasyrTech client projects, our studio identity and clearly labeled original concept studies. Project pages show relevant artwork and website previews.</p>
-            <p>Our project and brand imagery includes original AI-generated concept artwork. The hero and footer use optimized, locally served copies of the supplied films. Client films and live website views load their external providers only when requested. Contact details and a full business privacy policy will be added before direct inquiries are enabled.</p>
+            <p>Our project and brand imagery includes original AI-generated concept artwork. The hero and footer use optimized, locally served copies of the supplied films. Client films and live website views load their external providers only when requested. Business email details and the final business privacy policy will be added when the follow-up accounts are connected.</p>
           </div>
         </div>
       </dialog>
