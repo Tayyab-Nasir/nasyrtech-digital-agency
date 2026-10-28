@@ -107,6 +107,7 @@
 .nt-form-note{display:flex;gap:8px;color:#6f7890;font-size:10px;line-height:1.5;background:#f0f2f9;padding:11px}
 .nt-form-note>svg{flex:none;color:#2447ff;margin-top:1px}
 .nt-form-note>p{margin:0}
+.nt-retry-note{margin-bottom:18px;overflow-wrap:anywhere;font-size:12px}
 .nt-selected-package{display:flex;gap:7px;align-items:center;font-size:11px;color:#2447ff;margin:0;background:#eef1ff;padding:10px}
 .nt-selected-package button{font-size:9px;margin-left:auto;border-bottom:1px solid #2447ff;padding:0}
 .nt-slots{display:grid;gap:10px;padding:12px;background:#f0f2f9;border:1px solid #dce3fb}
@@ -117,6 +118,10 @@
 .nt-slots-link{align-self:flex-start}
 .nt-meet-link{display:inline-flex;align-items:center;gap:7px;margin-bottom:18px}
 .nt-status-check{display:block;margin:0 0 18px}
+.nt-retry-action{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;margin:0 0 18px;border:1px solid #2447ff;border-radius:999px;color:#2447ff;font-size:12px;font-weight:600}
+.nt-retry-action:hover{background:#eef1ff}
+.nt-retry-action:focus-visible{outline:2px solid #2447ff;outline-offset:3px}
+.nt-retry-action:disabled{opacity:.5}
 .nt-receipt>.nt-removal-note{font-size:10px;line-height:1.5;margin:15px 0 0}
 .nt-receipt{padding:12px 0}
 .nt-receipt-icon{display:block;color:#2447ff;margin:0 0 25px}

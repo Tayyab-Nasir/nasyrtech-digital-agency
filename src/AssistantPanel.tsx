@@ -32,7 +32,7 @@ function bookingMessage(value:MeetingBookingView) {
     return `Your meeting is on the calendar. ${conference} ${value.notifications==='requested'?'Invitations were requested, but email delivery is not verified.':'Invitation delivery has not been verified.'}`;
   }
   if(value.state==='cancelled')return 'This meeting was not booked, or its calendar event was cancelled. Check your project request before choosing another time.';
-  if(['rejected','unavailable','expired','slot_unavailable'].includes(value.state))return 'Your project request is saved, but this time was not booked. Please choose another time or contact the studio.';
+  if(['rejected','unavailable','expired','slot_unavailable'].includes(value.state))return 'Your project request is saved, but this time was not booked. You can start a new request for another time.';
   return 'Your project request is saved. The booking status is not yet confirmed; check its status before trying again.';
 }
 function restore(): {messages:Message[];savedAt:number|null} {
@@ -91,6 +91,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const [selection,setSelection]=useState(()=>restoredSelection(messages));
   const [receipt,setReceipt]=useState<LeadReceipt|null>(null);
   const [submitted,setSubmitted]=useState<LeadInput|null>(null);
+  const [retryReference,setRetryReference]=useState('');
   const [deleted,setDeleted]=useState(false);
   const [privacy,setPrivacy]=useState(false);
   const [timezone,setTimezone]=useState(()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
@@ -188,7 +189,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     finally{busy.current=false;if(mounted.current)setPending(false);}
   }
   const handoff=(wantMeeting:boolean,item?:AssistantOffering,plan='')=>{
-    setError('');setRequestChanged(false);setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
+    setError('');setRequestChanged(false);setRetryReference('');setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
     setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);setBooking(null);setBookingChoice(null);
     if(item)setSelection({offering:item.slug,plan,specialist:config?.offerings.find(offering=>offering.slug===item.slug)?.specialist||'consultant'});
     if(scroll.current)scroll.current.scrollTop=0;
@@ -212,6 +213,13 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     catch{setError('Booking status could not be checked. Your request remains saved; please try again later.');}
     finally{busy.current=false;setPending(false);}
   }
+  function chooseAnotherTime(){
+    if(!receipt||!submitted||!booking||!['rejected','unavailable','expired','cancelled','slot_unavailable'].includes(booking.state))return;
+    setRetryReference(receipt.reference);setSelection({offering:submitted.offering,plan:submitted.plan,specialist:submitted.specialist});
+    setTimezone(submitted.timezone);setError('');setRequestChanged(false);setMeeting(true);setMode('form');
+    setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();
+    if(scroll.current)scroll.current.scrollTop=0;
+  }
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(busy.current||requestChanged)return;
     const form=new FormData(event.currentTarget);
@@ -227,7 +235,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
         try{setBooking(await request('book',{reference:result.reference,...choice,confirm:true}) as MeetingBookingView);}
         catch{setBooking({state:'uncertain'});}
       }else{setBooking(null);setBookingChoice(null);}
-      setMode('receipt');if(!openRef.current)onUnread();
+      setRetryReference('');setMode('receipt');if(!openRef.current)onUnread();
     }
     catch(reason){
       if(reason instanceof AssistantRequestError&&reason.code==='request_changed')setRequestChanged(true);
@@ -238,7 +246,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const last=messages.at(-1);
   const meetUrl=safeMeetUrl(booking?.meetUrl);
   return <section id="nt-assistant-panel" className="nt-panel" role="dialog" aria-label="NasyrTech studio assistant" hidden={!open} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onMinimize();}}}>
-    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?.aiAvailable?'AI studio assistant':'Studio guide'}</p></div><button onClick={()=>{if(!pending){setMessages([]);setMode('chat');setError('');setRequestChanged(false);setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
+    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?.aiAvailable?'AI studio assistant':'Studio guide'}</p></div><button onClick={()=>{if(!pending){setMessages([]);setMode('chat');setError('');setRequestChanged(false);setRetryReference('');setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
     <div className="nt-panel-nav"><span>{mode==='chat'?'YOUR IDEA. OUR NEXT CONVERSATION.':mode==='form'?'A LITTLE CONTEXT GOES A LONG WAY.':'YOUR NEXT STEP.'}</span><button onClick={()=>setPrivacy(!privacy)} aria-expanded={privacy} aria-label="Chat privacy information"><ShieldCheck size={17}/></button></div>
     {privacy&&<div className="nt-privacy"><strong>You choose what to share.</strong><p>{config?.aiAvailable?'Chat messages are processed by OpenAI.':'Guided replies use our service catalog; AI replies are not connected yet.'} This tab can restore your chat, including anything you type, for up to 30 minutes after your last message; New conversation clears it. The studio receives the details in your request form only when you submit it. No payment details or passwords, please.</p><button onClick={()=>setPrivacy(false)}>Got it</button></div>}
     <div className="nt-panel-scroll" ref={scroll} data-native-scroll>
@@ -250,18 +258,19 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
         {last?.result&&!pending&&<div className="nt-followups">{last.result.suggestions.map(text=><button key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={13}/></button>)}{['meeting','handoff'].includes(last.result.nextStep)&&<button className="nt-followup-primary" onClick={()=>handoff(last.result?.nextStep==='meeting')}><CalendarBlank size={16}/>{last.result.nextStep==='meeting'?'Request a discussion':'Start a project'}</button>}</div>}
         {error&&<div className="nt-error" role="alert"><p>{error}</p>{last?.role==='user'?<button disabled={pending} onClick={()=>send(last.text,true)}>Retry message</button>:<button onClick={()=>{setError('');connect().catch(reason=>setError(reason.message));}}>Reconnect</button>}<a href="/contact/">Open contact page<ArrowUpRight size={13}/></a></div>}
       </>:mode==='form'?<>
-        <button className="nt-back" onClick={()=>{setMode('chat');setError('');}}><ArrowLeft size={16}/>Back to conversation</button>
+        <button className="nt-back" disabled={pending} onClick={()=>{setMode(retryReference?'receipt':'chat');setRetryReference('');setError('');}}><ArrowLeft size={16}/>{retryReference?'Back to saved request':'Back to conversation'}</button>
         <div className="nt-form-intro"><h2 tabIndex={-1} ref={formTitle}>{meeting?'Meet the right mind.':'Make the first connection.'}</h2><p>{useSlots?'Share your project and choose an available time for your conversation.':meeting?'Share your project and preferred time. The team will need to confirm the appointment.':'Tell us a little about you and what you would like to build.'}</p></div>
+        {retryReference&&<div className="nt-form-note nt-retry-note" role="status"><WarningCircle size={16}/><p>Your earlier request {retryReference} stays saved. Submitting this form creates a new request for another time; a meeting is confirmed only after booking succeeds.</p></div>}
         <form className="nt-lead-form" onSubmit={submit}>
-          <div className="nt-field-row"><label>First name<input name="firstName" autoComplete="given-name" required maxLength={80}/></label><label>Last name<input name="lastName" autoComplete="family-name" required maxLength={80}/></label></div>
-          <label>Email address<input type="email" name="email" autoComplete="email" required maxLength={254} placeholder="you@company.com"/></label>
-          <label>Phone number<input type="tel" name="phone" autoComplete="tel" required maxLength={40} placeholder="Include your country code"/></label>
-          <label>Company <span>(optional)</span><input name="company" autoComplete="organization" maxLength={140}/></label>
-          <label>Current website <span>(optional)</span><input type="url" name="website" autoComplete="url" placeholder="https://your-website.com" maxLength={300}/></label>
+          <div className="nt-field-row"><label>First name<input name="firstName" autoComplete="given-name" defaultValue={retryReference?submitted?.firstName:undefined} required maxLength={80}/></label><label>Last name<input name="lastName" autoComplete="family-name" defaultValue={retryReference?submitted?.lastName:undefined} required maxLength={80}/></label></div>
+          <label>Email address<input type="email" name="email" autoComplete="email" defaultValue={retryReference?submitted?.email:undefined} required maxLength={254} placeholder="you@company.com"/></label>
+          <label>Phone number<input type="tel" name="phone" autoComplete="tel" defaultValue={retryReference?submitted?.phone:undefined} required maxLength={40} placeholder="Include your country code"/></label>
+          <label>Company <span>(optional)</span><input name="company" autoComplete="organization" defaultValue={retryReference?submitted?.company:undefined} maxLength={140}/></label>
+          <label>Current website <span>(optional)</span><input type="url" name="website" autoComplete="url" defaultValue={retryReference?submitted?.website:undefined} placeholder="https://your-website.com" maxLength={300}/></label>
           <label>What can we help with?<select disabled={pending} value={selection.offering} onChange={event=>{const selected=config?.offerings.find(item=>item.slug===event.target.value);setSelection({offering:event.target.value,plan:'',specialist:selected?.specialist||'consultant'});setSlots([]);setSlotStart('');setSlotState('idle');}}><option value="">Help me decide</option>{config?.offerings.map(item=><option value={item.slug} key={item.slug}>{item.title}</option>)}</select></label>
           {selection.plan&&<p className="nt-selected-package"><CheckCircle size={17}/>{selection.plan} package selected<button type="button" onClick={()=>setSelection({...selection,plan:''})}>Clear</button></p>}
           <label>Who would you like to speak with?<select disabled={pending} value={selection.specialist} onChange={event=>{setSelection({...selection,specialist:event.target.value as Specialist});setSlots([]);setSlotStart('');setSlotState('idle');}}>{Object.entries(specialistNames).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
-          <label>A little about your project<textarea name="brief" required minLength={12} maxLength={2500} rows={4} placeholder="Your goal, what needs to change, and any timeline or budget…" defaultValue={messages.filter(item=>item.role==='user').slice(-3).map(item=>item.text).join('\n').slice(0,2500)}/></label>
+          <label>A little about your project<textarea name="brief" required minLength={12} maxLength={2500} rows={4} placeholder="Your goal, what needs to change, and any timeline or budget…" defaultValue={retryReference?submitted?.brief:messages.filter(item=>item.role==='user').slice(-3).map(item=>item.text).join('\n').slice(0,2500)}/></label>
           <label className="nt-checkbox"><input type="checkbox" disabled={pending} checked={meeting} onChange={event=>{setMeeting(event.target.checked);setSlots([]);setSlotStart('');setSlotState('idle');}}/><span>I'd like a meeting</span></label>
           <label>Your time zone<input name="timezone" required value={timezone} onChange={event=>setTimezone(event.target.value)} list="nt-timezones" maxLength={80}/><datalist id="nt-timezones">{['America/New_York','America/Chicago','America/Los_Angeles','Europe/London','Australia/Sydney','Australia/Perth','Asia/Dubai','Asia/Riyadh','Asia/Qatar','Asia/Karachi','UTC'].map(zone=><option key={zone} value={zone}/>)}</datalist></label>
           {useSlots?<div className="nt-slots">
@@ -286,6 +295,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
         {!deleted&&<>
           {meetUrl&&booking?.state==='confirmed'&&<a className="nt-meet-link" href={meetUrl} target="_blank" rel="noopener noreferrer">Open Google Meet<ArrowUpRight size={15}/></a>}
           {bookingChoice&&booking&&['held','submitting','uncertain','confirmed','not_found'].includes(booking.state)&&!(booking.conference==='ready'&&meetUrl)&&<button className="nt-slots-link nt-status-check" disabled={pending} onClick={refreshBooking}>{pending?'Checking…':'Check booking status'}</button>}
+          {bookingChoice&&booking&&['rejected','unavailable','expired','cancelled','slot_unavailable'].includes(booking.state)&&<button className="nt-retry-action" disabled={pending} onClick={chooseAnotherTime}>Choose another time<ArrowUpRight size={15}/></button>}
           <code>{receipt?.reference}</code><button className="nt-primary" onClick={()=>saveFile('nasyrtech-project-request.json',{receipt,request:submitted,booking})}><DownloadSimple size={17}/>Download your request</button>
           {bookingChoice&&<p className="nt-removal-note">Removing enquiry details stops a booking still waiting to be submitted. It does not cancel a calendar event that may have been created{config?.emailConnected?' or recall a notification already being sent':''}.</p>}
           <button className="nt-delete" disabled={pending} onClick={async()=>{setPending(true);setError('');try{await request(`leads/${receipt!.reference}`,undefined,'DELETE');setDeleted(true);setSubmitted(null);}catch(reason){setError(reason instanceof Error?reason.message:'Could not remove this request.');}finally{setPending(false);}}}><Trash size={14}/>Remove this request</button>

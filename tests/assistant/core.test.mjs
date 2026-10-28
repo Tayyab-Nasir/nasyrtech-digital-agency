@@ -321,6 +321,26 @@ test('booking status refreshes a pending Meet link without repeating the externa
     await call('booking-status',selection);assert.equal(sends,2);
   }finally{session.db.close();}
 });
+test('an unavailable time can be followed by a separately confirmed new request',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf(),next=start+1800000;
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    let writes=0;const gateway={busy:async(_id,range)=>range.start===start?[range]:[],insert:async()=>{writes++;return {kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'requested'};},reconcile:async()=>({kind:'unknown'})};
+    const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
+    const call=(path,body)=>handleAssistant(api(path,body,session),session.env,undefined,provider(),scheduling);
+    const first=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    assert.equal((await(await call('book',{reference:first.reference,specialist:'developer',start,confirm:true})).json()).state,'unavailable');
+    assert.equal(writes,0);
+    assert.equal((await call('book',{reference:first.reference,specialist:'developer',start:next,confirm:true})).status,400);
+    const newTime=new Date(next).toISOString().slice(0,16);
+    const second=await(await call('leads',{...lead,idempotencyKey:crypto.randomUUID(),timezone:'UTC',preferredTime:newTime,preferredInstant:next})).json();
+    assert.notEqual(second.reference,first.reference);
+    assert.equal((await call('book',{reference:second.reference,specialist:'developer',start:next,confirm:false})).status,400);assert.equal(writes,0);
+    assert.equal((await(await call('book',{reference:second.reference,specialist:'developer',start:next,confirm:true})).json()).state,'confirmed');
+    assert.equal(writes,1);assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,2);
+    assert.equal((await(await call('book',{reference:first.reference,specialist:'developer',start,confirm:true})).json()).state,'unavailable');assert.equal(writes,1);
+  }finally{session.db.close();}
+});
 test('removing an enquiry while availability is checked prevents a later calendar write',async()=>{
   const session=await setup();let release,notify;try{
     const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();let writes=0;

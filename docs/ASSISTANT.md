@@ -74,6 +74,12 @@ same selected instant saved with the request. Calendar invitations are only mark
 as requested; that does not prove email delivery. Invitation text identifies the
 catalog service and specialist, without copying the visitor's project brief or phone.
 
+When a booking is definitively unavailable, rejected, expired or cancelled, the
+visitor can choose another time. This opens a new request with their details filled
+in, discloses that the earlier request remains saved, and requires fresh consent and
+booking confirmation. Uncertain or in-progress outcomes do not offer this retry;
+they must be checked first to avoid creating a second meeting.
+
 The public Worker injects **no** scheduling adapter, so these endpoints return
 unavailable and the UI remains in request-only mode. Tests inject synthetic adapters.
 Before enabling booking, use a supported owner-authorized path that satisfies Sites
