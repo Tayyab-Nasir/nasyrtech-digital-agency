@@ -53,9 +53,39 @@ test('redesign and pricing follow-ups retrieve the relevant website packages',()
   assert.equal(catalogModule.retrieveCatalog('Google Ads pricing')[0].slug,'google-ads-ppc');
   assert.equal(catalogModule.retrieveCatalog('Compare the options','/pricing/?category=branding-design&service=brand-guidelines#packages')[0].slug,'brand-guidelines');
 });
+test('specific services outrank broad aliases and unrelated pages',()=>{
+  const cases=[
+    ['packaging redesign','packaging-design'],['merchandising','merchandise-design'],['web design','website-design'],
+    ['Walmart store design','walmart-store-design'],['eBay store design','ebay-store-design'],['Shopify store development','shopify-development'],
+    ['social media ads','paid-social'],['Facebook ads campaign','paid-social'],['social media video ads','social-video-ads'],
+    ['email outreach automation','cold-outreach'],['WhatsApp bot','whatsapp-bots'],['WhatsApp automation','whatsapp-automation'],
+    ['ecommerce automation','ecommerce-automation'],['inventory automation','inventory-automation'],['AI voice agent','ai-voice-agents'],
+    ['whiteboard explainer videos','whiteboard-explainer-videos'],['3D explainer video','3d-explainer-videos'],['3D product animation','3d-product-animation'],
+    ['SaaS product video','saas-product-videos'],['AI avatars','ai-avatar-videos'],['app UI UX design','product-discovery'],
+    ['mobile app design','mobile-app-development'],['game prototypes','game-prototypes'],['motion graphics','motion-graphics'],
+  ];
+  for(const [query,slug] of cases)assert.equal(catalogModule.retrieveCatalog(query,'/services/website-design/')[0]?.slug,slug,query);
+  assert.equal(catalogModule.retrieveCatalog('I want a new logo','/services/website-design/')[0]?.slug,'logo-design');
+  assert.equal(catalogModule.retrieveCatalog('Compare SEO plans','/services/logo-design/')[0]?.slug,'seo');
+  assert.equal(catalogModule.retrieveCatalog('whatsapp bot pricing','/pricing/?service=website-design')[0]?.slug,'whatsapp-bots');
+});
+test('follow-ups use the most recent service and vague requests do not pick an arbitrary package',()=>{
+  const history=['I want a website redesign','What about social media ads?'];
+  assert.equal(catalogModule.retrieveCatalog('What do these cost?','/services/website-design/',history)[0]?.slug,'paid-social');
+  assert.equal(catalogModule.retrieveCatalog('How much does it cost?','/','I need a packaging redesign')[0]?.slug,'packaging-design');
+  assert.deepEqual(catalogModule.retrieveCatalog('I need an app'),[]);
+  assert.deepEqual(catalogModule.retrieveCatalog('I need a video'),[]);
+  assert.deepEqual(catalogModule.retrieveCatalog('interactive prototypes'),[]);
+  assert.match(answerGuide([{role:'user',content:'I need an app'}],'/').reply,/web app, a mobile app/);
+  assert.match(answerGuide([{role:'user',content:'I need a video'}],'/').reply,/What kind of video/);
+  assert.equal(answerGuide([{role:'user',content:'I need a video'},{role:'assistant',content:'What kind?'},{role:'user',content:'An explainer video'}],'/').offerings[0]?.slug,'animated-explainer-videos');
+  assert.deepEqual(answerGuide([{role:'user',content:'I need an app'},{role:'assistant',content:'Web or mobile?'},{role:'user',content:'Both web and mobile'}],'/').offerings.map(item=>item.slug),['web-app-development','mobile-app-development']);
+});
 test('every service page grounds follow-up questions in its own package',()=>{
   for(const item of catalogModule.catalog){
     assert.equal(catalogModule.retrieveCatalog('Compare these options',`${item.href}?from=site`)[0]?.slug,item.slug,`${item.href} must retrieve its own offering`);
+    assert.equal(catalogModule.retrieveCatalog(`How much for ${item.title}?`,item.href)[0]?.slug,item.slug,`${item.title} must resolve in its own page context`);
+    if(item.title!=='Interactive prototypes')assert.equal(catalogModule.retrieveCatalog(`How much for ${item.title}?`,'/services/logo-design/')[0]?.slug,item.slug,`${item.title} must override an unrelated page`);
   }
 });
 test('visitor roles and excessive chat payloads cannot become system messages',()=>{
@@ -115,9 +145,11 @@ test('package comparison is assembled from the catalog even if model prose inven
   assert(!result.reply.includes('unlimited'));assert(!result.reply.includes('free domain'));
   assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
 });
-test('an unexpected valid service gets its verified card without ungrounded package claims',async()=>{
+test('an unrelated valid service cannot override the requested catalog topic',async()=>{
   const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need a video'}],'/',provider(modelResult({reply:'You get unlimited pages.',offeringSlugs:['website-design'],nextStep:'question'})));
-  assert(!result.reply.includes('unlimited'));assert.equal(result.offerings[0].slug,'website-design');
+  assert(!result.reply.includes('unlimited'));assert.deepEqual(result.offerings,[]);assert.equal(result.nextStep,'question');
+  const logo=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'How much for a new logo?'}],'/services/website-design/',provider(modelResult({offeringSlugs:['website-design']})));
+  assert.equal(logo.offerings[0].slug,'logo-design');assert(!logo.offerings.some(item=>item.slug==='website-design'));
 });
 test('provider timeouts, refusals and unavailable credentials produce clear errors',async()=>{
   const messages=[{role:'user',content:'Hello'}];
@@ -188,6 +220,8 @@ test('guided replies avoid guessing, preserve service context, and route special
   const meeting=answerGuide([{role:'user',content:'Can I book a meeting with a designer?'}],'/');
   assert.equal(meeting.specialist,'designer');assert.equal(meeting.nextStep,'meeting');assert.match(meeting.reply,/no meeting or invitation is confirmed/);
   for(const item of catalogModule.catalog)assert.equal(answerGuide([{role:'user',content:'Compare these options'}],item.href).offerings[0]?.slug,item.slug);
+  for(const [question,slug] of [['I need merchandising','merchandise-design'],['WhatsApp bot pricing','whatsapp-bots'],['How much for AI avatars?','ai-avatar-videos'],['Packaging redesign','packaging-design']])
+    assert.equal(answerGuide([{role:'user',content:question}],'/services/website-design/').offerings[0]?.slug,slug,question);
 });
 test('the booking API is disabled without an owner-authorized scheduling adapter',async()=>{
   const session=await setup();try{

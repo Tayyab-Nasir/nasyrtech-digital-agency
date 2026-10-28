@@ -24,7 +24,7 @@ Keep reply under 150 words, plain paragraphs, no markdown table or HTML. Suggest
 
 export function buildPrompt(messages: ChatTurn[], page: string, capabilities:AssistantCapabilities={calendarConnected:false,emailConnected:false}) {
   const latest = messages.at(-1)!.content;
-  const history = messages.filter(item=>item.role==='user').slice(-4).map(item=>item.content).join(' ');
+  const history = messages.filter(item=>item.role==='user').slice(-5,-1).map(item=>item.content);
   const relevant = retrieveCatalog(latest, page, history);
   const context = {
     brand: 'NasyrTech', markets: ['US','UK','Australia','GCC'], audiences: 'Individuals and companies of every size', currentPage:page,
@@ -60,11 +60,12 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   let parsed: StructuredReply;
   try { parsed = JSON.parse(output || ''); } catch { throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.'); }
   if (body.status !== 'completed' || typeof parsed.reply !== 'string' || !parsed.reply.trim() || parsed.reply.length > 5000 || !Array.isArray(parsed.offeringSlugs) || !Array.isArray(parsed.suggestions) || !specialists.includes(parsed.specialist) || !['question','packages','meeting','handoff'].includes(parsed.nextStep)) throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.');
-  let selected = [...new Set(parsed.offeringSlugs)].slice(0,2).flatMap(slug=>catalogBySlug.has(slug) ? [catalogBySlug.get(slug)!] : []);
+  const candidates = [...new Set(parsed.offeringSlugs)].slice(0,2).flatMap(slug=>catalogBySlug.has(slug) ? [catalogBySlug.get(slug)!] : []);
   const latest=messages.at(-1)!.content;
   const wantsPackages=/\b(pric(?:e|es|ing)|costs?|packages?|plans?|compar(?:e|ison)|difference|includ(?:e|ed|es)|features?|deliverables?|scope|inclusions?|exclusions?|revisions?|delivery|focused|connected|budget|rates?|fees?|investment|how\s+much)\b/i.test(latest);
   const generatedPrice=/[$€£]|\b(?:USD|GBP|AUD|AED|dollars?|pounds?|euros?)\b/i;
-  const lacksFacts=selected.some(item=>!prompt.relevant.some(match=>match.slug===item.slug));
+  const lacksFacts=candidates.some(item=>!prompt.relevant.some(match=>match.slug===item.slug));
+  let selected=candidates.filter(item=>prompt.relevant.some(match=>match.slug===item.slug));
   // AI prose cannot establish prices or package scope. When comparing, or when
   // the model selected a service whose detailed facts it did not receive, use a
   // neutral introduction and render the actual catalog data in the cards.
@@ -73,10 +74,12 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   const reply=useCatalogText
     ? selected.length
       ? `Here are the published options for ${selected.map(item=>item.title).join(' and ')}. Compare the price, scope, timing and exclusions in the cards below. What matters most for your project?`
-      : 'I can help you compare our published packages. Which service are you interested in?'
+      : wantsPackages||generatedPrice.test(parsed.reply)||parsed.nextStep==='packages'
+        ? 'I can help you compare our published packages. Which service are you interested in?'
+        : 'I can help you explore our services. What kind of project are you planning?'
     : parsed.reply.trim();
   const nextStep=useCatalogText?(selected.length?'packages':'question'):parsed.nextStep;
-  return {reply, offerings:selected, nextStep, specialist:parsed.specialist, mode:'ai',
+  return {reply, offerings:selected, nextStep, specialist:lacksFacts&&!selected.length?'consultant':parsed.specialist, mode:'ai',
     suggestions:parsed.suggestions.filter(item=>typeof item==='string'&&item.length<=100&&!generatedPrice.test(item)).slice(0,3),
     sources:selected.length ? selected.map(({title,href})=>({title,href})) : [{title:'NasyrTech services',href:'/services/'}],
   };

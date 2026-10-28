@@ -16,46 +16,92 @@ export const projectOverview = projects.map((item, index) => ({
   status: item.status, href: `/case-studies/${projectSlugs[index]}/`,
 }));
 
-const aliases: [RegExp, string[]][] = [
-  [/\b(redesign|rebuild|refresh|existing website|business website|new website)\b/i, ['website-design']],
-  [/\b(shopify|online store|storefront|ecommerce|e-commerce)\b/i, ['shopify-development']],
-  [/\b(wordpress|webflow)\b/i, ['wordpress-webflow']],
-  [/\b(logo|logotype|wordmark)\b/i, ['logo-design']],
-  [/\b(brand|branding|identity)\b/i, ['brand-identity']],
-  [/\b(seo|search engine|organic traffic)\b/i, ['seo']],
-  [/\b(ppc|google ads|paid ads|adwords)\b/i, ['google-ads-ppc']],
-  [/\b(social media|instagram|facebook|linkedin)\b/i, ['social-media-management']],
-  [/\b(whatsapp|whats app)\b/i, ['whatsapp-automation']],
-  [/\b(chatbot|chat bot)\b/i, ['ai-chatbots']],
-  [/\b(voice agent|voice bot)\b/i, ['ai-voice-agents']],
-  [/\b(automation|automate|workflow)\b/i, ['workflow-automation']],
-  [/\b(mobile app|ios|android|flutter)\b/i, ['mobile-app-development']],
-  [/\b(web app|saas platform)\b/i, ['web-app-development']],
-  [/\b(3d product|product animation)\b/i, ['3d-product-animation']],
-  [/\b(2d|explainer|animated video|animation)\b/i, ['2d-animation']],
-  [/\b(game|gaming|unity|unreal)\b/i, ['game-development']],
+// Specific requests outweigh broad aliases. A generic "redesign" is not
+// necessarily a website, and social ads are different from social management.
+const aliases: [RegExp, string, number][] = [
+  [/\b(website|web site|web design|web development)\b/i, 'website-design', 12],
+  [/\b(web site|web design|web development)\b/i, 'website-design', 45],
+  [/\b(shopify|online store|online shop)\b/i, 'shopify-development', 12],
+  [/\b(wordpress|webflow)\b/i, 'wordpress-webflow', 35],
+  [/\b(logo|logotype|wordmark)\b/i, 'logo-design', 30],
+  [/\b(brand guidelines|brand guide|style guide)\b/i, 'brand-guidelines', 45],
+  [/\b(brand|branding|identity)\b/i, 'brand-identity', 10],
+  [/\b(merchandise|merchandising|merch)\b/i, 'merchandise-design', 45],
+  [/\b(seo|search engine|organic traffic)\b/i, 'seo', 20],
+  [/\b(technical seo)\b/i, 'technical-seo', 45],
+  [/\b(ppc|google ads|adwords|paid search)\b/i, 'google-ads-ppc', 35],
+  [/\b(social media|instagram|facebook|linkedin)\b/i, 'social-media-management', 8],
+  [/\b(social|facebook|instagram|linkedin)\b.*\b(ad|ads|advertising|paid|ppc)\b|\b(ad|ads|advertising|paid)\b.*\b(social|facebook|instagram|linkedin)\b/i, 'paid-social', 60],
+  [/\b(social|facebook|instagram|linkedin)\b.*\b(video|reel)\b.*\b(ad|ads|advertising)\b|\b(video|reel)\b.*\b(ad|ads)\b.*\b(social|facebook|instagram|linkedin)\b/i, 'social-video-ads', 90],
+  [/\b(email|cold)\b.*\b(outreach|prospecting)\b|\b(outreach|prospecting)\b.*\b(email|cold)\b/i, 'cold-outreach', 55],
+  [/\b(whatsapp|whats app)\b/i, 'whatsapp-automation', 10],
+  [/\b(whatsapp|whats app)\b.*\b(bot|bots|chatbot|chatbots)\b|\b(bot|bots|chatbot|chatbots)\b.*\b(whatsapp|whats app)\b/i, 'whatsapp-bots', 60],
+  [/\b(chatbot|chatbots|chat bot|chat bots)\b/i, 'ai-chatbots', 15],
+  [/\b(voice agent|voice agents|voice bot|voice bots)\b/i, 'ai-voice-agents', 35],
+  [/\b(automation|automate|workflow)\b/i, 'workflow-automation', 8],
+  [/\b(ecommerce|e-commerce|e commerce|online store|shopify)\b.*\b(automation|automate|automated)\b|\b(automation|automate|automated)\b.*\b(ecommerce|e-commerce|e commerce|online store|shopify)\b/i, 'ecommerce-automation', 60],
+  [/\b(flutter)\b/i, 'flutter-app-development', 45],
+  [/\b(mobile app|mobile apps)\b/i, 'mobile-app-development', 35],
+  [/\b(app|application|mobile)\b.*\b(ui|ux)\b|\b(ui|ux)\b.*\b(app|application|mobile)\b/i, 'product-discovery', 65],
+  [/\b(web app|web apps)\b/i, 'web-app-development', 35],
+  [/\b(saas platform|saas product development)\b/i, 'saas-development', 25],
+  [/\b(whiteboard)\b.*\b(explainer|explainers)\b|\b(explainer|explainers)\b.*\b(whiteboard)\b/i, 'whiteboard-explainer-videos', 55],
+  [/\b(whiteboard)\b/i, 'whiteboard-animation', 10],
+  [/^(?!.*\b3d\b).*(?:\b(explainer|explainers)\b.*\b(video|videos)\b|\b(video|videos)\b.*\b(explainer|explainers)\b)/i, 'animated-explainer-videos', 35],
+  [/\b(avatar|avatars)\b/i, 'ai-avatar-videos', 40],
+  [/\b(3d product|product animation)\b/i, '3d-product-animation', 35],
+  [/\b(2d animation)\b/i, '2d-animation', 20],
+  [/\b(game|gaming|unity|unreal)\b/i, 'game-development', 10],
 ];
-const stopWords = new Set('the and for with what how can need want your our have a an i my me to of is do you it that on in are please price pricing package packages cost'.split(' '));
-export function retrieveCatalog(query: string, page = '/', history = '') {
-  const words = query.toLowerCase().match(/[a-z0-9]+/g)?.filter(word => word.length > 2 && !stopWords.has(word)) ?? [];
-  const context = `${query} ${history}`;
+const stopWords = new Set('the and for with what how can need want your our have a an i my me to of is do does you it that on in are please price pricing package cost compare comparison difference include included includes feature deliverable option plan this these those tell more about which should would could how much looking looking like need help new existing current project service company business design development develop build create make'.split(' '));
+function normalise(value:string) {
+  return value.toLowerCase().replace(/\be[\s-]?commerce\b/g,'ecommerce').replace(/\bwhats[\s-]+app\b/g,'whatsapp').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function singular(word:string) {
+  if(word==='merchandising'||word==='merch')return 'merchandise';
+  if(word.length>4&&word.endsWith('ies'))return `${word.slice(0,-3)}y`;
+  if(word.length>3&&word.endsWith('s')&&!/(ss|us|is)$/.test(word))return word.slice(0,-1);
+  if(word==='ads')return 'ad';
+  return word;
+}
+function words(value:string) {return normalise(value).split(/\s+/).filter(Boolean).map(singular).filter(word=>!stopWords.has(word)&&(word.length>2||['ai','ui','ux','2d','3d','ad'].includes(word)));}
+const titleWords = new Map(catalog.map(item=>[item.slug,new Set(words(`${item.title} ${item.slug}`))]));
+const documentFrequency=new Map<string,number>();
+for(const tokens of titleWords.values())for(const token of tokens)documentFrequency.set(token,(documentFrequency.get(token)||0)+1);
+function scoreText(value:string) {
+  const queryWords=[...new Set(words(value))],normal=normalise(value);
+  return catalog.map(item=>{
+    const title=titleWords.get(item.slug)!;
+    let score=0;
+    for(const word of queryWords)if(title.has(word))score+=9+6*Math.log((catalog.length+1)/((documentFrequency.get(word)||0)+1));
+    const phrase=normalise(item.title);
+    if(phrase&&normal.includes(phrase))score+=100;
+    for(const [pattern,slug,bonus] of aliases)if(slug===item.slug&&pattern.test(value))score+=bonus;
+    return {item,score};
+  });
+}
+export function retrieveCatalog(query: string, page = '/', history: string|string[] = '') {
   let path='/', pageOffering='';
   try {
     const url=new URL(page,'https://nasyrtech.invalid');
     path=url.pathname.endsWith('/')?url.pathname:`${url.pathname}/`;
     pageOffering=url.searchParams.get('service')||'';
   } catch { /* A malformed page hint must not change the catalog. */ }
-  return catalog.map(item => {
-    let score = 0;
-    const title = `${item.title} ${item.slug}`.toLowerCase();
-    if (query.toLowerCase().includes(item.title.toLowerCase())) score += 100;
-    for (const word of words) score += title.includes(word) ? 4 : item.description.toLowerCase().includes(word) ? 1 : 0;
-    if (path === item.href || pageOffering === item.slug) score += 100;
-    for (const [pattern, slugs] of aliases) if (pattern.test(query) && slugs.includes(item.slug)) score += 24;
-    // A follow-up such as "what is the difference?" keeps the previous subject.
-    if (words.length < 4) for (const [pattern, slugs] of aliases) if (pattern.test(context) && slugs.includes(item.slug)) score += 8;
-    return {item, score};
-  }).filter(entry => entry.score > 0).sort((a, b) => b.score - a.score).slice(0, 3).map(entry => entry.item);
+  let scored=scoreText(query);
+  if(!scored.some(entry=>entry.score>0)){
+    const turns=Array.isArray(history)?history:[history];
+    for(const turn of turns.slice(-4).reverse()){
+      const previous=scoreText(turn);
+      if(previous.some(entry=>entry.score>0)){scored=previous;break;}
+    }
+  }
+  const hasTopic=scored.some(entry=>entry.score>0);
+  const ranked=scored.map(entry=>({item:entry.item,score:entry.score+((path===entry.item.href||pageOffering===entry.item.slug)?(hasTopic?(entry.score>0?3:0):100):0)}))
+    .filter(entry=>entry.score>0).sort((a,b)=>b.score-a.score);
+  // An underspecified request such as "an app" should prompt clarification,
+  // rather than silently choosing the first equally plausible service.
+  if(ranked.length>1&&Math.abs(ranked[0].score-ranked[1].score)<1e-9)return [];
+  return ranked.slice(0,3).map(entry=>entry.item);
 }
 
 export function specialistFor(family: string): Specialist {
