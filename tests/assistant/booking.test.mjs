@@ -30,6 +30,7 @@ async function database() {
     (id,session_hash,idempotency_key,first_name,last_name,email,phone,offering,specialist,brief,timezone,preferred_time,status,consent_version,created_at,expires_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
   for (const id of ids) insert.run(id,session,id,'Test','Visitor','visitor@example.test','+12025550100','website-design','developer','Synthetic booking request','UTC','2026-11-02T14:00','meeting_requested','2026-10-28',now,now+86400000);
+  db.prepare('UPDATE assistant_leads SET calendar_consent=1').run();
   return {db,adapter};
 }
 
@@ -40,6 +41,9 @@ test('an explicit, owned meeting request is required before any calendar access'
     assert.deepEqual(await bookMeeting(adapter,gateway,request(ids[0],{visitorConfirmed:'true'}),()=>now),{state:'not_found'});
     assert.deepEqual(await bookMeeting(adapter,gateway,request(ids[0],{sessionHash:'b'.repeat(64)}),()=>now),{state:'not_found'});
     assert.deepEqual(await bookMeeting(adapter,gateway,request(ids[0],{slot:{start:now,end:now+1800000}}),()=>now),{state:'slot_unavailable'});
+    db.prepare('UPDATE assistant_leads SET calendar_consent=0 WHERE id=?').run(ids[0]);
+    assert.deepEqual(await bookMeeting(adapter,gateway,request(),()=>now),{state:'not_found'});
+    db.prepare('UPDATE assistant_leads SET calendar_consent=1 WHERE id=?').run(ids[0]);
     db.prepare("UPDATE assistant_leads SET status = 'received' WHERE id = ?").run(ids[0]);
     assert.deepEqual(await bookMeeting(adapter,gateway,request(),()=>now),{state:'not_found'});
     assert.equal(calls,0);assert.equal(db.prepare('SELECT count(*) AS count FROM assistant_bookings').get().count,0);
@@ -93,6 +97,7 @@ test('simultaneous requests on independent SQLite connections produce one bookin
     for(const file of (await readdir(migrations)).filter(item=>item.endsWith('.sql')).sort())db.exec((await readFile(new URL(file,migrations),'utf8')).replaceAll('--> statement-breakpoint',''));
     const insert=db.prepare(`INSERT INTO assistant_leads (id,session_hash,idempotency_key,first_name,last_name,email,phone,offering,specialist,brief,timezone,preferred_time,status,consent_version,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
     for(const id of ids.slice(0,2))insert.run(id,session,id,'Test','Visitor','visitor@example.test','+12025550100','website-design','developer','Synthetic request','UTC','2026-11-02T14:00','meeting_requested','2026-10-28',now,now+86400000);
+    db.prepare('UPDATE assistant_leads SET calendar_consent=1').run();
     const barrier=new SharedArrayBuffer(4);
     const run=id=>new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('./booking-racer.mjs',import.meta.url),{workerData:{path,id,barrier}});

@@ -4,6 +4,7 @@ import type {CalendarGateway} from './booking';
 import type {SchedulingDependencies} from './runtime';
 import type {Specialist} from '../shared/assistant';
 import {specialists} from './validation';
+import {googleAccessToken,validGoogleCredential} from './google-oauth';
 
 /** Server-only values supplied by the studio owner through hosted settings. */
 export type GoogleCalendarEnv = {
@@ -15,17 +16,13 @@ export type GoogleCalendarEnv = {
 };
 
 type CalendarSetting = {calendarId:string; ownerEmail:string; policy:MeetingPolicy};
-const tokenEndpoint='https://oauth2.googleapis.com/token';
 
 function record(value:unknown): Record<string,unknown>|null {
   return value && typeof value==='object' && !Array.isArray(value) ? value as Record<string,unknown> : null;
 }
-function credential(value:unknown, max=4096): value is string {
-  return typeof value==='string' && value.length>0 && value.length<=max && !/[\s\u0000-\u001f\u007f]/.test(value);
-}
 function calendarSetting(value:unknown): CalendarSetting|null {
   const item=record(value);
-  if (!item || !credential(item.calendarId,255) || item.calendarId.toLowerCase()==='primary'
+  if (!item || !validGoogleCredential(item.calendarId,255) || item.calendarId.toLowerCase()==='primary'
     || typeof item.ownerEmail!=='string' || item.ownerEmail.length>254
     || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(item.ownerEmail) || !isMeetingPolicy(item.policy)) return null;
   return {calendarId:item.calendarId,ownerEmail:item.ownerEmail,policy:item.policy};
@@ -38,9 +35,9 @@ function calendarSetting(value:unknown): CalendarSetting|null {
  */
 export function googleCalendarScheduling(env:GoogleCalendarEnv, transport:typeof fetch=fetch): SchedulingDependencies|undefined {
   if (env.ASSISTANT_CALENDAR_ENABLED!=='true'
-    || !credential(env.ASSISTANT_GOOGLE_CLIENT_ID,512)
-    || !credential(env.ASSISTANT_GOOGLE_CLIENT_SECRET)
-    || !credential(env.ASSISTANT_GOOGLE_REFRESH_TOKEN)
+    || !validGoogleCredential(env.ASSISTANT_GOOGLE_CLIENT_ID,512)
+    || !validGoogleCredential(env.ASSISTANT_GOOGLE_CLIENT_SECRET)
+    || !validGoogleCredential(env.ASSISTANT_GOOGLE_REFRESH_TOKEN)
     || typeof env.ASSISTANT_GOOGLE_CALENDARS!=='string' || env.ASSISTANT_GOOGLE_CALENDARS.length>12_000) return undefined;
 
   let parsed:Record<string,unknown>|null;
@@ -55,19 +52,9 @@ export function googleCalendarScheduling(env:GoogleCalendarEnv, transport:typeof
   }
   const allowedCalendars=new Set(Object.values(settings).map(setting=>setting.calendarId));
 
-  // This promise belongs to a single request, never to a worker-global cache.
-  let tokenPromise:Promise<string>|undefined;
-  const token=()=>tokenPromise??=(async()=>{
-    try {
-      const body=new URLSearchParams({client_id:env.ASSISTANT_GOOGLE_CLIENT_ID!,client_secret:env.ASSISTANT_GOOGLE_CLIENT_SECRET!,refresh_token:env.ASSISTANT_GOOGLE_REFRESH_TOKEN!,grant_type:'refresh_token'});
-      const response=await transport(tokenEndpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString(),signal:AbortSignal.timeout(10_000),redirect:'error'});
-      if (!response.ok) throw new CalendarUnavailable();
-      const result=record(await response.json());
-      if (!result || !credential(result.access_token) || typeof result.token_type!=='string' || result.token_type.toLowerCase()!=='bearer'
-        || typeof result.expires_in!=='number' || !Number.isFinite(result.expires_in) || result.expires_in<30) throw new CalendarUnavailable();
-      return result.access_token;
-    } catch { throw new CalendarUnavailable(); }
-  })();
+  // A token promise belongs to this request, never to a worker-global cache.
+  const accessToken=googleAccessToken({clientId:env.ASSISTANT_GOOGLE_CLIENT_ID,clientSecret:env.ASSISTANT_GOOGLE_CLIENT_SECRET,refreshToken:env.ASSISTANT_GOOGLE_REFRESH_TOKEN},transport);
+  const token=async()=>{try{return await accessToken();}catch{throw new CalendarUnavailable();}};
   const googleTransport:typeof fetch=(input,init)=>{
     const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;
     const parsedUrl=new URL(url);

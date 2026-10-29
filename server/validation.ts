@@ -70,6 +70,11 @@ export function validateLead(body: unknown, now = Date.now()): LeadInput {
       throw new HttpError(400,'invalid_time','Choose an available time in your time zone.');
     preferredInstant=value.preferredInstant;
   }
+  if ((value.calendarConsent!==undefined && typeof value.calendarConsent!=='boolean')
+    || (value.emailConsent!==undefined && typeof value.emailConsent!=='boolean')) throw new HttpError(400,'invalid_input','Please check your meeting permissions.');
+  const calendarConsent=value.calendarConsent===true, emailConsent=value.emailConsent===true;
+  if ((preferredInstant!==null)!==calendarConsent || (emailConsent&&!calendarConsent))
+    throw new HttpError(400,'consent_required','Please confirm the calendar and notification permissions for your selected time.');
   const meetingAt=preferredTime?(preferredInstant??zonedTimestamp(preferredTime,timezone)):NaN;
   if (preferredTime && (!Number.isFinite(meetingAt) || meetingAt <= now || meetingAt > now + 366 * 86400000)) throw new HttpError(400, 'invalid_time', 'Choose a future meeting preference within the next year.');
   const specialist = textField(value.specialist, 'your specialist', 1, 30) as Specialist;
@@ -80,6 +85,6 @@ export function validateLead(body: unknown, now = Date.now()): LeadInput {
     firstName: textField(value.firstName, 'your first name', 1, 80), lastName: textField(value.lastName, 'your last name', 1, 80),
     email, phone, website, offering, plan, specialist, preferredTime, idempotencyKey,
     company: textField(value.company ?? '', 'your company', 0, 140), brief: textField(value.brief, 'your project brief', 12, 2500),
-    timezone, consent: true, websiteTrap: '', preferredInstant,
+    timezone, consent: true, calendarConsent, emailConsent, websiteTrap: '', preferredInstant,
   };
 }

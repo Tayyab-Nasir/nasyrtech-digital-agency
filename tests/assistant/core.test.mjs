@@ -142,14 +142,23 @@ test('lead validation requires consent and rejects bad contact details and URLs'
   assert.equal(validateLead(lead,now).email,lead.email);
   for(const patch of [{consent:false},{email:'a@'},{phone:'hello'},{website:'javascript:alert(1)'},{website:'https://user:pass@example.test'},{timezone:'invented/zone'},{offering:'fake-service'},{plan:'Free'},{websiteTrap:'bot'},{preferredTime:'2020-01-01T12:00'}])assert.throws(()=>validateLead({...lead,...patch},now));
 });
+test('calendar and email sharing permissions are explicit and tied to a selected time',()=>{
+  const start=Date.parse('2026-11-12T19:00:00Z');const base={...lead,timezone:'UTC',preferredTime:'2026-11-12T19:00',preferredInstant:start};
+  assert.throws(()=>validateLead(base,Date.parse('2026-11-01T00:00:00Z')),/permissions/);
+  const accepted=validateLead({...base,calendarConsent:true,emailConsent:true},Date.parse('2026-11-01T00:00:00Z'));
+  assert.equal(accepted.calendarConsent,true);assert.equal(accepted.emailConsent,true);
+  assert.throws(()=>validateLead({...base,calendarConsent:false,emailConsent:true},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
+  assert.throws(()=>validateLead({...lead,emailConsent:true},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
+  assert.throws(()=>validateLead({...base,calendarConsent:'true'},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
+});
 test('preferred times use the visitor time zone and reject invalid daylight-saving times',()=>{
   assert.equal(new Date(zonedTimestamp('2026-11-12T14:00','America/New_York')).toISOString(),'2026-11-12T19:00:00.000Z');
   assert.equal(new Date(zonedTimestamp('2026-11-12T14:00','Asia/Dubai')).toISOString(),'2026-11-12T10:00:00.000Z');
   assert(Number.isNaN(zonedTimestamp('2027-03-14T02:30','America/New_York')));
   assert(Number.isNaN(zonedTimestamp('2027-02-31T12:00','Europe/London')));
   const repeated=Date.parse('2026-11-01T06:00:00Z');
-  assert.equal(validateLead({...lead,timezone:'America/New_York',preferredTime:'2026-11-01T01:00',preferredInstant:repeated},Date.parse('2026-11-01T05:30:00Z')).preferredInstant,repeated);
-  assert.throws(()=>validateLead({...lead,timezone:'America/New_York',preferredTime:'2026-11-01T02:00',preferredInstant:repeated},Date.parse('2026-11-01T05:30:00Z')));
+  assert.equal(validateLead({...lead,timezone:'America/New_York',preferredTime:'2026-11-01T01:00',preferredInstant:repeated,calendarConsent:true},Date.parse('2026-11-01T05:30:00Z')).preferredInstant,repeated);
+  assert.throws(()=>validateLead({...lead,timezone:'America/New_York',preferredTime:'2026-11-01T02:00',preferredInstant:repeated,calendarConsent:true},Date.parse('2026-11-01T05:30:00Z')));
 });
 test('provider request is server-owned, does not retain responses, and returns catalog cards',async()=>{
   let sent;
@@ -214,7 +223,7 @@ test('a submitted meeting preference is saved once and never reported as booked 
     assert.equal(first.status,'meeting_requested');assert.match(first.message,/awaiting team confirmation/);assert.match(first.message,/no invitation or email/);
     const duplicate=await handleAssistant(api('leads',request,session),session.env);assert.equal(duplicate.status,200);assert.equal((await duplicate.json()).reference,first.reference);
     assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,1);
-    const stored=session.db.prepare('SELECT * FROM assistant_leads').get();assert.equal(stored.email,lead.email);assert.equal(stored.status,'meeting_requested');assert.equal(stored.consent_version,'2026-10-28');
+    const stored=session.db.prepare('SELECT * FROM assistant_leads').get();assert.equal(stored.email,lead.email);assert.equal(stored.status,'meeting_requested');assert.equal(stored.consent_version,'2026-10-29');assert.equal(stored.calendar_consent,0);assert.equal(stored.email_consent,0);
     session.db.prepare('INSERT INTO assistant_notifications (id,booking_id,recipient_role,state,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(crypto.randomUUID(),stored.id,'visitor','pending',now,now);
     session.db.prepare('INSERT INTO assistant_notifications (id,booking_id,recipient_role,state,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(crypto.randomUUID(),stored.id,'owner','sending',now,now);
     const remove=new Request(`https://nasyrtech.test/api/assistant/leads/${first.reference}`,{method:'DELETE',headers:{Origin:'https://nasyrtech.test',Cookie:session.cookie,'X-Assistant-CSRF':session.csrf}});
@@ -320,13 +329,41 @@ test('worker uses owner-authorized Google configuration for slots and an explici
     const config=await worker.fetch(new Request('https://nasyrtech.test/api/assistant/config',{headers:{Cookie:session.cookie}}),env,undefined);
     const info=await config.json();assert.equal(info.calendarConnected,true);assert.deepEqual(info.schedulingSpecialists,['developer']);assert.equal(tokens,0);
     const slots=await(await call('slots',{specialist:'developer',days:14})).json();assert(slots.slots.some(slot=>slot.start===start));
-    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true})).json();
     assert.equal(writes,0);
     assert.equal((await call('book',{reference:saved.reference,specialist:'developer',start,confirm:false})).status,400);assert.equal(writes,0);
     const booked=await(await call('book',{reference:saved.reference,specialist:'developer',start,confirm:true})).json();
     assert.equal(booked.state,'confirmed');assert.equal(booked.meetUrl,'https://meet.google.com/abc-defg-hij');assert.equal(writes,1);
     assert.deepEqual(event.attendees,[{email:lead.email},{email:ownerEmail}]);assert.equal(tokens,2);
     assert(!JSON.stringify(info).includes('synthetic-secret'));assert(!JSON.stringify(booked).includes('synthetic-refresh'));
+  }finally{globalThis.fetch=originalFetch;session.db.close();}
+});
+test('worker sends separate Gmail notifications only for a booking with explicit email consent',async()=>{
+  const session=await setup();const originalFetch=globalThis.fetch;try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    const calendarId='studio@example.test';const ownerEmail='owner@example.test';const sent=[];
+    const env={...session.env,ASSISTANT_CALENDAR_ENABLED:'true',ASSISTANT_GOOGLE_CLIENT_ID:'calendar-client',ASSISTANT_GOOGLE_CLIENT_SECRET:'calendar-secret',ASSISTANT_GOOGLE_REFRESH_TOKEN:'calendar-refresh',ASSISTANT_GOOGLE_CALENDARS:JSON.stringify({developer:{calendarId,ownerEmail,policy}}),
+      ASSISTANT_GMAIL_ENABLED:'true',ASSISTANT_GMAIL_CLIENT_ID:'mail-client',ASSISTANT_GMAIL_CLIENT_SECRET:'mail-secret',ASSISTANT_GMAIL_REFRESH_TOKEN:'mail-refresh',ASSISTANT_GMAIL_SENDER_ADDRESS:'sender@example.test',ASSISTANT_GMAIL_OWNER_ADDRESS:ownerEmail};
+    globalThis.fetch=async(url,options)=>{
+      if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:'synthetic-access',token_type:'Bearer',expires_in:3600});
+      if(url==='https://www.googleapis.com/calendar/v3/freeBusy'){const input=JSON.parse(options.body);return Response.json({timeMin:input.timeMin,timeMax:input.timeMax,calendars:{[calendarId]:{busy:[]}}});}
+      if(url==='https://gmail.googleapis.com/gmail/v1/users/me/messages/send'){sent.push(Buffer.from(JSON.parse(options.body).raw,'base64url').toString('utf8'));return Response.json({id:`mail-${sent.length}`});}
+      assert(url.endsWith('/events?conferenceDataVersion=1&sendUpdates=all'));const event=JSON.parse(options.body);
+      return Response.json({...event,status:'confirmed',conferenceData:{createRequest:{status:{statusCode:'success'}},entryPoints:[{entryPointType:'video',uri:'https://meet.google.com/abc-defg-hij'}]}});
+    };
+    const call=(path,body)=>worker.fetch(api(path,body,session),env,undefined);
+    const config=await(await worker.fetch(new Request('https://nasyrtech.test/api/assistant/config',{headers:{Cookie:session.cookie}}),env,undefined)).json();
+    assert.equal(config.emailConnected,true);
+    const submit=async(instant,emailConsent)=>{
+      const saved=await(await call('leads',{...lead,idempotencyKey:crypto.randomUUID(),timezone:'UTC',preferredTime:new Date(instant).toISOString().slice(0,16),preferredInstant:instant,calendarConsent:true,emailConsent})).json();
+      return (await(await call('book',{reference:saved.reference,specialist:'developer',start:instant,confirm:true})).json()).state;
+    };
+    assert.equal(await submit(start,false),'confirmed');assert.equal(sent.length,0);
+    assert.equal(await submit(start+1800000,true),'confirmed');assert.equal(sent.length,2);
+    assert(sent.some(item=>item.includes('To: <visitor@example.test>')));assert(sent.some(item=>item.includes('To: <owner@example.test>')));
+    assert(sent.every(item=>!item.includes('mail-refresh')));
+    assert.deepEqual(session.db.prepare('SELECT state FROM assistant_notifications ORDER BY recipient_role').all().map(row=>row.state),['accepted','accepted']);
   }finally{globalThis.fetch=originalFetch;session.db.close();}
 });
 test('injected scheduling lists real-shaped slots and books only a confirmed owned request',async()=>{
@@ -341,7 +378,7 @@ test('injected scheduling lists real-shaped slots and books only a confirmed own
     assert.equal(config.calendarConnected,true);assert.equal(config.emailConnected,true);assert.deepEqual(config.schedulingSpecialists,['developer']);assert(!JSON.stringify(config).includes('calendar@example.test'));assert(!JSON.stringify(config).includes('sender@example.test'));
     const available=await(await call('slots',{specialist:'developer',start:start-1800000,end:start+3600000})).json();
     assert(available.slots.some(item=>item.start===start));
-    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true,emailConsent:true})).json();
     assert.equal((await call('book',{reference:saved.reference,specialist:'developer',start,confirm:false})).status,400);assert.equal(writes,0);
     assert.equal((await call('book',{reference:saved.reference,specialist:'developer',start:start+1800000,confirm:true})).status,400);assert.equal(writes,0);
     const book=await call('book',{reference:saved.reference,specialist:'developer',start,confirm:true});
@@ -365,7 +402,7 @@ test('booking status refreshes a pending Meet link without repeating the externa
     const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
     let sends=0;const notifications={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async()=>{sends++;return {kind:'accepted'};}}};
     const call=(path,body)=>handleAssistant(api(path,body,session),session.env,undefined,provider(),scheduling,notifications);
-    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true,emailConsent:true})).json();
     const selection={reference:saved.reference,specialist:'developer',start};
     const initial=await(await call('book',{...selection,confirm:true})).json();assert.equal(initial.conference,'pending');assert.equal(sends,0);
     const updated=await(await call('booking-status',selection)).json();assert.equal(updated.conference,'ready');assert.equal(updated.notifications,'unknown');
@@ -380,12 +417,12 @@ test('an unavailable time can be followed by a separately confirmed new request'
     let writes=0;const gateway={busy:async(_id,range)=>range.start===start?[range]:[],insert:async()=>{writes++;return {kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'requested'};},reconcile:async()=>({kind:'unknown'})};
     const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
     const call=(path,body)=>handleAssistant(api(path,body,session),session.env,undefined,provider(),scheduling);
-    const first=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    const first=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true})).json();
     assert.equal((await(await call('book',{reference:first.reference,specialist:'developer',start,confirm:true})).json()).state,'unavailable');
     assert.equal(writes,0);
     assert.equal((await call('book',{reference:first.reference,specialist:'developer',start:next,confirm:true})).status,400);
     const newTime=new Date(next).toISOString().slice(0,16);
-    const second=await(await call('leads',{...lead,idempotencyKey:crypto.randomUUID(),timezone:'UTC',preferredTime:newTime,preferredInstant:next})).json();
+    const second=await(await call('leads',{...lead,idempotencyKey:crypto.randomUUID(),timezone:'UTC',preferredTime:newTime,preferredInstant:next,calendarConsent:true})).json();
     assert.notEqual(second.reference,first.reference);
     assert.equal((await call('book',{reference:second.reference,specialist:'developer',start:next,confirm:false})).status,400);assert.equal(writes,0);
     assert.equal((await(await call('book',{reference:second.reference,specialist:'developer',start:next,confirm:true})).json()).state,'confirmed');
@@ -401,7 +438,7 @@ test('removing an enquiry while availability is checked prevents a later calenda
     const gateway={busy:async()=>{notify();await gate;return [];},insert:async()=>{writes++;return {kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'requested'};},reconcile:async()=>({kind:'unknown'})};
     const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
     const call=(path,body)=>handleAssistant(api(path,body,session),session.env,undefined,provider(),scheduling);
-    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true})).json();
     const pending=call('book',{reference:saved.reference,specialist:'developer',start,confirm:true});await started;
     const remove=new Request(`https://nasyrtech.test/api/assistant/leads/${saved.reference}`,{method:'DELETE',headers:{Origin:'https://nasyrtech.test',Cookie:session.cookie,'X-Assistant-CSRF':session.csrf}});
     assert.equal((await handleAssistant(remove,session.env)).status,200);release();
@@ -419,7 +456,7 @@ test('only the authenticated owner can reconcile an uncertain booking, including
     const env={...session.env,ASSISTANT_OWNER_USER_ID:'site-owner-example'};
     const headers={'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'};
     const call=(path,body,extra={})=>handleAssistant(api(path,body,session,extra),env,undefined,provider(),scheduling);
-    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true})).json();
     assert.equal((await(await call('book',{reference:saved.reference,specialist:'developer',start,confirm:true})).json()).state,'uncertain');
     const review=()=>handleAssistant(new Request('https://nasyrtech.test/api/assistant/admin/booking-review',{headers}),env,undefined,provider(),scheduling);
     assert.equal((await(await review()).json()).bookings[0].hasEnquiry,true);

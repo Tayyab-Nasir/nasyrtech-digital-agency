@@ -6,11 +6,11 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 80,
+    "passed": 87,
     "failed": 0,
-    "backend_line_coverage_percent": 99.13,
-    "backend_branch_coverage_percent": 89.37,
-    "backend_function_coverage_percent": 97.06,
+    "backend_line_coverage_percent": 99.19,
+    "backend_branch_coverage_percent": 89.94,
+    "backend_function_coverage_percent": 97.24,
     "lint": "not configured in package scripts"
   },
   "catalog": {
@@ -278,6 +278,16 @@
       "user_content_rendered_as_text": "passed",
       "javascript_links_and_injected_images": 0
     },
+    "separate_calendar_and_email_consent": {
+      "widths": [1440, 390, 320],
+      "provider": "synthetic Calendar, Gmail and lead responses only",
+      "calendar_consent_required": true,
+      "email_consent_optional_and_initially_unchecked": true,
+      "email_consent_payload_matches_visitor_choice": true,
+      "email_option_hidden_when_disconnected": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
     "unread_popup_and_keyboard": "passed",
     "page_errors": 0,
     "provider_outage_fallback": {
@@ -331,7 +341,7 @@
     "real_notifications_sent": 0
   },
   "email_groundwork": {
-    "status": "provider-neutral queue; no sender or transport injected",
+    "status": "optional Gmail transport wired behind owner opt-in and visitor consent; not configured or verified with a real account",
     "checks": [
       "consented confirmed upcoming meeting and Meet link required",
       "one notice per role",
@@ -340,7 +350,12 @@
       "visitor and studio receive separate messages",
       "pending sends cancelled on enquiry deletion",
       "owner-only review and bounded retention",
-      "provider acceptance is not delivery"
+      "provider acceptance is not delivery",
+      "separate Calendar and optional email consent saved and checked before sends",
+      "migration leaves earlier enquiries without new consent",
+      "fresh local D1 migrations applied through 0005",
+      "fixed OAuth and Gmail endpoints reject redirects",
+      "worker integration exercised with synthetic Google responses"
     ],
     "provider": "synthetic only",
     "real_emails_sent": 0
@@ -350,7 +365,7 @@
     "Configure the OpenAI key in the Site runtime and verify real provider responses, limits and errors.",
     "Verify Sites strips forged identity headers and denies unauthorized users before enabling the owner inbox.",
     "Configure the Site-specific owner ID, or use the authenticated Sites database viewer for submitted enquiries.",
-    "Owner email and business Google Calendar details are deferred. An owner OAuth refresh adapter is implemented but remains disabled until real authorization, canonical calendars, business hours, an explicit opt-in, manual recovery and hosted verification are complete. The separate notification queue has no production email transport; decide whether extra emails would duplicate Google invitations.",
+    "Owner email and business Google Calendar details are deferred. Calendar and optional Gmail adapters remain disabled until real authorization, canonical calendars, business hours, manual recovery and hosted verification are complete. Decide whether extra emails would duplicate Google invitations.",
     "Publish and validate the exact final version, then update GitHub master, the Obsidian release backup and memory."
   ],
   "credit_promo_check": {

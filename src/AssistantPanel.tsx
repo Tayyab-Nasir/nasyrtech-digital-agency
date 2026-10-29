@@ -228,7 +228,8 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     const selected=useSlots?Number(slotStart):NaN;
     const preferredTime=useSlots?localTime(selected,timezone):meeting?String(form.get('preferredTime')||''):'';
     if(useSlots&&(!slotStart||!slots.some(slot=>slot.start===selected)||!preferredTime)){setError('Choose an available time and a valid time zone.');return;}
-    const lead={...Object.fromEntries(form.entries()),offering:selection.offering,plan:selection.plan,specialist:selection.specialist,timezone,consent:form.get('consent')==='on',preferredTime,preferredInstant:useSlots?selected:null,idempotencyKey:formKey.current} as LeadInput;
+    const accepted=form.get('consent')==='on';
+    const lead={...Object.fromEntries(form.entries()),offering:selection.offering,plan:selection.plan,specialist:selection.specialist,timezone,consent:accepted,calendarConsent:useSlots&&form.get('calendarConsent')==='on',emailConsent:useSlots&&Boolean(config?.emailConnected)&&form.get('emailConsent')==='on',preferredTime,preferredInstant:useSlots?selected:null,idempotencyKey:formKey.current} as LeadInput;
     busy.current=true;setPending(true);setError('');
     try{
       const result=await request('leads',lead) as LeadReceipt;setReceipt(result);setSubmitted(lead);setDeleted(false);
@@ -287,7 +288,9 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
             <button type="button" className="nt-slots-link" onClick={()=>{setManualTime(true);setSlotStart('');}}>Request a time instead</button>
           </div>:meeting&&<label>Preferred date & time<input type="datetime-local" name="preferredTime" required/><small>This is a preference, not a reserved slot.</small>{canBook&&<button type="button" className="nt-slots-link" onClick={()=>setManualTime(false)}>Choose an available time instead</button>}</label>}
           <label className="nt-trap" aria-hidden="true">Leave this empty<input name="websiteTrap" tabIndex={-1} autoComplete="off"/></label>
-          <label className="nt-checkbox nt-consent"><input type="checkbox" name="consent" required/><span>I agree to send these details to NasyrTech for a follow-up about my project or meeting request.{useSlots?' I agree to share my email, selected service and specialist with Google Calendar to request meeting invitations.':''}{useSlots&&config?.emailConnected?' I agree to meeting notifications being sent to me and the studio.':''}</span></label>
+          <label className="nt-checkbox nt-consent"><input type="checkbox" name="consent" required/><span>I agree to send these details to NasyrTech for a follow-up about my project or meeting request.</span></label>
+          {useSlots&&<label className="nt-checkbox nt-consent"><input type="checkbox" name="calendarConsent" required/><span>I agree to share my email, selected service and specialist with Google Calendar to request meeting invitations.</span></label>}
+          {useSlots&&config?.emailConnected&&<label className="nt-checkbox nt-consent"><input type="checkbox" name="emailConsent"/><span>I'd also like meeting notifications via Gmail and agree to my contact and project details being sent to the studio. (Optional)</span></label>}
           <div className="nt-form-note"><ShieldCheck size={16}/><p>{useSlots?'Selecting Book meeting submits your project request and attempts to reserve this time. Invitations are requested through Google Calendar.':'Your request will be saved; no appointment or email is confirmed here.'}</p></div>
           {error&&<div ref={formError} className="nt-error" role="alert"><p>{error}</p>{requestChanged&&<button type="button" onClick={()=>{formKey.current=crypto.randomUUID();setRequestChanged(false);setError('');requestAnimationFrame(()=>formSubmit.current?.focus());}}>Keep these details for a new request</button>}</div>}
           <button ref={formSubmit} type="submit" className="nt-primary" disabled={pending||requestChanged||!config?.leadCapture||(useSlots&&!slotStart)}>{pending?'Saving your request…':useSlots?'Book meeting':meeting?'Send meeting request':'Send project enquiry'}<ArrowUpRight size={18}/></button>

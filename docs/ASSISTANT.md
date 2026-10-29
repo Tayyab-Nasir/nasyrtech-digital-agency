@@ -45,7 +45,8 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
   that window. Expired stored conversations are removed, and New conversation also
   removes them. An open panel may still display its in-memory conversation until the
   visitor starts a new conversation or leaves the page.
-- D1 persists submitted requests with idempotency, records consent version, and
+- D1 persists submitted requests with idempotency, records consent version and
+  separate Calendar and additional email permissions, and
   supports removal during the same session. It does not persist chat transcripts.
   A retry with the same request key succeeds only when the submitted details match
   the saved enquiry. If details changed after an interrupted response, the widget
@@ -102,12 +103,12 @@ An explicit, verified manual resolution procedure is still needed for outcomes t
 remain uncertain after provider checks.
 
 `server/notifications.ts` prepares optional separate visitor and studio meeting
-messages only after a confirmed event has a valid Google Meet link and an unexpired,
-consented enquiry. The public Worker supplies no sender or email transport; it cannot
-send these messages. A future owner-authorized integration must supply verified
-business sender and recipient addresses and an appropriate provider gateway. Google
-Calendar already requests attendee invitations, so the owner must decide whether to
-enable additional messages to avoid unwanted duplicate notifications.
+messages only after a confirmed event has a valid Google Meet link and an unexpired
+enquiry with explicit Calendar and additional-email consent. The Worker supports
+an independently authorized Gmail transport, but it is disabled until the owner
+enables and configures it. No real mailbox or email delivery has been verified.
+Google Calendar already requests attendee invitations, so the owner must decide
+whether to enable additional messages to avoid unwanted duplicate notifications.
 
 The D1 outbox stores the booking reference, recipient role and state, but not a copy
 of the email address or message. Each target is queued once and claimed before a
@@ -147,6 +148,12 @@ Runtime setting names:
 | `ASSISTANT_GOOGLE_CLIENT_SECRET` | Studio Google OAuth client secret; Site secret |
 | `ASSISTANT_GOOGLE_REFRESH_TOKEN` | Owner-authorized offline refresh token; Site secret |
 | `ASSISTANT_GOOGLE_CALENDARS` | Owner-supplied specialist calendars and working hours as JSON; keep private |
+| `ASSISTANT_GMAIL_ENABLED` | Exact `true` opts in to additional meeting emails; absent or other values leave them off |
+| `ASSISTANT_GMAIL_CLIENT_ID` | Studio Gmail OAuth client ID |
+| `ASSISTANT_GMAIL_CLIENT_SECRET` | Studio Gmail OAuth client secret; Site secret |
+| `ASSISTANT_GMAIL_REFRESH_TOKEN` | Owner-authorized Gmail offline refresh token; Site secret |
+| `ASSISTANT_GMAIL_SENDER_ADDRESS` | Authorized Gmail sender or verified send-as address |
+| `ASSISTANT_GMAIL_OWNER_ADDRESS` | Studio address for the separate owner notification |
 
 ### Google Calendar setup, still pending
 
@@ -178,8 +185,28 @@ event write is never automatically repeated. Availability and successful provide
 responses must be verified on the hosted Site before enabling public bookings.
 Calendar invitations are requested with `sendUpdates=all`, but neither Google
 acceptance nor our tests prove email delivery. The optional separate email gateway
-is still not configured. Verify the owner inbox identity boundary and establish a
+is implemented but not configured. Verify the owner inbox identity boundary and establish a
 manual recovery process for uncertain writes before activation.
+
+### Optional Gmail notifications, still pending
+
+If the studio wants additional emails in addition to Google Calendar invitations,
+authorize a business Gmail account for the `gmail.send` scope, enable the Gmail API,
+and set a sender that is the account's primary address or a verified send-as alias.
+Store the client secret and offline refresh token as Site secrets; never paste them
+into chat or source. No credential acquisition flow is implemented here. A separate
+grant can be used from the Calendar grant. Google may require OAuth verification.
+
+The booking form requires a separate Calendar consent and offers an unchecked,
+optional choice for extra Gmail notifications. Declining the extra email does not
+prevent a Calendar booking. The consent flags are saved with the enquiry and checked again before queuing
+and sending; existing enquiries default to no new consent during migration. If
+email is enabled after a form was opened, it cannot retroactively add consent.
+Gmail acceptance records its message ID but does not prove delivery. A timeout or
+malformed send response is uncertain and is never automatically retried. Check the
+authorized mailbox before any manual follow-up to avoid duplicate messages. The
+outbox stores a distinct notice ID for each recipient, and the generated message
+includes that ID in its `Message-ID` and `X-NasyrTech-Notice-ID` headers.
 
 The unlisted `/assistant-inbox/` page is designed for the existing Sites sign-in. A signed-in
 visitor sees only their own site-specific account ID while the inbox is unconfigured;
@@ -247,3 +274,4 @@ behavior still require verification before activation.
 - [Cloudflare Vite static assets](https://developers.cloudflare.com/workers/vite-plugin/reference/static-assets/)
 - [Calendar availability](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query)
 - [Calendar invitations and Meet creation](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)
+- [Gmail message sending](https://developers.google.com/workspace/gmail/api/guides/sending)

@@ -101,7 +101,7 @@ export async function bookMeeting(db: D1Database, gateway: CalendarGateway, requ
   }
   if (!canOfferSlot(request.slot, now, request.policy, [])) return {state: 'slot_unavailable'};
   const lead = await db.prepare(`SELECT email, offering, specialist FROM assistant_leads WHERE id = ? AND session_hash = ?
-    AND status = 'meeting_requested' AND consent_version != '' AND expires_at > ?`)
+    AND status = 'meeting_requested' AND consent_version != '' AND calendar_consent = 1 AND expires_at > ?`)
     .bind(request.leadId, request.sessionHash, now).first<{email: string; offering: string; specialist: string}>();
   if (!lead) return {state: 'not_found'};
   const roleNames:Record<string,string>={consultant:'Project consultant',designer:'Designer',developer:'Developer',marketing:'Marketing specialist',animation:'Animation specialist',ai:'AI specialist'};
@@ -143,7 +143,7 @@ export async function bookMeeting(db: D1Database, gateway: CalendarGateway, requ
     WHERE id = ? AND session_hash = ? AND state = 'held' AND hold_until > ?
       AND EXISTS (SELECT 1 FROM assistant_leads l WHERE l.id = assistant_bookings.id
         AND l.session_hash = assistant_bookings.session_hash AND l.status = 'meeting_requested'
-        AND l.consent_version != '' AND l.expires_at > ?)`)
+        AND l.consent_version != '' AND l.calendar_consent = 1 AND l.expires_at > ?)`)
     .bind(afterLookup, request.leadId, request.sessionHash, afterLookup, afterLookup).run();
   if (!claim.meta.changes) {
     // A removed or expired request must not start a calendar write after the
@@ -152,7 +152,7 @@ export async function bookMeeting(db: D1Database, gateway: CalendarGateway, requ
       WHERE id = ? AND session_hash = ? AND state = 'held' AND NOT EXISTS
         (SELECT 1 FROM assistant_leads l WHERE l.id = assistant_bookings.id
           AND l.session_hash = assistant_bookings.session_hash AND l.status = 'meeting_requested'
-          AND l.consent_version != '' AND l.expires_at > ?)`)
+          AND l.consent_version != '' AND l.calendar_consent = 1 AND l.expires_at > ?)`)
       .bind(afterLookup,request.leadId,request.sessionHash,afterLookup).run();
     const current=await ownRow(db,request.leadId,request.sessionHash);
     return current ? view(current,clock()) : {state:'not_found'};

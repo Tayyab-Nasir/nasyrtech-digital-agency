@@ -1,7 +1,6 @@
 /**
- * Optional meeting email outbox. No sender or transport is configured by the
- * public Worker. An authorized provider must be injected before any email can
- * be sent, and a provider acceptance must never be presented as delivery.
+ * Optional meeting email outbox. The Worker can inject an explicitly enabled,
+ * owner-authorized transport. Provider acceptance is never presented as delivery.
  */
 import { catalogBySlug } from './catalog';
 
@@ -18,7 +17,7 @@ type NoticeRow = {
   id:string; booking_id:string; recipient_role:NotificationRole; state:NotificationState;
   booking_state:string; conference:string; meet_url:string; start_at:number; end_at:number;
   first_name:string|null; last_name:string|null; email:string|null; phone:string|null; brief:string|null;
-  offering:string|null; specialist:string|null; timezone:string|null; consent_version:string|null; expires_at:number|null;
+  offering:string|null; specialist:string|null; timezone:string|null; consent_version:string|null; calendar_consent:number|null; email_consent:number|null; expires_at:number|null;
 };
 const roles:NotificationRole[]=['visitor','owner'];
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -64,7 +63,7 @@ export async function queueMeetingNotifications(db:D1Database,bookingId:string,n
   const statements=roles.map(role=>db.prepare(`INSERT INTO assistant_notifications (id,booking_id,recipient_role,state,created_at,updated_at)
     SELECT ?,b.id,?,'pending',?,? FROM assistant_bookings b JOIN assistant_leads l ON l.id=b.id AND l.session_hash=b.session_hash
     WHERE b.id=? AND b.state='confirmed' AND b.conference='ready' AND b.meet_url != '' AND b.start_at > ?
-      AND l.status='meeting_requested' AND l.consent_version != '' AND l.expires_at > ?
+      AND l.status='meeting_requested' AND l.consent_version != '' AND l.calendar_consent=1 AND l.email_consent=1 AND l.expires_at > ?
     ON CONFLICT(booking_id,recipient_role) DO NOTHING`).bind(crypto.randomUUID(),role,now,now,bookingId,now,now));
   const results=await db.batch(statements);
   return results.reduce((total,result)=>total+(result.meta.changes||0),0);
@@ -72,7 +71,7 @@ export async function queueMeetingNotifications(db:D1Database,bookingId:string,n
 
 async function rowFor(db:D1Database,id:string) {
   return db.prepare(`SELECT n.id,n.booking_id,n.recipient_role,n.state,b.state AS booking_state,b.conference,b.meet_url,b.start_at,b.end_at,
-    l.first_name,l.last_name,l.email,l.phone,l.brief,l.offering,l.specialist,l.timezone,l.consent_version,l.expires_at
+    l.first_name,l.last_name,l.email,l.phone,l.brief,l.offering,l.specialist,l.timezone,l.consent_version,l.calendar_consent,l.email_consent,l.expires_at
     FROM assistant_notifications n JOIN assistant_bookings b ON b.id=n.booking_id
     LEFT JOIN assistant_leads l ON l.id=b.id AND l.session_hash=b.session_hash WHERE n.id=?`)
     .bind(id).first<NoticeRow>();
@@ -87,7 +86,7 @@ export async function deliverMeetingNotification(db:D1Database,id:string,setting
   if(row.state!=='pending')return {state:row.state};
   const now=clock();
   if(!Number.isSafeInteger(now)||row.booking_state!=='confirmed'||row.conference!=='ready'||row.start_at<=now
-    ||!row.consent_version||!row.expires_at||row.expires_at<=now||!roles.includes(row.recipient_role)){
+    ||!row.consent_version||row.calendar_consent!==1||row.email_consent!==1||!row.expires_at||row.expires_at<=now||!roles.includes(row.recipient_role)){
     await db.prepare("UPDATE assistant_notifications SET state='cancelled',updated_at=? WHERE id=? AND state='pending'").bind(now,id).run();
     return {state:'cancelled'};
   }
@@ -96,7 +95,7 @@ export async function deliverMeetingNotification(db:D1Database,id:string,setting
   const claimed=await db.prepare(`UPDATE assistant_notifications SET state='sending',updated_at=? WHERE id=? AND state='pending'
     AND EXISTS(SELECT 1 FROM assistant_bookings b JOIN assistant_leads l ON l.id=b.id AND l.session_hash=b.session_hash
       WHERE b.id=assistant_notifications.booking_id AND b.state='confirmed' AND b.conference='ready' AND b.start_at>?
-        AND l.status='meeting_requested' AND l.consent_version!='' AND l.expires_at>?)`).bind(now,id,now,now).run();
+        AND l.status='meeting_requested' AND l.consent_version!='' AND l.calendar_consent=1 AND l.email_consent=1 AND l.expires_at>?)`).bind(now,id,now,now).run();
   if(!claimed.meta.changes){const current=await rowFor(db,id);return {state:current?.state||'not_found'};}
   let response:NotificationResult;
   try{response=await settings.gateway.send(message);}catch{response={kind:'unknown'};}

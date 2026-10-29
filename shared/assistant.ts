@@ -24,7 +24,7 @@ export type AssistantConfig = {
 export type LeadInput = {
   firstName: string; lastName: string; email: string; phone: string; company: string;
   website: string; offering: string; plan: string; specialist: Specialist; brief: string;
-  timezone: string; preferredTime: string; consent: boolean; idempotencyKey: string;
+  timezone: string; preferredTime: string; consent: boolean; calendarConsent:boolean; emailConsent:boolean; idempotencyKey: string;
   websiteTrap: string; preferredInstant?: number | null;
 };
 export type LeadReceipt = {reference: string; status: 'received' | 'meeting_requested'; message: string};

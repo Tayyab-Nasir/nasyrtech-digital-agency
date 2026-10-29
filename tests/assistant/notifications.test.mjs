@@ -23,6 +23,7 @@ async function database(){
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(bookingId,session,bookingId,'Ava','Test','visitor@example.test','+12025550100','website-design','developer','A redesign <script>alert(1)</script>','America/New_York','2026-11-02T09:00','meeting_requested','2026-10-28',now,now+86400000);
   db.prepare(`INSERT INTO assistant_bookings (id,session_hash,calendar_key,start_at,end_at,state,hold_until,conference,meet_url,notifications,created_at,updated_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(bookingId,session,'b'.repeat(64),now+3600000,now+5400000,'confirmed',now,'ready','https://meet.google.com/abc-defg-hij','requested',now,now);
+  db.prepare('UPDATE assistant_leads SET calendar_consent=1,email_consent=1').run();
   return {db,adapter};
 }
 function idFor(db,role){return db.prepare('SELECT id FROM assistant_notifications WHERE recipient_role=?').get(role).id;}
@@ -46,6 +47,19 @@ test('unconfirmed meetings, missing Meet links, expired requests and past meetin
     db.prepare("UPDATE assistant_bookings SET state='confirmed',conference='ready',meet_url='https://meet.google.com/abc-defg-hij',start_at=?").run(now+3600000);
     db.prepare('UPDATE assistant_leads SET expires_at=?').run(now-1);
     assert.equal(await queueMeetingNotifications(adapter,bookingId,now),0);
+  }finally{db.close();}
+});
+
+test('separate email consent is required even when the meeting is confirmed',async()=>{
+  const {db,adapter}=await database();try{
+    db.prepare('UPDATE assistant_leads SET email_consent=0').run();
+    assert.equal(await queueMeetingNotifications(adapter,bookingId,now),0);
+    db.prepare('UPDATE assistant_leads SET email_consent=1').run();
+    assert.equal(await queueMeetingNotifications(adapter,bookingId,now),2);
+    db.prepare('UPDATE assistant_leads SET email_consent=0').run();
+    let calls=0;const gateway={send:async()=>{calls++;return {kind:'accepted'};}};
+    assert.deepEqual(await deliverMeetingNotification(adapter,idFor(db,'visitor'),settings(gateway),()=>now),{state:'cancelled'});
+    assert.equal(calls,0);
   }finally{db.close();}
 });
 

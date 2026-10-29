@@ -32,6 +32,8 @@ export const assistantLeads = sqliteTable('assistant_leads', {
   preferredAt: integer('preferred_at'),
   status: text('status').notNull(),
   consentVersion: text('consent_version').notNull(),
+  calendarConsent: integer('calendar_consent').notNull().default(0),
+  emailConsent: integer('email_consent').notNull().default(0),
   createdAt: integer('created_at').notNull(),
   expiresAt: integer('expires_at').notNull(),
 }, table => [uniqueIndex('assistant_lead_request').on(table.sessionHash, table.idempotencyKey), index('assistant_leads_expiry').on(table.expiresAt), index('assistant_leads_created').on(table.createdAt,table.id)]);
