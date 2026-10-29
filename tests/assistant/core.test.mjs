@@ -194,6 +194,20 @@ test('package comparison is assembled from the catalog even if model prose inven
   assert(!result.reply.includes('unlimited'));assert(!result.reply.includes('free domain'));
   assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
 });
+test('price comparisons retain an explicit request to meet or start a project',async()=>{
+  const cases=[
+    ['Compare website prices and book a meeting with a developer','meeting'],
+    ['Compare website packages and start a project','handoff'],
+  ];
+  for(const [question,nextStep] of cases){
+    const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:question}],'/',provider(modelResult({reply:'Every package costs $1 and includes unlimited pages.',nextStep})));
+    assert.equal(result.nextStep,nextStep);
+    assert.equal(result.specialist,'developer');
+    assert(!result.reply.includes('$1'));assert(!result.reply.includes('unlimited'));
+    assert.match(result.reply,nextStep==='meeting'?/request a discussion/:/start a project request/);
+    assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
+  }
+});
 test('an unrelated valid service cannot override the requested catalog topic',async()=>{
   const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need a video'}],'/',provider(modelResult({reply:'You get unlimited pages.',offeringSlugs:['website-design'],nextStep:'question'})));
   assert(!result.reply.includes('unlimited'));assert.deepEqual(result.offerings,[]);assert.equal(result.nextStep,'question');

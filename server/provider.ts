@@ -76,14 +76,20 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   // neutral introduction and render the actual catalog data in the cards.
   if(!selected.length&&(wantsPackages||generatedPrice.test(parsed.reply))) selected=prompt.relevant.slice(0,1);
   const useCatalogText=wantsPackages||generatedPrice.test(parsed.reply)||lacksFacts||parsed.nextStep==='packages';
-  const reply=useCatalogText
+  const catalogReply=useCatalogText
     ? selected.length
       ? `Here are the published options for ${selected.map(item=>item.title).join(' and ')}. Compare the price, scope, timing and exclusions in the cards below. What matters most for your project?`
       : wantsPackages||generatedPrice.test(parsed.reply)||parsed.nextStep==='packages'
         ? 'I can help you compare our published packages. Which service are you interested in?'
         : 'I can help you explore our services. What kind of project are you planning?'
     : parsed.reply.trim();
-  const nextStep=useCatalogText?(selected.length?'packages':'question'):parsed.nextStep;
+  // Showing verified package details must not erase a request for a human
+  // conversation or a project handoff. The visitor still submits the form.
+  const hasHandoff=parsed.nextStep==='meeting'||parsed.nextStep==='handoff';
+  const nextStep=useCatalogText&&!hasHandoff?(selected.length?'packages':'question'):parsed.nextStep;
+  const reply=useCatalogText&&hasHandoff
+    ? `${catalogReply} ${nextStep==='meeting'?'You can also request a discussion with a specialist.':'You can also start a project request.'}`
+    : catalogReply;
   return {reply, offerings:selected, nextStep, specialist:lacksFacts&&!selected.length?'consultant':parsed.specialist,
     contextOffering:selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'',mode:'ai',
     suggestions:parsed.suggestions.filter(item=>typeof item==='string'&&item.length<=100&&!generatedPrice.test(item)).slice(0,3),

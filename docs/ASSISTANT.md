@@ -281,9 +281,10 @@ npm run verify:seo
 
 `test:assistant:workerd` runs the production-built Worker in local workerd after
 `npm run build`. It intercepts all outbound requests and uses synthetic Google and
-OpenAI responses; it checks the pending-Meet background follow-up, separate email
-consent, and redirect handling. It does not verify real provider accounts, delivery,
-or hosted behavior.
+OpenAI responses; it checks a multi-turn website redesign enquiry, catalog package
+comparison and meeting handoff, outage recovery, the pending-Meet background
+follow-up, separate email consent, and redirect handling. It does not verify real
+provider accounts, delivery, or hosted behavior.
 
 Backend tests use synthetic provider responses and an in-memory SQLite adapter
 with the actual generated migration. They verify security/error boundaries,

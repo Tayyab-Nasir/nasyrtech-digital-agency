@@ -26,7 +26,7 @@ const bindings={
   ASSISTANT_GMAIL_OWNER_ADDRESS:ownerEmail,
 };
 let event,writes=0,reads=0,aiRequests=0;
-const sent=[],unexpected=[];
+const sent=[],unexpected=[],aiQueue=[],aiPayloads=[];
 const outboundService=async request=>{
   const url=new URL(request.url);
   if(url.href==='https://oauth2.googleapis.com/token')
@@ -49,7 +49,8 @@ const outboundService=async request=>{
   }
   if(url.href==='https://api.openai.com/v1/responses'){
     aiRequests++;
-    return new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}});
+    aiPayloads.push(await request.json());
+    return aiQueue.shift()??new Response('No synthetic response queued',{status:503});
   }
   unexpected.push(`${request.method} ${url.origin}${url.pathname}`);
   return new Response('blocked',{status:403});
@@ -122,12 +123,59 @@ try{
   assert.equal(writes,2);assert.equal(reads,2);
   assert.equal(unconsented.length,0);assert.equal(sent.length,2);
 
-  // The mocked provider redirects to another origin. The actual Worker must
-  // refuse it and return its labelled fallback without forwarding the key.
-  const chat=await send('chat',{messages:[{role:'user',content:'I need a website redesign'}],page:'/'});
-  assert.equal(chat.status,200);assert.equal((await chat.json()).mode,'guide');
-  assert.equal(aiRequests,1);assert.deepEqual(unexpected,[]);
-  console.log('PASS: local workerd background follow-up, consent gates, and blocked provider redirect (synthetic providers only).');
+  const modelResponse=reply=>Response.json({status:'completed',output:[
+    {type:'reasoning',summary:[]},
+    {type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(reply)}]},
+  ]});
+  const question={role:'user',content:'I have a website and need a redesign.'};
+  aiQueue.push(modelResponse({
+    reply:'What would you like to improve about your website?',offeringSlugs:[],
+    suggestions:['Compare website packages'],nextStep:'question',specialist:'developer',
+  }));
+  const firstResponse=await send('chat',{messages:[question],page:'/services/logo-design/'});
+  assert.equal(firstResponse.status,200);
+  const first=await firstResponse.json();
+  assert.equal(first.mode,'ai');assert.equal(first.contextOffering,'website-design');
+  assert.equal(first.nextStep,'question');assert.deepEqual(first.offerings,[]);
+
+  // A visitor may ask for prices and a human discussion together. Even if the
+  // model invents prices or scope, the Worker must use catalog cards and retain
+  // the meeting handoff.
+  aiQueue.push(modelResponse({
+    reply:'Each package costs $1 and includes unlimited pages.',offeringSlugs:['website-design'],
+    suggestions:['Is $1 enough?','Tell me more'],nextStep:'meeting',specialist:'developer',
+  }));
+  const conversation=[question,{role:'assistant',content:first.reply},{role:'user',content:'Compare your prices and book a meeting with a developer.'}];
+  const secondResponse=await send('chat',{messages:conversation,page:'/services/logo-design/'});
+  assert.equal(secondResponse.status,200);
+  const second=await secondResponse.json();
+  assert.equal(second.mode,'ai');assert.equal(second.nextStep,'meeting');
+  assert.equal(second.specialist,'developer');assert.equal(second.offerings[0].slug,'website-design');
+  assert.match(second.reply,/request a discussion/);
+  assert(!second.reply.includes('$1'));assert(!second.reply.includes('unlimited'));
+  assert.deepEqual(second.suggestions,['Tell me more']);
+  const prompt=aiPayloads[1],facts=JSON.parse(prompt.instructions.split('AUTHORITATIVE WEBSITE DATA:\n')[1]);
+  assert.deepEqual(second.offerings[0].plans,facts.matchingPackages.find(item=>item.slug==='website-design').plans);
+  assert.deepEqual(second.offerings[0].plans.map(plan=>plan.price),[1499,2499,4999]);
+  assert.equal(prompt.store,false);assert.equal(prompt.text.format.strict,true);
+  assert(!JSON.stringify(second).includes(bindings.OPENAI_API_KEY));
+
+  aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
+  const fallback=await send('chat',{messages:conversation,page:'/'});
+  assert.equal(fallback.status,200);assert.equal((await fallback.json()).mode,'guide');
+  aiQueue.push(modelResponse({
+    reply:'A developer can help plan the next step.',offeringSlugs:[],
+    suggestions:['Request a discussion'],nextStep:'meeting',specialist:'developer',
+  }));
+  const recovery=await send('chat',{messages:conversation,page:'/'});
+  assert.equal(recovery.status,200);assert.equal((await recovery.json()).mode,'ai');
+
+  // A provider redirect must not forward the key to the new origin.
+  aiQueue.push(new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}}));
+  const redirected=await send('chat',{messages:[question],page:'/'});
+  assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
+  assert.equal(aiRequests,5);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
+  console.log('PASS: local workerd AI conversation, verified pricing and handoff, outage recovery, booking follow-up, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
 }

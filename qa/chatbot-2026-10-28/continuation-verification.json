@@ -6,10 +6,10 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 100,
+    "passed": 101,
     "failed": 0,
     "backend_line_coverage_percent": 99.22,
-    "backend_branch_coverage_percent": 89.96,
+    "backend_branch_coverage_percent": 90.18,
     "backend_function_coverage_percent": 96.77,
     "lint": "not configured in package scripts"
   },
@@ -37,6 +37,18 @@
     "private_inbox": "noindex and omitted from public sitemap"
   },
   "browser_checks": {
+    "ai_sales_handoff": {
+      "widths": [1440, 390],
+      "provider": "production-built local Worker with intercepted synthetic OpenAI responses; no external provider calls",
+      "multi_turn_website_redesign": true,
+      "published_package_comparison": true,
+      "invented_price_and_scope_not_rendered": true,
+      "meeting_action_preserved": true,
+      "website_service_and_developer_carried_to_form": true,
+      "horizontal_overflow": false,
+      "page_errors": 0,
+      "real_enquiries_submitted": 0
+    },
     "assistant_comparison": {
       "widths": [
         1440,
@@ -397,6 +409,8 @@
     "consented_notice_acceptances": 2,
     "unconsented_notices": 0,
     "provider_redirect_not_followed": true,
+    "synthetic_ai_multi_turn_catalog_and_meeting_handoff": true,
+    "synthetic_ai_quota_fallback_and_recovery": true,
     "google_worker_redirect_compatibility_fix": "Manual redirects; non-success responses fail closed",
     "hosted_or_real_provider_verification": false
   }
