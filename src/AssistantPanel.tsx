@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { ArrowUp, ArrowUpRight, ArrowLeft, Minus, ArrowCounterClockwise, CalendarBlank, Check, CheckCircle, WarningCircle, DownloadSimple, Trash, ShieldCheck, Sparkle } from '@phosphor-icons/react';
 import { BrandLogo } from './BrandLogo';
 import { conversationLifetime, conversationStorageKey as storageKey } from './assistant-storage';
+import { chatPageContext } from './assistant-page-context';
 import type { AssistantConfig, AssistantOffering, AssistantReply, ChatTurn, LeadInput, LeadReceipt, MeetingBookingView, MeetingSlot, Specialist } from '../shared/assistant';
 import './assistant-panel.css';
 
@@ -210,7 +211,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     const next=retry?messages:[...messages,{id:crypto.randomUUID(),role:'user' as const,text:text.trim()}];
     setMessages(next);if(!retry)setInput('');
     try{
-      const result=await request('chat',{messages:next.slice(-15).map(({role,text:content})=>({role,content})),page:location.pathname+location.search}) as AssistantReply;
+      const result=await request('chat',{messages:next.slice(-15).map(({role,text:content})=>({role,content})),page:chatPageContext(location.pathname,location.search)}) as AssistantReply;
       if(!mounted.current)return;
       // An AI reply proves the provider is configured. A guided fallback does
       // not: later messages may still be sent to OpenAI when it recovers.

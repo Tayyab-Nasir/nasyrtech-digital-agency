@@ -132,11 +132,15 @@ try{
     reply:'What would you like to improve about your website?',offeringSlugs:[],
     suggestions:['Compare website packages'],nextStep:'question',specialist:'developer',
   }));
-  const firstResponse=await send('chat',{messages:[question],page:'/services/logo-design/'});
+  const firstResponse=await send('chat',{messages:[question],page:'/services/logo-design/?email=person@example.test&token=private-token'});
   assert.equal(firstResponse.status,200);
   const first=await firstResponse.json();
   assert.equal(first.mode,'ai');assert.equal(first.contextOffering,'website-design');
   assert.equal(first.nextStep,'question');assert.deepEqual(first.offerings,[]);
+  assert(!aiPayloads[0].instructions.includes('person@example.test'));
+  assert(!aiPayloads[0].instructions.includes('private-token'));
+  const firstFacts=JSON.parse(aiPayloads[0].instructions.split('AUTHORITATIVE WEBSITE DATA:\n')[1]);
+  assert.equal(firstFacts.currentPage,'/services/logo-design/');
 
   // A visitor may ask for prices and a human discussion together. Even if the
   // model invents prices or scope, the Worker must use catalog cards and retain
@@ -146,7 +150,7 @@ try{
     suggestions:['Is $1 enough?','Tell me more'],nextStep:'meeting',specialist:'developer',
   }));
   const conversation=[question,{role:'assistant',content:first.reply},{role:'user',content:'Compare your prices and book a meeting with a developer.'}];
-  const secondResponse=await send('chat',{messages:conversation,page:'/services/logo-design/'});
+  const secondResponse=await send('chat',{messages:conversation,page:'/pricing/?service=website-design&utm_email=person@example.test'});
   assert.equal(secondResponse.status,200);
   const second=await secondResponse.json();
   assert.equal(second.mode,'ai');assert.equal(second.nextStep,'meeting');
@@ -155,6 +159,8 @@ try{
   assert(!second.reply.includes('$1'));assert(!second.reply.includes('unlimited'));
   assert.deepEqual(second.suggestions,['Tell me more']);
   const prompt=aiPayloads[1],facts=JSON.parse(prompt.instructions.split('AUTHORITATIVE WEBSITE DATA:\n')[1]);
+  assert.equal(facts.currentPage,'/pricing/?service=website-design');
+  assert(!prompt.instructions.includes('person@example.test'));
   assert.deepEqual(second.offerings[0].plans,facts.matchingPackages.find(item=>item.slug==='website-design').plans);
   assert.deepEqual(second.offerings[0].plans.map(plan=>plan.price),[1499,2499,4999]);
   assert.equal(prompt.store,false);assert.equal(prompt.text.format.strict,true);
@@ -175,7 +181,7 @@ try{
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
   assert.equal(aiRequests,5);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
-  console.log('PASS: local workerd AI conversation, verified pricing and handoff, outage recovery, booking follow-up, consent gates, and blocked redirect (synthetic providers only).');
+  console.log('PASS: local workerd AI conversation, private page context, pricing and handoff, outage recovery, booking follow-up, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
 }

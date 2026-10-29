@@ -17,6 +17,9 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
   use the most recent service discussed. Ambiguous app or video requests prompt for
   more detail, and model-selected offerings outside the retrieved context are not
   presented as matching package recommendations.
+- Page context is limited to known site routes and, when valid, a selected service.
+  Campaign parameters and other query data are dropped in the browser; the server
+  checks and filters the context again before it reaches the AI provider.
 - If no AI key is configured, a visibly labelled guided catalog finder still helps
   visitors explore a relevant published package and request a discussion. It does
   not call an AI provider or claim to answer open-ended questions with AI.
@@ -281,8 +284,8 @@ npm run verify:seo
 
 `test:assistant:workerd` runs the production-built Worker in local workerd after
 `npm run build`. It intercepts all outbound requests and uses synthetic Google and
-OpenAI responses; it checks a multi-turn website redesign enquiry, catalog package
-comparison and meeting handoff, outage recovery, the pending-Meet background
+OpenAI responses; it checks a multi-turn website redesign enquiry, page-context
+filtering, catalog package comparison and meeting handoff, outage recovery, the pending-Meet background
 follow-up, separate email consent, and redirect handling. It does not verify real
 provider accounts, delivery, or hosted behavior.
 

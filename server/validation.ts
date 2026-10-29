@@ -1,4 +1,5 @@
 import type { ChatTurn, LeadInput, Specialist } from '../shared/assistant';
+import { pages } from '../src/routes';
 import { catalogBySlug } from './catalog';
 
 export class HttpError extends Error {
@@ -32,6 +33,18 @@ function localAt(timestamp: number, zone: string) {
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(timestamp).map(part=>[part.type,part.value]));
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
+const sitePages=new Set(pages.map(page=>page.path));
+function pageContext(value:unknown):string {
+  if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return '/';
+  try{
+    const parsed=new URL(value.slice(0,4096),'https://nasyrtech.invalid');
+    if(parsed.origin!=='https://nasyrtech.invalid')return '/';
+    const path=parsed.pathname==='/'?'/':`${parsed.pathname.replace(/\/+$/,'')}/`;
+    if(!sitePages.has(path))return '/';
+    const services=parsed.searchParams.getAll('service');
+    return services.length===1&&catalogBySlug.has(services[0])?`${path}?service=${encodeURIComponent(services[0])}`:path;
+  }catch{return '/';}
+}
 export function validateChat(body: unknown): {messages: ChatTurn[]; page: string} {
   if (!body || typeof body !== 'object') throw new HttpError(400, 'invalid_input', 'Please enter a message.');
   const input = body as Record<string, unknown>;
@@ -42,7 +55,7 @@ export function validateChat(body: unknown): {messages: ChatTurn[]; page: string
     return {role: turn.role, content: textField(turn.content, 'your message', 1, turn.role === 'user' ? 1600 : 5000)};
   });
   if (messages.reduce((sum, item) => sum + item.content.length, 0) > 18000) throw new HttpError(400, 'conversation_limit', 'This conversation is full. Please start a new one.');
-  const page = typeof input.page === 'string' && input.page.startsWith('/') && !input.page.startsWith('//') ? input.page.slice(0, 250) : '/';
+  const page = pageContext(input.page);
   return {messages, page};
 }
 export const specialists: Specialist[] = ['consultant','designer','developer','marketing','animation','ai'];
