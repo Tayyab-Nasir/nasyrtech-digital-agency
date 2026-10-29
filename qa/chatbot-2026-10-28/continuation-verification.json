@@ -6,10 +6,10 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 90,
+    "passed": 99,
     "failed": 0,
     "backend_line_coverage_percent": 99.22,
-    "backend_branch_coverage_percent": 90.02,
+    "backend_branch_coverage_percent": 89.86,
     "backend_function_coverage_percent": 96.77,
     "lint": "not configured in package scripts"
   },
@@ -324,6 +324,7 @@
   },
   "security": {
     "production_dependency_advisories": 0,
+    "development_dependency_audit": "19 findings (8 moderate, 11 high) in the development toolchain; no fix was applied",
     "identity_headers_on_hosted_site": "not verified",
     "client_bundle_secret_references": 0,
     "local_env_release_guard": "blocks local env files in build output; tested with synthetic fixtures",
@@ -347,7 +348,9 @@
       "unconfigured calendars and malformed or revoked grants fail closed",
       "Worker integration: slots and explicitly confirmed booking with synthetic Google responses",
       "bounded background read-only checks resolve pending or uncertain bookings without repeating the calendar write",
-      "duplicate background pollers use an atomic lease and removed enquiries stop further provider reads"
+      "duplicate background pollers use an atomic lease and removed enquiries stop further provider reads",
+      "local owner OAuth helper uses PKCE and verifies signed account identity and granted scopes with synthetic Google transport",
+      "credential output is Git-ignored, exclusive and rejects a symlinked runtime directory; no real grant acquired"
     ],
     "provider": "Synthetic Google OAuth and Calendar responses only; no live Google credentials",
     "real_events_created": 0,

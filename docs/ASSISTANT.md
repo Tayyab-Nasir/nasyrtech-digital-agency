@@ -169,15 +169,38 @@ Runtime setting names:
 
 ### Google Calendar setup, still pending
 
-The owner needs a Google Cloud project with the Calendar API enabled, a web OAuth
-client, and an offline grant from the Google account that can write to the selected
+The owner needs a Google Cloud project with the Calendar API enabled, a Desktop app
+OAuth client, and an offline grant from the Google account that can write to the selected
 business calendars. Use narrowly scoped Calendar event and free/busy permissions;
 Google may require OAuth verification for public apps. The access grant is for the
 business account, not for visitors. The authoring-session Google Calendar connector
 does not supply an unattended credential to the website. Never paste the client
 secret or refresh token in chat, source, or the browser bundle; store them using
-the Site's native secret settings. No credential acquisition flow is implemented
-in this project yet.
+the Site's native secret settings.
+
+When the owner is ready, `scripts/authorize-google-owner.mjs` provides an interactive
+local authorization flow. From the project root, run it in a terminal with the
+mode `calendar`, the path to the Google Desktop client JSON file, and the expected
+owner email. It opens the system browser only after the owner types `AUTHORIZE`.
+It uses Google's OAuth library, PKCE and a loopback callback, verifies the signed
+account identity and requested scopes, then writes a new Git-ignored local file
+under `.sites-runtime` without printing credentials. It does not enable booking,
+create events, or configure the hosted Site. If authorization is not completed,
+an approved Google grant may still exist and should be reviewed in the account.
+The flow has only been exercised with synthetic provider responses.
+
+```text
+node scripts/authorize-google-owner.mjs calendar <desktop-client-json-path> <owner-email>
+```
+
+The helper rejects extra permissions. If a prior grant returns broader scopes, use
+a separate Desktop OAuth client with only the requested Calendar permissions. The
+resulting local file contains sensitive credentials; do not attach it to chat,
+commit it, or leave it in build output. Transfer the settings through the native
+Site secret controls only when the owner is ready to complete setup.
+External OAuth apps in Google's Testing status generally issue refresh tokens that
+expire after seven days for these scopes. Review the app's publishing and verification
+status before relying on unattended bookings, and reauthorize if a grant expires.
 
 The JSON configuration is an object keyed by one or more of `consultant`,
 `designer`, `developer`, `marketing`, `animation`, or `ai`. Each value supplies
@@ -206,8 +229,10 @@ If the studio wants additional emails in addition to Google Calendar invitations
 authorize a business Gmail account for the `gmail.send` scope, enable the Gmail API,
 and set a sender that is the account's primary address or a verified send-as alias.
 Store the client secret and offline refresh token as Site secrets; never paste them
-into chat or source. No credential acquisition flow is implemented here. A separate
-grant can be used from the Calendar grant. Google may require OAuth verification.
+into chat or source. The same interactive helper supports `gmail` as a separate
+mode and requests only send permission plus verified account identity; use a
+separate Desktop OAuth client if an existing grant contains broader permissions.
+It does not turn on email or send a test message. Google may require OAuth verification.
 
 The booking form requires a separate Calendar consent and offers an unchecked,
 optional choice for extra Gmail notifications. Declining the extra email does not
@@ -289,3 +314,5 @@ behavior still require verification before activation.
 - [Calendar availability](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query)
 - [Calendar invitations and Meet creation](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)
 - [Gmail message sending](https://developers.google.com/workspace/gmail/api/guides/sending)
+- [OAuth for Google desktop applications](https://developers.google.com/identity/protocols/oauth2/native-app)
+- [Google OAuth refresh-token expiration](https://developers.google.com/identity/protocols/oauth2)
