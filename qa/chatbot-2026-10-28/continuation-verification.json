@@ -6,11 +6,11 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 117,
+    "passed": 119,
     "failed": 0,
     "backend_line_coverage_percent": 99.53,
-    "backend_branch_coverage_percent": 89.49,
-    "backend_function_coverage_percent": 97.01,
+    "backend_branch_coverage_percent": 89.72,
+    "backend_function_coverage_percent": 96.57,
     "lint": "not configured in package scripts"
   },
   "catalog": {
@@ -407,13 +407,14 @@
     "real_notifications_sent": 0
   },
   "email_groundwork": {
-    "status": "optional Gmail transport for unreserved meeting requests or confirmed bookings, behind owner opt-in and visitor consent; not configured or verified with a real account",
+    "status": "optional Gmail transport for project enquiries, unreserved meeting requests or confirmed bookings, behind owner opt-in and visitor consent; not configured or verified with a real account",
     "checks": [
       "confirmed-booking notices require a consented upcoming meeting and Meet link",
       "unreserved meeting requests can queue separate acknowledgement and studio notice with email consent; neither message claims a booking",
       "request and notification records commit together; a booked-slot request does not queue request acknowledgements",
       "one notice per role",
       "atomic send claim",
+      "traffic-triggered recovery handles at most two older pending notices per leased pass and skips uncertain outcomes",
       "uncertain or in-progress sends are not automatically replayed",
       "visitor and studio receive separate messages",
       "pending sends cancelled on enquiry deletion",
@@ -452,6 +453,7 @@
     "synthetic_ai_multi_turn_catalog_and_meeting_handoff": true,
     "page_context_restricted_to_known_routes_and_valid_service": true,
     "synthetic_ai_quota_fallback_and_recovery": true,
+    "traffic_triggered_pending_notification_recovery": true,
     "google_worker_redirect_compatibility_fix": "Manual redirects; non-success responses fail closed",
     "hosted_or_real_provider_verification": false
   }

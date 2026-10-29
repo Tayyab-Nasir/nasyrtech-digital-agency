@@ -146,8 +146,13 @@ time. The server rechecks consent, expiry and booking eligibility and atomically
 claims the notice; already submitted, uncertain and rejected notices cannot be sent
 through that control. Provider acceptance is not proof of delivery. Dispatch remains
 best effort after the request; pending notices can remain if the Worker stops, and a
-repeated identical submission may attempt a still-unclaimed pending notice. The owner
-must review uncertain outcomes with the provider; this is not a durable scheduled job.
+repeated identical submission may attempt a still-unclaimed pending notice. When a
+visitor opens the assistant and the sender is connected, a bounded background pass
+may recover up to two notices that have been pending for at least 30 seconds. A D1
+lease limits overlapping passes, and the normal per-notice claim and consent checks
+still apply. This recovery depends on site traffic and is not a durable scheduled
+job. Sending, uncertain, rejected and accepted notices are never replayed by it; the
+owner must review uncertain outcomes with the provider.
 An explicit provider-specific recovery procedure is still needed before activating
 email. Removing an enquiry cancels unclaimed notifications,
 but cannot recall a send already in progress or cancel a calendar event. Old terminal

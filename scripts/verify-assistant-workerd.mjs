@@ -201,7 +201,27 @@ try{
     assert.match(text,/project enquiry/);assert(!text.includes('Preferred time:'));assert(!text.includes('meet.google.com'));
   }
   assert.equal((await projectSend(projectLead)).status,200);assert.equal(sent.length,7);
-  assert.equal((await projectSend({...projectLead,idempotencyKey:randomUUID(),emailConsent:false})).status,201);assert.equal(sent.length,7);
+  const projectWithoutEmail=await projectSend({...projectLead,idempotencyKey:randomUUID(),emailConsent:false});
+  assert.equal(projectWithoutEmail.status,201);const unsentProject=await projectWithoutEmail.json();assert.equal(sent.length,7);
+
+  // Simulate a consented project notice left pending before submission. A later
+  // assistant visit may recover it, but must never replay an uncertain notice.
+  const recoveryId=unsentProject.reference.slice(3),old=Date.now()-60000;
+  await db.prepare('UPDATE assistant_leads SET email_consent=1 WHERE id=?').bind(recoveryId).run();
+  for(const [role,state] of [['visitor','pending'],['owner','uncertain']])
+    await db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,?,'enquiry',?,?,?)")
+      .bind(randomUUID(),recoveryId,role,state,old,old).run();
+  await db.prepare("UPDATE assistant_limits SET expires_at=0 WHERE key='notification-sweep'").run();
+  await mf.dispatchFetch('https://nasyrtech.test/api/assistant/config',{headers:{Cookie:projectCookie}});
+  const recoveryDeadline=Date.now()+8000;let recoveryRows=[];
+  while(Date.now()<recoveryDeadline){
+    recoveryRows=(await db.prepare('SELECT recipient_role,state FROM assistant_notifications WHERE booking_id=? ORDER BY recipient_role').bind(recoveryId).all()).results;
+    if(recoveryRows.some(row=>row.recipient_role==='visitor'&&row.state==='accepted'))break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.deepEqual(recoveryRows.map(row=>row.state),['uncertain','accepted']);assert.equal(sent.length,8);
+  await mf.dispatchFetch('https://nasyrtech.test/api/assistant/config',{headers:{Cookie:projectCookie}});
+  await new Promise(resolve=>setTimeout(resolve,200));assert.equal(sent.length,8);
 
   const modelResponse=reply=>Response.json({status:'completed',output:[
     {type:'reasoning',summary:[]},
@@ -261,7 +281,7 @@ try{
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
   assert.equal(aiRequests,5);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
-  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, project and meeting notifications, owner recovery, consent gates, and blocked redirect (synthetic providers only).');
+  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, notification recovery, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
 }

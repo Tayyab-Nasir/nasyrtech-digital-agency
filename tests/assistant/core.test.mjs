@@ -10,6 +10,7 @@ const {siteAnswers,findSiteAnswer}=await import('../../server/knowledge.ts');
 const {faqs}=await import('../../src/faq-data.ts');
 const {pricingFaqs}=await import('../../src/pricing-faq-data.ts');
 const {handleAssistant}=await import('../../server/runtime.ts');
+const {recoverPendingNotifications}=await import('../../server/notification-sweep.ts');
 const worker=(await import('../../worker/index.ts')).default;
 const {pages}=await import('../../src/routes.ts');
 const now=Date.now();
@@ -762,6 +763,42 @@ test('owner can recover a pending consented project enquiry acknowledgement',asy
     assert.equal(review.notifications[0].kind,'enquiry');
     assert.equal((await(await send()).json()).state,'accepted');assert.equal((await send()).status,409);
     assert.equal(sent.length,1);assert.match(sent[0].subject,/project enquiry/);assert(!sent[0].text.includes('Preferred time:'));
+  }finally{session.db.close();}
+});
+test('traffic recovery is bounded, leased across concurrent runs, and never replays uncertain or unconsented notices',async()=>{
+  const session=await setup();try{
+    const first=await(await handleAssistant(api('leads',{...lead,emailConsent:true},session),session.env)).json();
+    const second=await(await handleAssistant(api('leads',{...lead,idempotencyKey:crypto.randomUUID(),emailConsent:false},session),session.env)).json();
+    const at=Date.now(),old=at-60000;
+    const insert=session.db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,?,'enquiry',?,?,?)");
+    insert.run(crypto.randomUUID(),first.reference.slice(3),'visitor','pending',old,old);
+    insert.run(crypto.randomUUID(),first.reference.slice(3),'owner','pending',old,old+1);
+    insert.run(crypto.randomUUID(),second.reference.slice(3),'visitor','pending',old,old+2);
+    insert.run(crypto.randomUUID(),second.reference.slice(3),'owner','uncertain',old,old+3);
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message);return {kind:'accepted'};}}};
+    await recoverPendingNotifications(session.env.DB,undefined,()=>at);assert.equal(sent.length,0);
+    await Promise.all([recoverPendingNotifications(session.env.DB,settings,()=>at),recoverPendingNotifications(session.env.DB,settings,()=>at)]);
+    assert.equal(sent.length,2);
+    assert.deepEqual(session.db.prepare('SELECT state FROM assistant_notifications WHERE booking_id=? ORDER BY recipient_role').all(first.reference.slice(3)).map(item=>item.state),['accepted','accepted']);
+    await recoverPendingNotifications(session.env.DB,settings,()=>at+1000);assert.equal(sent.length,2);
+    await recoverPendingNotifications(session.env.DB,settings,()=>at+46000);assert.equal(sent.length,2);
+    assert.deepEqual(session.db.prepare('SELECT state FROM assistant_notifications WHERE booking_id=? ORDER BY recipient_role').all(second.reference.slice(3)).map(item=>item.state),['uncertain','cancelled']);
+  }finally{session.db.close();}
+});
+test('an unpreparable pending notice does not starve later recovery work',async()=>{
+  const session=await setup();try{
+    const invalid=await(await handleAssistant(api('leads',{...lead,emailConsent:true},session),session.env)).json();
+    const valid=await(await handleAssistant(api('leads',{...lead,idempotencyKey:crypto.randomUUID(),emailConsent:true},session),session.env)).json();
+    session.db.prepare('UPDATE assistant_leads SET email=? WHERE id=?').run('bad<@example.test',invalid.reference.slice(3));
+    const at=Date.now(),old=at-60000,insert=session.db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,?,'enquiry','pending',?,?)");
+    insert.run(crypto.randomUUID(),invalid.reference.slice(3),'visitor',old,old);
+    insert.run(crypto.randomUUID(),valid.reference.slice(3),'visitor',old,old+1);
+    insert.run(crypto.randomUUID(),valid.reference.slice(3),'owner',old,old+2);
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message);return {kind:'accepted'};}}};
+    await recoverPendingNotifications(session.env.DB,settings,()=>at);assert.equal(sent.length,1);
+    assert.equal(session.db.prepare('SELECT updated_at FROM assistant_notifications WHERE booking_id=?').get(invalid.reference.slice(3)).updated_at,at);
+    await recoverPendingNotifications(session.env.DB,settings,()=>at+46000);assert.equal(sent.length,2);
+    assert.equal(session.db.prepare('SELECT state FROM assistant_notifications WHERE booking_id=?').get(invalid.reference.slice(3)).state,'pending');
   }finally{session.db.close();}
 });
 test('owner can submit a pending confirmed-meeting email without duplicating the calendar event',async()=>{

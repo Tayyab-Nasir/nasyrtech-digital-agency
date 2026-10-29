@@ -8,6 +8,7 @@ import type { MeetingPolicy } from './google-calendar';
 import { deliverMeetingNotification, dispatchMeetingNotifications, notificationSettingsReady } from './notifications';
 import type { NotificationSettings } from './notifications';
 import { deliverRequestNotification, dispatchRequestNotifications, requestQueueStatements } from './request-notifications';
+import { recoverPendingNotifications } from './notification-sweep';
 import type { ProviderEnv } from './provider';
 import { HttpError, specialists, validateChat, validateLead } from './validation';
 import { catalog, catalogBySlug, specialistFor } from './catalog';
@@ -213,7 +214,10 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
         await env.DB.prepare('INSERT INTO assistant_sessions (token_hash, csrf, expires_at, locked_until) VALUES (?, ?, ?, 0)').bind(session.hash,session.csrf,session.expiresAt).run();
         setCookie=`${cookieName}=${raw}; Path=/api/assistant; HttpOnly; SameSite=Lax; Max-Age=${sessionMs/1000}${new URL(request.url).protocol==='https:'?'; Secure':''}`;
       }
-      if (ctx) ctx.waitUntil(cleanup(env,now).catch(()=>undefined));
+      if (ctx) {
+        ctx.waitUntil(cleanup(env,now).catch(()=>undefined));
+        if(notificationSettingsReady(notifications))ctx.waitUntil(recoverPendingNotifications(env.DB,notifications).catch(()=>undefined));
+      }
       const schedulingSpecialists=specialists.filter(specialist=>Boolean(scheduling?.specialists[specialist]));
       const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(env.OPENAI_API_KEY),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
       return json(config,200,setCookie?{'Set-Cookie':setCookie}:{});
