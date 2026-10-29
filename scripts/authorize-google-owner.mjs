@@ -11,8 +11,8 @@ const scopes={
   calendar:['https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.freebusy'],
   gmail:['https://www.googleapis.com/auth/gmail.send'],
 };
-const safeValue=value=>typeof value==='string' && value.length>0 && value.length<=4096 && !/[\s\u0000-\u001f\u007f]/.test(value);
-const validEmail=value=>typeof value==='string' && value.length<=254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
+const safeValue=value=>typeof value==='string' && value.length>0 && value.length<=4096 && !/[\s\u0000-\u001f\u007f$'"\\]/.test(value);
+const validEmail=value=>typeof value==='string' && value.length<=254 && /^[^\s@<>,;:"\\\u0000-\u001f\u007f]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(value);
 const fixedBody='Google returned an authorization response. Return to the NasyrTech setup terminal to see the result.';
 
 function respond(response,status,body){

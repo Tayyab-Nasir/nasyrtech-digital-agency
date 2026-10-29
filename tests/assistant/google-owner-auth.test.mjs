@@ -108,6 +108,7 @@ test('invalid authorization inputs do not open a browser',async()=>{
 });
 test('credential-file formatting rejects newlines and unrelated modes',()=>{
   assert.throws(()=>environmentContents('calendar',{clientId:'valid',clientSecret:'bad\nvalue',refreshToken:'valid'}));
+  assert.throws(()=>environmentContents('calendar',{clientId:'valid',clientSecret:'bad$variable',refreshToken:'valid'}));
   assert.throws(()=>environmentContents('other',{clientId:'valid',clientSecret:'valid',refreshToken:'valid'}));
 });
 test('local credential destination is ignored, new, and refuses a symlinked runtime directory',()=>{
