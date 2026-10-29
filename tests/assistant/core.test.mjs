@@ -410,6 +410,58 @@ test('booking status refreshes a pending Meet link without repeating the externa
     await call('booking-status',selection);assert.equal(sends,2);
   }finally{session.db.close();}
 });
+test('background follow-up resolves a pending Meet link and sends each consented notice once',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();let writes=0,reads=0,sends=0;
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    const gateway={busy:async()=>[],insert:async()=>{writes++;return {kind:'created',conference:'pending',notifications:'requested'};},reconcile:async()=>{reads++;return reads===1?{kind:'created',conference:'pending',notifications:'unknown'}:{kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'unknown'};}};
+    const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
+    const notifications={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async()=>{sends++;return {kind:'accepted'};}}};
+    const jobs=[],ctx={waitUntil(promise){jobs.push(promise);}};
+    const call=(path,body,context)=>handleAssistant(api(path,body,session),session.env,context,provider(),scheduling,notifications);
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true,emailConsent:true})).json();
+    const selection={reference:saved.reference,specialist:'developer',start,confirm:true};
+    assert.equal((await(await call('book',selection,ctx)).json()).conference,'pending');
+    assert.equal((await(await call('book',selection,ctx)).json()).conference,'pending');
+    assert.equal(jobs.length,2);await Promise.all(jobs);
+    assert.equal(writes,1);assert.equal(reads,2);assert.equal(sends,2);
+    assert.equal(session.db.prepare('SELECT conference FROM assistant_bookings').get().conference,'ready');
+    assert.deepEqual(session.db.prepare('SELECT state FROM assistant_notifications ORDER BY recipient_role').all().map(row=>row.state),['accepted','accepted']);
+  }finally{session.db.close();}
+});
+test('background follow-up stops if the visitor removes the enquiry',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();let writes=0,reads=0,sends=0;
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    const gateway={busy:async()=>[],insert:async()=>{writes++;return {kind:'created',conference:'pending',notifications:'requested'};},reconcile:async()=>{reads++;return {kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'unknown'};}};
+    const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
+    const notifications={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async()=>{sends++;return {kind:'accepted'};}}};
+    const jobs=[],ctx={waitUntil(promise){jobs.push(promise);}};
+    const call=(path,body,context)=>handleAssistant(api(path,body,session),session.env,context,provider(),scheduling,notifications);
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true,emailConsent:true})).json();
+    assert.equal((await(await call('book',{reference:saved.reference,specialist:'developer',start,confirm:true},ctx)).json()).conference,'pending');
+    const remove=new Request('https://nasyrtech.test/api/assistant/leads/'+saved.reference,{method:'DELETE',headers:{Origin:'https://nasyrtech.test',Cookie:session.cookie,'X-Assistant-CSRF':session.csrf}});
+    assert.equal((await handleAssistant(remove,session.env)).status,200);await Promise.all(jobs);
+    assert.equal(writes,1);assert.equal(reads,0);assert.equal(sends,0);
+  }finally{session.db.close();}
+});
+test('background follow-up reads an uncertain event without replaying the write or sending unconsented email',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();let writes=0,reads=0,sends=0;
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    const gateway={busy:async()=>[],insert:async()=>{writes++;return {kind:'unknown'};},reconcile:async()=>{reads++;return {kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'unknown'};}};
+    const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
+    const notifications={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async()=>{sends++;return {kind:'accepted'};}}};
+    const jobs=[],ctx={waitUntil(promise){jobs.push(promise);}};
+    const call=(path,body,context)=>handleAssistant(api(path,body,session),session.env,context,provider(),scheduling,notifications);
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true,emailConsent:false})).json();
+    assert.equal((await(await call('book',{reference:saved.reference,specialist:'developer',start,confirm:true},ctx)).json()).state,'uncertain');
+    await Promise.all(jobs);
+    assert.equal(writes,1);assert.equal(reads,1);assert.equal(sends,0);
+    assert.equal(session.db.prepare('SELECT state FROM assistant_bookings').get().state,'confirmed');
+    assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_notifications').get().count,0);
+  }finally{session.db.close();}
+});
 test('an unavailable time can be followed by a separately confirmed new request',async()=>{
   const session=await setup();try{
     const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf(),next=start+1800000;

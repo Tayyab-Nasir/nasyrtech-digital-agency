@@ -2,6 +2,7 @@ import type { AssistantConfig, LeadInput, LeadReceipt, Specialist } from '../sha
 import { answerChat } from './provider';
 import { answerGuide } from './guide';
 import { bookMeeting, calendarKey, findMeetingSlots, reconcileMeeting } from './booking';
+import { followUpPendingMeeting } from './booking-followup';
 import type { CalendarGateway } from './booking';
 import type { MeetingPolicy } from './google-calendar';
 import { dispatchMeetingNotifications, notificationSettingsReady } from './notifications';
@@ -300,6 +301,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
         ?await bookMeeting(env.DB,service.gateway,bookingRequest)
         :await reconcileMeeting(env.DB,service.gateway,bookingRequest);
       if(result.state==='confirmed'&&result.conference==='ready')await maybeDispatchNotifications(env.DB,leadId,notifications,ctx);
+      else followUpPendingMeeting(env.DB,service.gateway,bookingRequest,result,notifications,ctx);
       return json(result);
     }
     if (request.method==='DELETE' && /^\/api\/assistant\/leads\/NT-[a-f0-9-]{36}$/i.test(path)) {

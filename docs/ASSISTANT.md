@@ -63,7 +63,8 @@ The owner has deferred business email details. Calendar / Google Meet and email
 notifications are not connected. A preferred time is stored as `meeting_requested`,
 not a confirmed appointment. Neither the UI nor its API claims an invitation or
 email was sent. Live AI acceptance requires a securely provisioned API key and
-enabled API billing; a ChatGPT subscription does not supply API credits.
+available API credits. Eligible ChatGPT Pro or Business subscribers may be able to
+claim subscription-linked API credits; otherwise API billing is separate.
 The booking interface and API remain disabled unless the owner explicitly enables
 and configures the server-side Google Calendar integration. A business calendar,
 owner authorization and email setup are needed to complete and verify the features.
@@ -78,6 +79,17 @@ The API requires the visitor's explicit confirmation, session ownership and the
 same selected instant saved with the request. Calendar invitations are only marked
 as requested; that does not prove email delivery. Invitation text identifies the
 catalog service and specialist, without copying the visitor's project brief or phone.
+
+After an explicitly submitted booking returns a pending Meet link or an uncertain
+result, the Worker attempts two short read-only checks in the background. A timed
+lease limits duplicate pollers, and the checks stop if the enquiry is removed or
+expires. If a verified Meet link becomes ready, consented additional notifications
+can be queued. This best-effort follow-up does not replay the Calendar write and is
+not a durable scheduled job: if it is interrupted or the link takes longer, the
+visitor or owner must check the status, and uncertain outcomes remain for review.
+The widget also makes up to two status checks while the receipt is present. When a
+booking becomes ready or reaches a terminal outcome while the panel is minimized,
+it displays an unread update; the visitor can still check the status manually.
 
 When a booking is definitively unavailable, rejected, expired or cancelled, the
 visitor can choose another time. This opens a new request with their details filled
@@ -270,7 +282,9 @@ behavior still require verification before activation.
 
 - [OpenAI structured output](https://developers.openai.com/api/docs/guides/structured-outputs)
 - [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+- [API credits for ChatGPT subscribers](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)
 - [Separate ChatGPT/API billing](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform)
+- [Background work limits](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/)
 - [Cloudflare Vite static assets](https://developers.cloudflare.com/workers/vite-plugin/reference/static-assets/)
 - [Calendar availability](https://developers.google.com/workspace/calendar/api/v3/reference/freebusy/query)
 - [Calendar invitations and Meet creation](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert)

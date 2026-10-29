@@ -6,11 +6,11 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 87,
+    "passed": 90,
     "failed": 0,
-    "backend_line_coverage_percent": 99.19,
-    "backend_branch_coverage_percent": 89.94,
-    "backend_function_coverage_percent": 97.24,
+    "backend_line_coverage_percent": 99.22,
+    "backend_branch_coverage_percent": 90.02,
+    "backend_function_coverage_percent": 96.77,
     "lint": "not configured in package scripts"
   },
   "catalog": {
@@ -288,6 +288,17 @@
       "horizontal_overflow": false,
       "page_errors": 0
     },
+    "automatic_booking_status": {
+      "widths": [390, 1440],
+      "provider": "synthetic responses only",
+      "pending_to_ready_minimized_popup": true,
+      "uncertain_outcome_remains_unconfirmed": true,
+      "at_most_two_automatic_status_checks": true,
+      "manual_status_check_remains_available": true,
+      "calendar_write_not_replayed": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
     "unread_popup_and_keyboard": "passed",
     "page_errors": 0,
     "provider_outage_fallback": {
@@ -334,7 +345,9 @@
       "fixed Google endpoints with redirects rejected",
       "credentials kept server-side and token cached only within one request",
       "unconfigured calendars and malformed or revoked grants fail closed",
-      "Worker integration: slots and explicitly confirmed booking with synthetic Google responses"
+      "Worker integration: slots and explicitly confirmed booking with synthetic Google responses",
+      "bounded background read-only checks resolve pending or uncertain bookings without repeating the calendar write",
+      "duplicate background pollers use an atomic lease and removed enquiries stop further provider reads"
     ],
     "provider": "Synthetic Google OAuth and Calendar responses only; no live Google credentials",
     "real_events_created": 0,
@@ -365,7 +378,7 @@
     "Configure the OpenAI key in the Site runtime and verify real provider responses, limits and errors.",
     "Verify Sites strips forged identity headers and denies unauthorized users before enabling the owner inbox.",
     "Configure the Site-specific owner ID, or use the authenticated Sites database viewer for submitted enquiries.",
-    "Owner email and business Google Calendar details are deferred. Calendar and optional Gmail adapters remain disabled until real authorization, canonical calendars, business hours, manual recovery and hosted verification are complete. Decide whether extra emails would duplicate Google invitations.",
+    "Owner email and business Google Calendar details are deferred. Calendar and optional Gmail adapters remain disabled until real authorization, canonical calendars, business hours, manual recovery and hosted verification are complete. Decide whether extra emails would duplicate Google invitations. Background follow-up is best effort, not a durable scheduled job.",
     "Publish and validate the exact final version, then update GitHub master, the Obsidian release backup and memory."
   ],
   "credit_promo_check": {

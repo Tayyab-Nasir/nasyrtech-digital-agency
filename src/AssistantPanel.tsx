@@ -35,6 +35,9 @@ function bookingMessage(value:MeetingBookingView) {
   if(['rejected','unavailable','expired','slot_unavailable'].includes(value.state))return 'Your project request is saved, but this time was not booked. You can start a new request for another time.';
   return 'Your project request is saved. The booking status is not yet confirmed; check its status before trying again.';
 }
+function needsBookingCheck(value:MeetingBookingView) {
+  return ['held','submitting','uncertain'].includes(value.state) || (value.state==='confirmed'&&value.conference==='pending');
+}
 function restore(): {messages:Message[];savedAt:number|null} {
   try {
     const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');
@@ -108,10 +111,13 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const formError=useRef<HTMLDivElement>(null);
   const formSubmit=useRef<HTMLButtonElement>(null);
   const openRef=useRef(open);
+  const unreadRef=useRef(onUnread);
+  unreadRef.current=onUnread;
   const formTitle=useRef<HTMLHeadingElement>(null);
   const formKey=useRef(crypto.randomUUID());
   const busy=useRef(false);
   const mounted=useRef(true);
+  const automaticChecks=useRef({key:'',count:0});
   useEffect(()=>{
     openRef.current=open;
     if(!open)return;
@@ -173,6 +179,31 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     if(!response.ok)throw new AssistantRequestError(typeof data.error==='string'?data.error:'request_failed',data.message||'This request could not be completed. Please retry.');
     return data;
   }
+  useEffect(()=>{
+    if(mode!=='receipt'||!receipt||!bookingChoice||!booking||!needsBookingCheck(booking))return;
+    const key=`${receipt.reference}:${bookingChoice.start}:${bookingChoice.specialist}`;
+    if(automaticChecks.current.key!==key)automaticChecks.current={key,count:0};
+    if(automaticChecks.current.count>=2)return;
+    let active=true;let timer:number|undefined;
+    const schedule=()=>{timer=window.setTimeout(check,automaticChecks.current.count===0?3000:5000);};
+    const check=async()=>{
+      if(!active)return;
+      if(busy.current){timer=window.setTimeout(check,1000);return;}
+      automaticChecks.current.count++;busy.current=true;setPending(true);
+      let updated:MeetingBookingView|undefined;
+      try{
+        updated=await request('booking-status',{reference:receipt.reference,...bookingChoice}) as MeetingBookingView;
+        if(active){
+          setBooking(updated);
+          if(!openRef.current && ((updated.state==='confirmed'&&updated.conference==='ready') || ['cancelled','rejected','unavailable','expired','slot_unavailable'].includes(updated.state)))unreadRef.current();
+        }
+      }catch{/* A manual status check remains available if a background read fails. */}
+      finally{busy.current=false;if(mounted.current)setPending(false);}
+      if(active && automaticChecks.current.count<2 && (!updated||needsBookingCheck(updated)))schedule();
+    };
+    schedule();
+    return()=>{active=false;if(timer!==undefined)window.clearTimeout(timer);};
+  },[mode,receipt?.reference,bookingChoice?.start,bookingChoice?.specialist,booking?.state,booking?.conference,config?.csrf]);
   async function send(text:string,retry=false) {
     if(busy.current||!text.trim())return;
     busy.current=true;setPending(true);setError('');

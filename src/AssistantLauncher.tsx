@@ -28,16 +28,16 @@ export default function AssistantLauncher({ready}: {ready: boolean}) {
     {teaser&&!open&&<aside className="nt-greeting" aria-label="NasyrTech assistant introduction">
       <button className="nt-greeting-close" aria-label="Dismiss assistant greeting" onClick={dismiss}><X size={15}/></button>
       <span className="nt-eyebrow">A GOOD PLACE TO START</span>
-      <button className="nt-greeting-action" onClick={show}>{unread?<>Your reply is ready.<br/>Let's pick up your idea.</>:<>Have an idea?<br/>Let's find your next step.</>} <ArrowUpRight size={20}/></button>
+      <button className="nt-greeting-action" onClick={show}>{unread?<>You have an update.<br/>Let's pick up your idea.</>:<>Have an idea?<br/>Let's find your next step.</>} <ArrowUpRight size={20}/></button>
       <p>{unread?'Open the assistant to continue your conversation.':'Services, packages, or a chat with the team.'}</p>
     </aside>}
     {loaded&&<Suspense fallback={open?<section className="nt-panel nt-panel-loading" role="status">Opening your studio assistant…</section>:null}>
       <AssistantPanel open={open} onMinimize={minimize} onUnread={()=>{setUnread(true);setTeaser(true);}}/>
     </Suspense>}
-    <button ref={button} className="nt-launcher" onClick={open?minimize:show} aria-label={open?'Minimize NasyrTech assistant':`Open NasyrTech assistant${unread?', new message':''}`} aria-expanded={open} aria-controls={loaded?'nt-assistant-panel':undefined}>
+    <button ref={button} className="nt-launcher" onClick={open?minimize:show} aria-label={open?'Minimize NasyrTech assistant':`Open NasyrTech assistant${unread?', new update':''}`} aria-expanded={open} aria-controls={loaded?'nt-assistant-panel':undefined}>
       <span className="nt-launcher-icon">{open?<X size={24}/>:<ChatCircleDots size={27} weight="regular"/>}</span>
       <span className="nt-launcher-label">Ask NasyrTech <span>Ideas start here.</span></span>
-      {!open&&unread&&<span className="nt-unread" aria-label="New reply">1</span>}
+      {!open&&unread&&<span className="nt-unread" aria-label="New update">1</span>}
     </button>
   </div>;
 }
