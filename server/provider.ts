@@ -38,7 +38,7 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
     ? 'A visitor may choose an available time in the form for a connected specialist. The app must report a successful booking before it is confirmed.'
     : 'Scheduling is not connected. A preferred time is a request awaiting team confirmation.';
   const email=capabilities.emailConnected
-    ? 'With separate consent, notifications can be attempted for a meeting request or a confirmed booking; provider acceptance does not establish email delivery.'
+    ? 'With separate consent, notifications can be attempted for a project enquiry, meeting request or confirmed booking; provider acceptance does not establish email delivery.'
     : 'Email notifications are not connected.';
   return {instructions: `${policy}\n\n${availability} ${email}\n\nAUTHORITATIVE WEBSITE DATA:\n${JSON.stringify(context)}`, input: messages.map(item=>({role:item.role, content:item.content})), relevant};
 }

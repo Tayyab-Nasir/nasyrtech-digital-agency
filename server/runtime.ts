@@ -64,7 +64,7 @@ async function bodyJSON(request: Request) {
 }
 function receipt(id: string, status: string): LeadReceipt {
   return {reference:`NT-${id}`, status:status==='meeting_requested'?'meeting_requested':'received',
-    message:status==='meeting_requested' ? 'Your meeting request is saved. Your preferred time awaits team confirmation; it is not booked yet. Email delivery is not confirmed.' : 'Your project enquiry is saved for the NasyrTech team. Email follow-up for project enquiries is not connected yet. Keep this reference or download your request.',
+    message:status==='meeting_requested' ? 'Your meeting request is saved. Your preferred time awaits team confirmation; it is not booked yet. Email delivery is not confirmed.' : 'Your project enquiry is saved for the NasyrTech team. Email delivery is not confirmed. Keep this reference or download your request.',
   };
 }
 type SavedLead = {id:string;status:string;first_name:string;last_name:string;email:string;phone:string;company:string;website:string;offering:string;plan:string;specialist:string;brief:string;timezone:string;preferred_time:string;preferred_at:number|null;calendar_consent:number;email_consent:number};
@@ -245,7 +245,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
           .bind(reference.slice(3).toLowerCase(),recipientRole).first<{id:string;kind:string;state:string}>();
         if(!row)throw new HttpError(404,'notification_not_found','This notification is no longer available.');
         if(row.state!=='pending')throw new HttpError(409,'notification_not_pending','This notification is no longer pending. Refresh its status before taking action.');
-        if(row.kind!=='meeting'&&row.kind!=='request')throw new HttpError(409,'notification_unavailable','This notification cannot be sent.');
+        if(row.kind!=='meeting'&&row.kind!=='request'&&row.kind!=='enquiry')throw new HttpError(409,'notification_unavailable','This notification cannot be sent.');
         const result=row.kind==='meeting'?await deliverMeetingNotification(env.DB,row.id,notifications):await deliverRequestNotification(env.DB,row.id,notifications);
         return json(result);
       }

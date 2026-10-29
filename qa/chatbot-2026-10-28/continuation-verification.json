@@ -6,10 +6,10 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 114,
+    "passed": 117,
     "failed": 0,
-    "backend_line_coverage_percent": 99.52,
-    "backend_branch_coverage_percent": 89.34,
+    "backend_line_coverage_percent": 99.53,
+    "backend_branch_coverage_percent": 89.49,
     "backend_function_coverage_percent": 97.01,
     "lint": "not configured in package scripts"
   },
@@ -37,6 +37,16 @@
     "private_inbox": "noindex and omitted from public sitemap"
   },
   "browser_checks": {
+    "project_enquiry_email": {
+      "widths": [1440, 390],
+      "provider": "production-built local Worker with intercepted synthetic Gmail responses; no real mail sent",
+      "email_opt_in_initially_unchecked": true,
+      "mode_change_resets_email_opt_in": true,
+      "visitor_and_studio_notifications_accepted_by_synthetic_provider": true,
+      "declined_email_produces_no_send": true,
+      "receipt_does_not_claim_delivery": true,
+      "horizontal_overflow": false
+    },
     "owner_pending_notification_recovery": {
       "widths": [1440, 390],
       "provider": "production-built local Worker with intercepted synthetic Gmail responses; no real mail sent",

@@ -37,9 +37,10 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - A visible contact form collects first/last name, email, country-code phone,
   optional company/website, service/package, specialist, project brief, time zone
   and optional meeting preference. Consent is required before submission.
-- When a mail sender is configured, a visitor requesting an unreserved meeting
-  time can separately opt in to an acknowledgement and a studio notification.
-  Both messages identify the time as a preference, not a booked appointment.
+- When a mail sender is configured, a visitor can separately opt in to an
+  acknowledgement and a studio notification for a project enquiry or an
+  unreserved meeting request. Meeting messages identify the time as a preference,
+  not a booked appointment. Changing enquiry/meeting modes resets this opt-in.
 - Project-enquiry and meeting handoffs open their respective form modes. Starting
   a new conversation clears the prior chat, selection, booking and locally held
   form details in the widget; it does not delete a request already submitted.
@@ -123,10 +124,11 @@ remain uncertain after provider checks.
 `server/notifications.ts` prepares optional separate visitor and studio meeting
 messages after a confirmed event has a valid Google Meet link and an unexpired
 enquiry with explicit Calendar and additional-email consent. Separately,
-`server/request-notifications.ts` handles an unreserved meeting preference with
-explicit email consent. Its messages say the time is unconfirmed and include no
-Meet link. The request and its notification records are committed in one D1 batch;
-a reserved-slot request does not also queue the unreserved-request messages.
+`server/request-notifications.ts` handles project enquiries and unreserved meeting
+preferences with explicit email consent. Meeting-request messages say the time is
+unconfirmed; neither project nor unreserved-request messages include a Meet link.
+The request and its notification records are committed in one D1 batch; a
+reserved-slot request does not also queue the unreserved-request messages.
 The Worker supports an independently authorized Gmail transport, but it is disabled
 until the owner enables and configures it. No real mailbox or email delivery has
 been verified. Google Calendar already requests attendee invitations, so the owner

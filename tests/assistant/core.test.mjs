@@ -166,7 +166,7 @@ test('lead validation requires consent and rejects bad contact details and URLs'
   assert.equal(validateLead(lead,now).email,lead.email);
   for(const patch of [{consent:false},{email:'a@'},{phone:'hello'},{website:'javascript:alert(1)'},{website:'https://user:pass@example.test'},{timezone:'invented/zone'},{offering:'fake-service'},{plan:'Free'},{websiteTrap:'bot'},{preferredTime:'2020-01-01T12:00'}])assert.throws(()=>validateLead({...lead,...patch},now));
 });
-test('calendar and email sharing permissions are explicit and tied to a selected time',()=>{
+test('calendar permission is tied to a selected time and email permission remains explicit',()=>{
   const start=Date.parse('2026-11-12T19:00:00Z');const base={...lead,timezone:'UTC',preferredTime:'2026-11-12T19:00',preferredInstant:start};
   assert.throws(()=>validateLead(base,Date.parse('2026-11-01T00:00:00Z')),/permissions/);
   const accepted=validateLead({...base,calendarConsent:true,emailConsent:true},Date.parse('2026-11-01T00:00:00Z'));
@@ -174,7 +174,8 @@ test('calendar and email sharing permissions are explicit and tied to a selected
   const manual=validateLead({...lead,timezone:'UTC',preferredTime:'2026-11-12T19:00',calendarConsent:false,emailConsent:true},Date.parse('2026-11-01T00:00:00Z'));
   assert.equal(manual.calendarConsent,false);assert.equal(manual.emailConsent,true);assert.equal(manual.preferredInstant,null);
   assert.throws(()=>validateLead({...base,calendarConsent:false,emailConsent:true},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
-  assert.throws(()=>validateLead({...lead,emailConsent:true},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
+  const project=validateLead({...lead,emailConsent:true},Date.parse('2026-11-01T00:00:00Z'));
+  assert.equal(project.emailConsent,true);assert.equal(project.preferredTime,'');assert.equal(project.calendarConsent,false);
   assert.throws(()=>validateLead({...base,calendarConsent:'true'},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
 });
 test('preferred times use the visitor time zone and reject invalid daylight-saving times',()=>{
@@ -368,6 +369,38 @@ test('a consented manual meeting request notifies visitor and studio once withou
     assert.equal((await call(noEmail)).status,201);assert.equal(sent.length,2);
     const changed={...input,brief:'A different project with a changed brief.'};
     assert.equal((await call(changed)).status,409);assert.equal(sent.length,2);
+  }finally{session.db.close();}
+});
+test('a consented project enquiry sends distinct acknowledgements once without implying a meeting',async()=>{
+  const session=await setup();try{
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message);return {kind:'accepted',reference:'synthetic-message'};}}};
+    const call=body=>handleAssistant(api('leads',body,session),session.env,undefined,provider(),undefined,settings);
+    const input={...lead,firstName:'Test <visitor>',brief:'Redesign the existing site <script>unsafe</script> for our project.',emailConsent:true};
+    const first=await call(input);assert.equal(first.status,201);const receipt=await first.json();
+    assert.equal(receipt.status,'received');assert.match(receipt.message,/delivery is not confirmed/);
+    assert.equal(sent.length,2);const visitor=sent.find(item=>item.to===lead.email),studio=sent.find(item=>item.to==='owner@example.test');
+    assert.match(visitor.subject,/project enquiry/);assert.match(studio.subject,/project enquiry/);
+    assert(!visitor.text.includes(input.brief));assert(studio.text.includes(input.brief));
+    assert(studio.html.includes('&lt;script&gt;unsafe&lt;/script&gt;'));assert(!studio.html.includes('<script>unsafe</script>'));
+    assert(sent.every(item=>!item.text.includes('Preferred time:')&&!item.text.includes('meet.google.com')));
+    assert(session.db.prepare('SELECT kind,state FROM assistant_notifications').all().every(item=>item.kind==='enquiry'&&item.state==='accepted'));
+    assert.equal((await call(input)).status,200);assert.equal(sent.length,2);
+    const noEmail={...input,idempotencyKey:crypto.randomUUID(),emailConsent:false};
+    assert.equal((await call(noEmail)).status,201);assert.equal(sent.length,2);
+  }finally{session.db.close();}
+});
+test('project enquiry and its notifications commit together, and an uncertain send is not replayed',async()=>{
+  const session=await setup();try{
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message.to);return message.to===lead.email?{kind:'unknown'}:{kind:'accepted'};}}};
+    const original=session.env.DB;
+    const broken={...original,batch:statements=>original.batch([...statements,original.prepare('INSERT INTO missing_synthetic_table (x) VALUES (1)')])};
+    const input={...lead,emailConsent:true};
+    const failed=await handleAssistant(api('leads',input,session),{...session.env,DB:broken},undefined,provider(),undefined,settings);
+    assert.equal(failed.status,503);assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,0);
+    assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_notifications').get().count,0);assert.equal(sent.length,0);
+    const call=()=>handleAssistant(api('leads',input,session),session.env,undefined,provider(),undefined,settings);
+    assert.equal((await call()).status,201);assert.equal((await call()).status,200);assert.equal(sent.length,2);
+    assert.deepEqual(session.db.prepare('SELECT state FROM assistant_notifications ORDER BY recipient_role').all().map(item=>item.state),['accepted','uncertain']);
   }finally{session.db.close();}
 });
 test('manual request and its outbox commit atomically before any email is attempted',async()=>{
@@ -714,6 +747,21 @@ test('owner sends only eligible pending notices and rechecks visitor consent',as
     const response=await handleAssistant(api('admin/send-pending-notification',{reference:saved.reference,recipientRole:'owner'},session,owner),env,undefined,provider(),undefined,settings);
     assert.equal((await response.json()).state,'cancelled');assert.equal(sends,0);
     assert.equal(session.db.prepare('SELECT state FROM assistant_notifications WHERE booking_id=?').get(id).state,'cancelled');
+  }finally{session.db.close();}
+});
+test('owner can recover a pending consented project enquiry acknowledgement',async()=>{
+  const session=await setup();try{
+    const saved=await(await handleAssistant(api('leads',{...lead,emailConsent:true},session),session.env)).json();
+    const id=saved.reference.slice(3),at=Date.now();
+    session.db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,'visitor','enquiry','pending',?,?)").run(crypto.randomUUID(),id,at,at);
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message);return {kind:'accepted'};}}};
+    const env={...session.env,ASSISTANT_OWNER_USER_ID:'site-owner-example'};
+    const owner={'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'};
+    const send=()=>handleAssistant(api('admin/send-pending-notification',{reference:saved.reference,recipientRole:'visitor'},session,owner),env,undefined,provider(),undefined,settings);
+    const review=await(await handleAssistant(new Request('https://nasyrtech.test/api/assistant/admin/notification-review',{headers:owner}),env)).json();
+    assert.equal(review.notifications[0].kind,'enquiry');
+    assert.equal((await(await send()).json()).state,'accepted');assert.equal((await send()).status,409);
+    assert.equal(sent.length,1);assert.match(sent[0].subject,/project enquiry/);assert(!sent[0].text.includes('Preferred time:'));
   }finally{session.db.close();}
 });
 test('owner can submit a pending confirmed-meeting email without duplicating the calendar event',async()=>{

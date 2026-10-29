@@ -176,6 +176,33 @@ try{
   assert.equal((await ownerSend(true)).status,409);
   assert.equal(sent.length,5);assert.equal(writes,2);
 
+  // A project-only enquiry can independently opt into email. It must never
+  // imply a meeting, and an unchanged retry must not duplicate the messages.
+  const projectConfig=await mf.dispatchFetch('https://nasyrtech.test/api/assistant/config');
+  const projectCookie=projectConfig.headers.get('set-cookie').split(';')[0],projectInfo=await projectConfig.json();
+  const projectSend=body=>mf.dispatchFetch('https://nasyrtech.test/api/assistant/leads',{
+    method:'POST',headers:{Origin:'https://nasyrtech.test',Cookie:projectCookie,'X-Assistant-CSRF':projectInfo.csrf,'Content-Type':'application/json','CF-Connecting-IP':'203.0.113.52'},body:JSON.stringify(body),
+  });
+  const projectLead={...manualLead,preferredTime:'',preferredInstant:null,calendarConsent:false,emailConsent:true,idempotencyKey:randomUUID()};
+  const projectResponse=await projectSend(projectLead);assert.equal(projectResponse.status,201);
+  const projectReceipt=await projectResponse.json();assert.equal(projectReceipt.status,'received');assert.match(projectReceipt.message,/delivery is not confirmed/);
+  const projectId=projectReceipt.reference.slice(3),projectDeadline=Date.now()+8000;
+  let projectNotices=[];
+  while(Date.now()<projectDeadline){
+    projectNotices=(await db.prepare('SELECT kind,state FROM assistant_notifications WHERE booking_id=?').bind(projectId).all()).results;
+    if(projectNotices.length===2&&projectNotices.every(row=>row.state==='accepted'))break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.equal(projectNotices.length,2);assert(projectNotices.every(row=>row.kind==='enquiry'&&row.state==='accepted'));
+  assert.equal(sent.length,7);assert.equal(writes,2);
+  for(const raw of sent.slice(5)){
+    const part=raw.split('Content-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--nasyrtech-')[0].replace(/\r\n/g,'');
+    const text=Buffer.from(part,'base64').toString('utf8');
+    assert.match(text,/project enquiry/);assert(!text.includes('Preferred time:'));assert(!text.includes('meet.google.com'));
+  }
+  assert.equal((await projectSend(projectLead)).status,200);assert.equal(sent.length,7);
+  assert.equal((await projectSend({...projectLead,idempotencyKey:randomUUID(),emailConsent:false})).status,201);assert.equal(sent.length,7);
+
   const modelResponse=reply=>Response.json({status:'completed',output:[
     {type:'reasoning',summary:[]},
     {type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(reply)}]},
@@ -234,7 +261,7 @@ try{
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
   assert.equal(aiRequests,5);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
-  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, owner recovery of pending notifications, consent gates, and blocked redirect (synthetic providers only).');
+  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, project and meeting notifications, owner recovery, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
 }

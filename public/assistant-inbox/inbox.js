@@ -156,7 +156,7 @@ function noticeItem(item) {
   const row=element('article',null,'review-item');
   const details=element('div',null,'review-copy');
   const state={pending:'Notification pending',sending:'Notification in progress',uncertain:'Notification outcome uncertain',rejected:'Notification not accepted'}[item.state]||'Notification needs review';
-  details.append(element('strong',state),element('p',`${item.reference} · ${item.kind==='request'?'Meeting request':'Confirmed meeting'} · ${item.recipientRole==='visitor'?'Visitor':'Studio'} · ${utcInstant(item.updatedAt)||'Time unavailable'}`));
+  details.append(element('strong',state),element('p',`${item.reference} · ${item.kind==='enquiry'?'Project enquiry':item.kind==='request'?'Meeting request':'Confirmed meeting'} · ${item.recipientRole==='visitor'?'Visitor':'Studio'} · ${utcInstant(item.updatedAt)||'Time unavailable'}`));
   if(!item.hasEnquiry)details.append(element('p','The original enquiry details were removed or expired.'));
   const action=element('div',null,'review-action');
   if(item.state==='pending'&&item.hasEnquiry&&emailConnected){
