@@ -7,6 +7,7 @@ import type { CalendarGateway } from './booking';
 import type { MeetingPolicy } from './google-calendar';
 import { dispatchMeetingNotifications, notificationSettingsReady } from './notifications';
 import type { NotificationSettings } from './notifications';
+import { dispatchRequestNotifications, requestQueueStatements } from './request-notifications';
 import type { ProviderEnv } from './provider';
 import { HttpError, specialists, validateChat, validateLead } from './validation';
 import { catalog, catalogBySlug, specialistFor } from './catalog';
@@ -63,7 +64,7 @@ async function bodyJSON(request: Request) {
 }
 function receipt(id: string, status: string): LeadReceipt {
   return {reference:`NT-${id}`, status:status==='meeting_requested'?'meeting_requested':'received',
-    message:status==='meeting_requested' ? 'Your meeting request is saved. Your preferred time is awaiting team confirmation; no invitation or email has been sent yet.' : 'Your project enquiry is saved for the NasyrTech team. Email follow-up is not connected yet. Keep this reference or download your request.',
+    message:status==='meeting_requested' ? 'Your meeting request is saved. Your preferred time awaits team confirmation; it is not booked yet. Email delivery is not confirmed.' : 'Your project enquiry is saved for the NasyrTech team. Email follow-up for project enquiries is not connected yet. Keep this reference or download your request.',
   };
 }
 type SavedLead = {id:string;status:string;first_name:string;last_name:string;email:string;phone:string;company:string;website:string;offering:string;plan:string;specialist:string;brief:string;timezone:string;preferred_time:string;preferred_at:number|null;calendar_consent:number;email_consent:number};
@@ -76,18 +77,32 @@ function requireSameLead(saved:SavedLead,lead:LeadInput) {
   const submitted=[lead.firstName,lead.lastName,lead.email,lead.phone,lead.company,lead.website,lead.offering,lead.plan,lead.specialist,lead.brief,lead.timezone,lead.preferredTime,lead.preferredInstant??null,lead.calendarConsent?1:0,lead.emailConsent?1:0];
   if(actual.some((value,index)=>value!==submitted[index]))throw new HttpError(409,'request_changed',`An earlier version was already saved as NT-${saved.id}. To send your changes, start a new request.`);
 }
-async function createLead(request: Request, env: AssistantEnv, session: Session, ip: string, now: number) {
+async function createLead(request: Request, env: AssistantEnv, session: Session, ip: string, now: number, settings?:NotificationSettings, ctx?:{waitUntil(promise:Promise<unknown>):void}) {
   const lead = validateLead(await bodyJSON(request),now);
+  const queue=()=>notificationSettingsReady(settings)?requestQueueStatements(env.DB,session.hash,lead.idempotencyKey,now):[];
+  const dispatch=async(id:string)=>{
+    if(!settings||!notificationSettingsReady(settings))return;
+    const task=dispatchRequestNotifications(env.DB,id,settings).catch(()=>undefined);
+    if(ctx)ctx.waitUntil(task);else await task;
+  };
   const existing = await findSavedLead(env.DB,session.hash,lead.idempotencyKey);
-  if (existing) {requireSameLead(existing,lead);return json(receipt(existing.id,existing.status));}
+  if (existing) {
+    requireSameLead(existing,lead);
+    const statements=queue();if(statements.length)await env.DB.batch(statements);
+    await dispatch(existing.id);
+    return json(receipt(existing.id,existing.status));
+  }
   await consume(env.DB,`lead:${ip}`,5,3600000,now);
   const id = crypto.randomUUID();
   const status = lead.preferredTime ? 'meeting_requested' : 'received';
-  const inserted=await env.DB.prepare(`INSERT INTO assistant_leads (id, session_hash, idempotency_key, first_name, last_name, email, phone, company, website, offering, plan, specialist, brief, timezone, preferred_time, preferred_at, status, consent_version, calendar_consent, email_consent, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(session_hash, idempotency_key) DO NOTHING`)
-    .bind(id,session.hash,lead.idempotencyKey,lead.firstName,lead.lastName,lead.email,lead.phone,lead.company,lead.website,lead.offering,lead.plan,lead.specialist,lead.brief,lead.timezone,lead.preferredTime,lead.preferredInstant,status,'2026-10-29',lead.calendarConsent?1:0,lead.emailConsent?1:0,now,now+90*86400000).run();
+  const insert=env.DB.prepare(`INSERT INTO assistant_leads (id, session_hash, idempotency_key, first_name, last_name, email, phone, company, website, offering, plan, specialist, brief, timezone, preferred_time, preferred_at, status, consent_version, calendar_consent, email_consent, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(session_hash, idempotency_key) DO NOTHING`)
+    .bind(id,session.hash,lead.idempotencyKey,lead.firstName,lead.lastName,lead.email,lead.phone,lead.company,lead.website,lead.offering,lead.plan,lead.specialist,lead.brief,lead.timezone,lead.preferredTime,lead.preferredInstant,status,'2026-10-29',lead.calendarConsent?1:0,lead.emailConsent?1:0,now,now+90*86400000);
+  // The saved request and its two optional notification records commit together.
+  const [inserted]=await env.DB.batch([insert,...queue()]);
   const saved = await findSavedLead(env.DB,session.hash,lead.idempotencyKey);
   if (!saved) throw new HttpError(503,'save_failed','Your request was not saved. Please try again.');
   requireSameLead(saved,lead);
+  await dispatch(saved.id);
   return json(receipt(saved.id,saved.status),inserted.meta.changes?201:200);
 }
 async function cleanup(env: AssistantEnv, now: number) {
@@ -122,7 +137,7 @@ function ownerIdentity(request: Request, env: AssistantEnv) {
 }
 type LeadRow = {id:string;created_at:number;[key:string]:unknown};
 type ReviewRow = {id:string;start_at:number;end_at:number;state:string;conference:string;updated_at:number;has_enquiry:number};
-type NotificationReviewRow = {id:string;booking_id:string;recipient_role:string;state:string;updated_at:number;has_enquiry:number};
+type NotificationReviewRow = {id:string;booking_id:string;recipient_role:string;kind:string;state:string;updated_at:number;has_enquiry:number};
 async function listOwnerLeads(request: Request, db: D1Database, now: number) {
   const cursor=new URL(request.url).searchParams.get('cursor');
   let params: (number|string)[]=[now];
@@ -170,13 +185,13 @@ async function listNotificationReview(request: Request, db: D1Database, now: num
     if(!match||!Number.isSafeInteger(at))throw new HttpError(400,'invalid_cursor','The review page is unavailable. Refresh and try again.');
     filter=' AND (n.updated_at < ? OR (n.updated_at = ? AND n.id < ?))';params.push(at,at,match[2]);
   }
-  const result=await db.prepare(`SELECT n.id,n.booking_id,n.recipient_role,n.state,n.updated_at,
+  const result=await db.prepare(`SELECT n.id,n.booking_id,n.recipient_role,n.kind,n.state,n.updated_at,
     CASE WHEN l.id IS NOT NULL AND l.expires_at > ? THEN 1 ELSE 0 END AS has_enquiry
     FROM assistant_notifications n LEFT JOIN assistant_leads l ON l.id=n.booking_id
     WHERE n.state IN ('pending','sending','uncertain','rejected')${filter}
     ORDER BY n.updated_at DESC,n.id DESC LIMIT 51`).bind(...params).all<NotificationReviewRow>();
   const rows=result.results.slice(0,50),last=rows.at(-1);
-  return {notifications:rows.map(({booking_id,recipient_role,state,updated_at,has_enquiry})=>({reference:`NT-${booking_id}`,recipientRole:recipient_role,state,updatedAt:updated_at,hasEnquiry:Boolean(has_enquiry)})),
+  return {notifications:rows.map(({booking_id,recipient_role,kind,state,updated_at,has_enquiry})=>({reference:`NT-${booking_id}`,recipientRole:recipient_role,kind,state,updatedAt:updated_at,hasEnquiry:Boolean(has_enquiry)})),
     nextCursor:result.results.length>50&&last?`${last.updated_at}.${last.id}`:null};
 }
 
@@ -200,7 +215,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       }
       if (ctx) ctx.waitUntil(cleanup(env,now).catch(()=>undefined));
       const schedulingSpecialists=specialists.filter(specialist=>Boolean(scheduling?.specialists[specialist]));
-      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(env.OPENAI_API_KEY),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:schedulingSpecialists.length>0&&notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
+      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(env.OPENAI_API_KEY),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
       return json(config,200,setCookie?{'Set-Cookie':setCookie}:{});
     }
     if (path==='/api/assistant/admin/session' && request.method==='GET') {
@@ -245,7 +260,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       const {messages,page}=validateChat(await bodyJSON(request));
       await consume(env.DB,`chat-ip:${ip||`session:${session.hash}`}`,20,3600000,now);
       await consume(env.DB,`chat-session:${session.hash}`,40,sessionMs,now);
-      const capabilities={calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:notificationSettingsReady(notifications)&&Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist])))};
+      const capabilities={calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:notificationSettingsReady(notifications)};
       if (!env.OPENAI_API_KEY) return json(answerGuide(messages,page,capabilities.calendarConnected));
       const maximum = Math.max(1, Math.min(2000,Number(env.CHAT_DAILY_LIMIT)||250));
       await consume(env.DB,'chat-global',maximum,86400000,now);
@@ -265,7 +280,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
     }
     if (request.method==='POST' && path==='/api/assistant/leads') {
       const session=await requireSession(request,env,now);
-      return await createLead(request,env,session,ip||`session:${session.hash}`,now);
+      return await createLead(request,env,session,ip||`session:${session.hash}`,now,notifications,ctx);
     }
     if (request.method==='POST' && ['/api/assistant/slots','/api/assistant/book','/api/assistant/booking-status'].includes(path)) {
       const session=await requireSession(request,env,now);

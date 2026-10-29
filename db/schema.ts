@@ -61,6 +61,7 @@ export const assistantNotifications = sqliteTable('assistant_notifications', {
   id: text('id').primaryKey(),
   bookingId: text('booking_id').notNull(),
   recipientRole: text('recipient_role').notNull(),
+  kind: text('kind').notNull().default('meeting'),
   state: text('state').notNull(),
   providerReference: text('provider_reference').notNull().default(''),
   createdAt: integer('created_at').notNull(),

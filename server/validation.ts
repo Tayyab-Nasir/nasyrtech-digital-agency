@@ -86,7 +86,7 @@ export function validateLead(body: unknown, now = Date.now()): LeadInput {
   if ((value.calendarConsent!==undefined && typeof value.calendarConsent!=='boolean')
     || (value.emailConsent!==undefined && typeof value.emailConsent!=='boolean')) throw new HttpError(400,'invalid_input','Please check your meeting permissions.');
   const calendarConsent=value.calendarConsent===true, emailConsent=value.emailConsent===true;
-  if ((preferredInstant!==null)!==calendarConsent || (emailConsent&&!calendarConsent))
+  if ((preferredInstant!==null)!==calendarConsent || (emailConsent&&!preferredTime))
     throw new HttpError(400,'consent_required','Please confirm the calendar and notification permissions for your selected time.');
   const meetingAt=preferredTime?(preferredInstant??zonedTimestamp(preferredTime,timezone)):NaN;
   if (preferredTime && (!Number.isFinite(meetingAt) || meetingAt <= now || meetingAt > now + 366 * 86400000)) throw new HttpError(400, 'invalid_time', 'Choose a future meeting preference within the next year.');

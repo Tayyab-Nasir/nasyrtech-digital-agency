@@ -171,6 +171,8 @@ test('calendar and email sharing permissions are explicit and tied to a selected
   assert.throws(()=>validateLead(base,Date.parse('2026-11-01T00:00:00Z')),/permissions/);
   const accepted=validateLead({...base,calendarConsent:true,emailConsent:true},Date.parse('2026-11-01T00:00:00Z'));
   assert.equal(accepted.calendarConsent,true);assert.equal(accepted.emailConsent,true);
+  const manual=validateLead({...lead,timezone:'UTC',preferredTime:'2026-11-12T19:00',calendarConsent:false,emailConsent:true},Date.parse('2026-11-01T00:00:00Z'));
+  assert.equal(manual.calendarConsent,false);assert.equal(manual.emailConsent,true);assert.equal(manual.preferredInstant,null);
   assert.throws(()=>validateLead({...base,calendarConsent:false,emailConsent:true},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
   assert.throws(()=>validateLead({...lead,emailConsent:true},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
   assert.throws(()=>validateLead({...base,calendarConsent:'true'},Date.parse('2026-11-01T00:00:00Z')),/permissions/);
@@ -258,11 +260,11 @@ test('a submitted meeting preference is saved once and never reported as booked 
     const preferredTime=new Date(now+7*86400000).toISOString().slice(0,16);
     const request={...lead,preferredTime};
     const a=await handleAssistant(api('leads',request,session),session.env);assert.equal(a.status,201);const first=await a.json();
-    assert.equal(first.status,'meeting_requested');assert.match(first.message,/awaiting team confirmation/);assert.match(first.message,/no invitation or email/);
+    assert.equal(first.status,'meeting_requested');assert.match(first.message,/awaits team confirmation/);assert.match(first.message,/not booked yet/);assert.match(first.message,/Email delivery is not confirmed/);
     const duplicate=await handleAssistant(api('leads',request,session),session.env);assert.equal(duplicate.status,200);assert.equal((await duplicate.json()).reference,first.reference);
     assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,1);
     const stored=session.db.prepare('SELECT * FROM assistant_leads').get();assert.equal(stored.email,lead.email);assert.equal(stored.status,'meeting_requested');assert.equal(stored.consent_version,'2026-10-29');assert.equal(stored.calendar_consent,0);assert.equal(stored.email_consent,0);
-    session.db.prepare('INSERT INTO assistant_notifications (id,booking_id,recipient_role,state,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(crypto.randomUUID(),stored.id,'visitor','pending',now,now);
+    session.db.prepare('INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').run(crypto.randomUUID(),stored.id,'visitor','request','pending',now,now);
     session.db.prepare('INSERT INTO assistant_notifications (id,booking_id,recipient_role,state,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(crypto.randomUUID(),stored.id,'owner','sending',now,now);
     const remove=new Request(`https://nasyrtech.test/api/assistant/leads/${first.reference}`,{method:'DELETE',headers:{Origin:'https://nasyrtech.test',Cookie:session.cookie,'X-Assistant-CSRF':session.csrf}});
     assert.equal((await handleAssistant(remove,session.env)).status,200);assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,0);
@@ -340,13 +342,60 @@ test('the booking API is disabled without an owner-authorized scheduling adapter
     assert.equal(response.status,503);assert.match((await response.json()).message,/not connected/);
   }finally{session.db.close();}
 });
-test('email capability remains off without a valid sender and a connected calendar',async()=>{
+test('email capability requires a valid sender and can support manual requests without a calendar',async()=>{
   const session=await setup();try{
     const valid={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async()=>({kind:'accepted'})}};
     const config=async(scheduling,settings)=>await(await handleAssistant(new Request('https://nasyrtech.test/api/assistant/config',{headers:{Cookie:session.cookie}}),session.env,undefined,provider(),scheduling,settings)).json();
-    assert.equal((await config(undefined,valid)).emailConnected,false);
+    assert.equal((await config(undefined,valid)).emailConnected,true);
     assert.equal((await config({specialists:{developer:{}}},{...valid,senderAddress:'bad\r\n@example.test'})).emailConnected,false);
     assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_notifications').get().count,0);
+  }finally{session.db.close();}
+});
+test('a consented manual meeting request notifies visitor and studio once without claiming a booking',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message);return {kind:'accepted',reference:'synthetic-message'};}}};
+    const call=body=>handleAssistant(api('leads',body,session),session.env,undefined,provider(),undefined,settings);
+    const input={...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),calendarConsent:false,emailConsent:true};
+    const first=await call(input);assert.equal(first.status,201);const receipt=await first.json();
+    assert.equal(receipt.status,'meeting_requested');assert.match(receipt.message,/not booked yet/);
+    assert.equal(sent.length,2);assert.deepEqual(sent.map(item=>item.to).sort(),['owner@example.test','visitor@example.test']);
+    assert(sent.every(item=>item.text.includes('not a confirmed appointment')));
+    const rows=session.db.prepare('SELECT kind,state,recipient_role FROM assistant_notifications ORDER BY recipient_role').all();
+    assert(rows.every(item=>item.kind==='request'&&item.state==='accepted'));
+    assert.equal((await call(input)).status,200);assert.equal(sent.length,2);
+    const noEmail={...input,idempotencyKey:crypto.randomUUID(),emailConsent:false};
+    assert.equal((await call(noEmail)).status,201);assert.equal(sent.length,2);
+    const changed={...input,brief:'A different project with a changed brief.'};
+    assert.equal((await call(changed)).status,409);assert.equal(sent.length,2);
+  }finally{session.db.close();}
+});
+test('manual request and its outbox commit atomically before any email is attempted',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);
+    let sends=0;const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async()=>{sends++;return {kind:'accepted'};}}};
+    const original=session.env.DB;
+    const broken={...original,batch:statements=>original.batch([...statements,original.prepare('INSERT INTO missing_synthetic_table (x) VALUES (1)')])};
+    const input={...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),calendarConsent:false,emailConsent:true};
+    const response=await handleAssistant(api('leads',input,session),{...session.env,DB:broken},undefined,provider(),undefined,settings);
+    assert.equal(response.status,503);assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_leads').get().count,0);
+    assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_notifications').get().count,0);assert.equal(sends,0);
+  }finally{session.db.close();}
+});
+test('an uncertain manual-request email is not replayed by a duplicate submission',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message.to);if(message.to==='visitor@example.test')throw new Error('synthetic timeout');return {kind:'accepted'};}}};
+    const input={...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),calendarConsent:false,emailConsent:true};
+    const call=()=>handleAssistant(api('leads',input,session),session.env,undefined,provider(),undefined,settings);
+    assert.equal((await call()).status,201);assert.equal((await call()).status,200);
+    assert.deepEqual(sent.sort(),['owner@example.test','visitor@example.test']);
+    assert.deepEqual(session.db.prepare('SELECT state FROM assistant_notifications ORDER BY recipient_role').all().map(item=>item.state),['accepted','uncertain']);
+    const ownerEnv={...session.env,ASSISTANT_OWNER_USER_ID:'site-owner-example'};
+    const headers={'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'};
+    const review=await(await handleAssistant(new Request('https://nasyrtech.test/api/assistant/admin/notification-review',{headers}),ownerEnv)).json();
+    assert.equal(review.notifications.length,1);assert.equal(review.notifications[0].kind,'request');assert.equal(review.notifications[0].state,'uncertain');
+    assert(!JSON.stringify(review).includes('visitor@example.test'));
   }finally{session.db.close();}
 });
 test('worker uses owner-authorized Google configuration for slots and an explicitly confirmed booking',async()=>{

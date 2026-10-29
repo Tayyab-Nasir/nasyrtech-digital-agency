@@ -123,6 +123,40 @@ try{
   assert.equal(writes,2);assert.equal(reads,2);
   assert.equal(unconsented.length,0);assert.equal(sent.length,2);
 
+  // A preferred time without a calendar reservation may independently notify
+  // both parties only after the visitor opts in. It must stay unconfirmed.
+  const requestedAt=new Date(date.valueOf()+3600000);
+  const manualLead={
+    firstName:'Test',lastName:'Visitor',email:'visitor@example.test',phone:'+1 202 555 0100',
+    company:'Synthetic QA',website:'https://example.test',offering:'website-design',plan:'Focused',
+    specialist:'developer',brief:'A five-page website redesign for a test business.',timezone:'UTC',
+    preferredTime:requestedAt.toISOString().slice(0,16),preferredInstant:null,
+    calendarConsent:false,emailConsent:true,consent:true,idempotencyKey:randomUUID(),websiteTrap:'',
+  };
+  const manualResponse=await send('leads',manualLead);
+  assert.equal(manualResponse.status,201);
+  const manualReceipt=await manualResponse.json();
+  assert.match(manualReceipt.message,/not booked yet/);
+  const manualId=manualReceipt.reference.slice(3),manualDeadline=Date.now()+8000;
+  let manualNotices=[];
+  while(Date.now()<manualDeadline){
+    manualNotices=(await db.prepare('SELECT kind,state FROM assistant_notifications WHERE booking_id=?').bind(manualId).all()).results;
+    if(manualNotices.length===2&&manualNotices.every(row=>row.state==='accepted'))break;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.equal(manualNotices.length,2);assert(manualNotices.every(row=>row.kind==='request'&&row.state==='accepted'));
+  assert.equal(writes,2);assert.equal(sent.length,4);
+  for(const raw of sent.slice(2)){
+    const part=raw.split('Content-Transfer-Encoding: base64\r\n\r\n')[1].split('\r\n--nasyrtech-')[0].replace(/\r\n/g,'');
+    const text=Buffer.from(part,'base64').toString('utf8');
+    assert.match(text,/not a confirmed appointment/);assert(!text.includes('meet.google.com'));
+  }
+  assert.equal((await send('leads',manualLead)).status,200);
+  assert.equal(sent.length,4);
+  const manualWithoutEmail={...manualLead,idempotencyKey:randomUUID(),emailConsent:false};
+  assert.equal((await send('leads',manualWithoutEmail)).status,201);
+  assert.equal(sent.length,4);
+
   const modelResponse=reply=>Response.json({status:'completed',output:[
     {type:'reasoning',summary:[]},
     {type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(reply)}]},
@@ -181,7 +215,7 @@ try{
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
   assert.equal(aiRequests,5);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
-  console.log('PASS: local workerd AI conversation, private page context, pricing and handoff, outage recovery, booking follow-up, consent gates, and blocked redirect (synthetic providers only).');
+  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking and unconfirmed-request notifications, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
 }

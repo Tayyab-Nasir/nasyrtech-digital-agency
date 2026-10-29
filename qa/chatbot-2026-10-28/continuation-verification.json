@@ -6,11 +6,11 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 103,
+    "passed": 111,
     "failed": 0,
-    "backend_line_coverage_percent": 99.23,
-    "backend_branch_coverage_percent": 90.22,
-    "backend_function_coverage_percent": 96.81,
+    "backend_line_coverage_percent": 99.52,
+    "backend_branch_coverage_percent": 89.52,
+    "backend_function_coverage_percent": 97.01,
     "lint": "not configured in package scripts"
   },
   "catalog": {
@@ -37,6 +37,17 @@
     "private_inbox": "noindex and omitted from public sitemap"
   },
   "browser_checks": {
+    "manual_meeting_request_email": {
+      "widths": [1440, 390],
+      "provider": "production-built local Worker with intercepted synthetic Gmail responses; no real mail sent",
+      "works_without_calendar": true,
+      "email_opt_in_initially_unchecked": true,
+      "request_and_email_describe_time_as_unconfirmed": true,
+      "visitor_and_studio_notifications_accepted_by_synthetic_provider": true,
+      "declined_email_produces_no_send": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
     "page_context_privacy": {
       "widths": [1440, 390],
       "provider": "production-built local Worker with intercepted synthetic OpenAI responses",
@@ -378,9 +389,11 @@
     "real_notifications_sent": 0
   },
   "email_groundwork": {
-    "status": "optional Gmail transport wired behind owner opt-in and visitor consent; not configured or verified with a real account",
+    "status": "optional Gmail transport for unreserved meeting requests or confirmed bookings, behind owner opt-in and visitor consent; not configured or verified with a real account",
     "checks": [
-      "consented confirmed upcoming meeting and Meet link required",
+      "confirmed-booking notices require a consented upcoming meeting and Meet link",
+      "unreserved meeting requests can queue separate acknowledgement and studio notice with email consent; neither message claims a booking",
+      "request and notification records commit together; a booked-slot request does not queue request acknowledgements",
       "one notice per role",
       "atomic send claim",
       "uncertain or in-progress sends are not automatically replayed",
@@ -390,7 +403,7 @@
       "provider acceptance is not delivery",
       "separate Calendar and optional email consent saved and checked before sends",
       "migration leaves earlier enquiries without new consent",
-      "fresh local D1 migrations applied through 0005",
+      "fresh local D1 migrations applied through 0006; existing notices retain meeting type",
       "fixed OAuth and Gmail endpoints reject redirects",
       "local workerd follow-up resolved a pending Meet link after the response, accepted two synthetic consented notices and sent none without email consent"
     ],

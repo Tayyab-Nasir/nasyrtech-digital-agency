@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile,readdir} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 const {queueMeetingNotifications,deliverMeetingNotification}=await import('../../server/notifications.ts');
+const {requestQueueStatements,deliverRequestNotification}=await import('../../server/request-notifications.ts');
 
 const now=Date.parse('2026-11-02T13:00:00Z');
 const bookingId='00000000-0000-4000-8000-000000000001';
@@ -27,6 +28,64 @@ async function database(){
   return {db,adapter};
 }
 function idFor(db,role){return db.prepare('SELECT id FROM assistant_notifications WHERE recipient_role=?').get(role).id;}
+function manualRequest(db){db.prepare('UPDATE assistant_leads SET preferred_at=NULL,calendar_consent=0,email_consent=1').run();}
+
+test('manual meeting requests queue each consented recipient once without copying contact details',async()=>{
+  const {db,adapter}=await database();try{
+    manualRequest(db);
+    const queue=()=>requestQueueStatements(adapter,session,bookingId,now);
+    assert.equal((await adapter.batch(queue())).reduce((sum,item)=>sum+item.meta.changes,0),2);
+    assert.equal((await adapter.batch(queue())).reduce((sum,item)=>sum+item.meta.changes,0),0);
+    const rows=db.prepare('SELECT * FROM assistant_notifications').all();
+    assert(rows.every(row=>row.kind==='request'&&row.state==='pending'));
+    assert(!JSON.stringify(rows).includes('visitor@example.test'));assert(!JSON.stringify(rows).includes('A redesign'));
+  }finally{db.close();}
+});
+
+test('manual request acknowledgements distinguish the preferred time from a confirmed meeting',async()=>{
+  const {db,adapter}=await database();try{
+    manualRequest(db);await adapter.batch(requestQueueStatements(adapter,session,bookingId,now));
+    const sent=[],gateway={send:async message=>{sent.push(message);return {kind:'accepted',reference:'provider-123'};}};
+    for(const role of ['visitor','owner'])assert.deepEqual(await deliverRequestNotification(adapter,idFor(db,role),settings(gateway),()=>now),{state:'accepted'});
+    const visitor=sent.find(item=>item.to==='visitor@example.test'),owner=sent.find(item=>item.to==='owner@example.test');
+    assert(visitor&&owner);assert(visitor.text.includes('2026-11-02 09:00 (America/New_York)'));
+    assert(visitor.text.includes('not a confirmed appointment'));assert(owner.text.includes('Availability has not been checked'));
+    assert(!visitor.text.includes('A redesign'));assert(owner.text.includes('A redesign'));
+    assert(owner.html.includes('&lt;script&gt;'));assert(!owner.html.includes('<script>'));
+    assert.equal(new Set(sent.map(item=>item.idempotencyKey)).size,2);
+  }finally{db.close();}
+});
+
+test('manual request notices require consent, a preference and an unexpired enquiry',async()=>{
+  const {db,adapter}=await database();try{
+    manualRequest(db);
+    for(const [column,value] of [['email_consent',0],['calendar_consent',1],['preferred_time',''],['expires_at',now-1]]){
+      db.prepare(`UPDATE assistant_leads SET ${column}=?`).run(value);
+      assert.equal((await adapter.batch(requestQueueStatements(adapter,session,bookingId,now))).reduce((sum,item)=>sum+item.meta.changes,0),0);
+      manualRequest(db);db.prepare("UPDATE assistant_leads SET preferred_time='2026-11-02T09:00',expires_at=?").run(now+86400000);
+    }
+    assert.deepEqual(requestQueueStatements(adapter,'invalid',bookingId,now),[]);
+    assert.equal((await adapter.batch(requestQueueStatements(adapter,session,bookingId,now))).reduce((sum,item)=>sum+item.meta.changes,0),2);
+    db.prepare('UPDATE assistant_leads SET email_consent=0').run();
+    let calls=0;const gateway={send:async()=>{calls++;return {kind:'accepted'};}};
+    assert.deepEqual(await deliverRequestNotification(adapter,idFor(db,'visitor'),settings(gateway),()=>now),{state:'cancelled'});assert.equal(calls,0);
+  }finally{db.close();}
+});
+
+test('manual request sends are claimed once and uncertain outcomes are not replayed',async()=>{
+  const {db,adapter}=await database();let release,notify;try{
+    manualRequest(db);await adapter.batch(requestQueueStatements(adapter,session,bookingId,now));
+    const id=idFor(db,'visitor');let calls=0;
+    const gate=new Promise(resolve=>release=resolve),started=new Promise(resolve=>notify=resolve);
+    const gateway={send:async()=>{calls++;notify();await gate;throw new Error('uncertain');}};
+    const first=deliverRequestNotification(adapter,id,settings(gateway),()=>now);await started;
+    assert.deepEqual(await deliverRequestNotification(adapter,id,settings(gateway),()=>now),{state:'sending'});
+    release();assert.deepEqual(await first,{state:'uncertain'});
+    assert.deepEqual(await deliverRequestNotification(adapter,id,settings(gateway),()=>now),{state:'uncertain'});assert.equal(calls,1);
+    db.prepare('DELETE FROM assistant_leads WHERE id=?').run(bookingId);
+    assert.deepEqual(await deliverRequestNotification(adapter,idFor(db,'owner'),settings(gateway),()=>now),{state:'cancelled'});assert.equal(calls,1);
+  }finally{release?.();db.close();}
+});
 
 test('confirmed future meetings queue each recipient once without storing contact details',async()=>{
   const {db,adapter}=await database();try{

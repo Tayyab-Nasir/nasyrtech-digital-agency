@@ -32,13 +32,13 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
     services: serviceOverview, offeringIndex: catalog.map(({slug,title})=>({slug,title})),
     matchingPackages: relevant, projects: projectOverview,
     relevantFAQ:findSiteAnswer(latest)??null,
-    business: {contact:'/contact/',portfolio:'/portfolio/',pricing:'/pricing/',about:'/about/',meeting:capabilities.calendarConnected?'available_times_for_connected_specialists':'request_only',email:capabilities.emailConnected?'notification_attempt_after_confirmed_booking':'not_connected'},
+    business: {contact:'/contact/',portfolio:'/portfolio/',pricing:'/pricing/',about:'/about/',meeting:capabilities.calendarConnected?'available_times_for_connected_specialists':'request_only',email:capabilities.emailConnected?'notification_attempt_after_consented_request_or_confirmed_booking':'not_connected'},
   };
   const availability=capabilities.calendarConnected
     ? 'A visitor may choose an available time in the form for a connected specialist. The app must report a successful booking before it is confirmed.'
     : 'Scheduling is not connected. A preferred time is a request awaiting team confirmation.';
   const email=capabilities.emailConnected
-    ? 'Notifications can be attempted after a confirmed booking; provider acceptance does not establish email delivery.'
+    ? 'With separate consent, notifications can be attempted for a meeting request or a confirmed booking; provider acceptance does not establish email delivery.'
     : 'Email notifications are not connected.';
   return {instructions: `${policy}\n\n${availability} ${email}\n\nAUTHORITATIVE WEBSITE DATA:\n${JSON.stringify(context)}`, input: messages.map(item=>({role:item.role, content:item.content})), relevant};
 }

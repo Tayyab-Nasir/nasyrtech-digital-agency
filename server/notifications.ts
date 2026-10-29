@@ -73,7 +73,7 @@ async function rowFor(db:D1Database,id:string) {
   return db.prepare(`SELECT n.id,n.booking_id,n.recipient_role,n.state,b.state AS booking_state,b.conference,b.meet_url,b.start_at,b.end_at,
     l.first_name,l.last_name,l.email,l.phone,l.brief,l.offering,l.specialist,l.timezone,l.consent_version,l.calendar_consent,l.email_consent,l.expires_at
     FROM assistant_notifications n JOIN assistant_bookings b ON b.id=n.booking_id
-    LEFT JOIN assistant_leads l ON l.id=b.id AND l.session_hash=b.session_hash WHERE n.id=?`)
+    LEFT JOIN assistant_leads l ON l.id=b.id AND l.session_hash=b.session_hash WHERE n.id=? AND n.kind='meeting'`)
     .bind(id).first<NoticeRow>();
 }
 
@@ -110,6 +110,6 @@ export async function deliverMeetingNotification(db:D1Database,id:string,setting
 export async function dispatchMeetingNotifications(db:D1Database,bookingId:string,settings:NotificationSettings,clock=Date.now):Promise<void> {
   if(!notificationSettingsReady(settings))return;
   await queueMeetingNotifications(db,bookingId,clock());
-  const pending=await db.prepare("SELECT id FROM assistant_notifications WHERE booking_id=? AND state='pending' LIMIT 2").bind(bookingId).all<{id:string}>();
+  const pending=await db.prepare("SELECT id FROM assistant_notifications WHERE booking_id=? AND kind='meeting' AND state='pending' LIMIT 2").bind(bookingId).all<{id:string}>();
   await Promise.allSettled(pending.results.map(item=>deliverMeetingNotification(db,item.id,settings,clock)));
 }

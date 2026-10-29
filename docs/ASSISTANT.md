@@ -37,6 +37,9 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - A visible contact form collects first/last name, email, country-code phone,
   optional company/website, service/package, specialist, project brief, time zone
   and optional meeting preference. Consent is required before submission.
+- When a mail sender is configured, a visitor requesting an unreserved meeting
+  time can separately opt in to an acknowledgement and a studio notification.
+  Both messages identify the time as a preference, not a booked appointment.
 - Project-enquiry and meeting handoffs open their respective form modes. Starting
   a new conversation clears the prior chat, selection, booking and locally held
   form details in the widget; it does not delete a request already submitted.
@@ -64,8 +67,8 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 
 The owner has deferred business email details. Calendar / Google Meet and email
 notifications are not connected. A preferred time is stored as `meeting_requested`,
-not a confirmed appointment. Neither the UI nor its API claims an invitation or
-email was sent. Live AI acceptance requires a securely provisioned API key and
+not a confirmed appointment. Neither the UI nor its API claims delivery.
+Live AI acceptance requires a securely provisioned API key and
 available API credits. Eligible ChatGPT Pro or Business subscribers may be able to
 claim subscription-linked API credits; otherwise API billing is separate.
 The booking interface and API remain disabled unless the owner explicitly enables
@@ -118,12 +121,16 @@ An explicit, verified manual resolution procedure is still needed for outcomes t
 remain uncertain after provider checks.
 
 `server/notifications.ts` prepares optional separate visitor and studio meeting
-messages only after a confirmed event has a valid Google Meet link and an unexpired
-enquiry with explicit Calendar and additional-email consent. The Worker supports
-an independently authorized Gmail transport, but it is disabled until the owner
-enables and configures it. No real mailbox or email delivery has been verified.
-Google Calendar already requests attendee invitations, so the owner must decide
-whether to enable additional messages to avoid unwanted duplicate notifications.
+messages after a confirmed event has a valid Google Meet link and an unexpired
+enquiry with explicit Calendar and additional-email consent. Separately,
+`server/request-notifications.ts` handles an unreserved meeting preference with
+explicit email consent. Its messages say the time is unconfirmed and include no
+Meet link. The request and its notification records are committed in one D1 batch;
+a reserved-slot request does not also queue the unreserved-request messages.
+The Worker supports an independently authorized Gmail transport, but it is disabled
+until the owner enables and configures it. No real mailbox or email delivery has
+been verified. Google Calendar already requests attendee invitations, so the owner
+must decide whether to enable additional messages to avoid unwanted duplicates.
 
 The D1 outbox stores the booking reference, recipient role and state, but not a copy
 of the email address or message. Each target is queued once and claimed before a
@@ -132,7 +139,9 @@ owner review and is never automatically resent. A gateway may report `rejected` 
 when it knows the provider did not accept the message; timeouts and ambiguous results
 must be `unknown`. `accepted` means accepted by the provider, not delivered. The
 private inbox identifies pending, in-progress, uncertain and rejected notices without
-offering a resend action. An explicit provider-specific recovery procedure is still
+offering a resend action. Dispatch is best effort after the request; a pending notice
+can remain if the Worker stops, and a repeated identical submission may attempt a
+still-unclaimed pending notice. An explicit provider-specific recovery procedure is still
 needed before activating email. Removing an enquiry cancels unclaimed notifications,
 but cannot recall a send already in progress or cancel a calendar event. Old terminal
 notices without an enquiry are cleaned after 90 days on subsequent traffic; uncertain
@@ -238,8 +247,10 @@ separate Desktop OAuth client if an existing grant contains broader permissions.
 It does not turn on email or send a test message. Google may require OAuth verification.
 
 The booking form requires a separate Calendar consent and offers an unchecked,
-optional choice for extra Gmail notifications. Declining the extra email does not
-prevent a Calendar booking. The consent flags are saved with the enquiry and checked again before queuing
+optional choice for extra Gmail notifications. An unreserved meeting request can
+also offer this separate email choice when Gmail is configured, even if Calendar is
+not connected. Declining the extra email does not prevent a Calendar booking or
+request. The consent flags are saved with the enquiry and checked again before queuing
 and sending; existing enquiries default to no new consent during migration. If
 email is enabled after a form was opened, it cannot retroactively add consent.
 Gmail acceptance records its message ID but does not prove delivery. A timeout or

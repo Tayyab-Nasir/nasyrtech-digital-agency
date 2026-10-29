@@ -43,6 +43,13 @@
       "when": 1793244932320,
       "tag": "0005_slimy_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1793247845118,
+      "tag": "0006_strange_yellow_claw",
+      "breakpoints": true
     }
   ]
 }
