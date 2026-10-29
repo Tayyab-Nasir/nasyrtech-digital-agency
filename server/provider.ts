@@ -50,7 +50,7 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   try {
     response = await fetcher('https://api.openai.com/v1/responses', {
       method:'POST', headers:{'Authorization':`Bearer ${env.OPENAI_API_KEY}`, 'Content-Type':'application/json'},
-      signal: AbortSignal.timeout(28000),
+      signal: AbortSignal.timeout(28000), redirect:'manual',
       body: JSON.stringify({model:env.OPENAI_MODEL || 'gpt-5.4-mini', store:false, instructions:prompt.instructions, input:prompt.input,
         max_output_tokens:1100, reasoning:{effort:'low'}, text:{format:{type:'json_schema', name:'nasyrtech_reply', strict:true, schema}},
       }),

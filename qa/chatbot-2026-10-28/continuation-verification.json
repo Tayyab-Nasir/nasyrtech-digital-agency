@@ -6,10 +6,10 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 99,
+    "passed": 100,
     "failed": 0,
     "backend_line_coverage_percent": 99.22,
-    "backend_branch_coverage_percent": 89.86,
+    "backend_branch_coverage_percent": 89.96,
     "backend_function_coverage_percent": 96.77,
     "lint": "not configured in package scripts"
   },
@@ -346,7 +346,7 @@
       "fixed Google endpoints with redirects rejected",
       "credentials kept server-side and token cached only within one request",
       "unconfigured calendars and malformed or revoked grants fail closed",
-      "Worker integration: slots and explicitly confirmed booking with synthetic Google responses",
+      "Production-built Worker runs in local workerd with synthetic Google responses and real local D1",
       "bounded background read-only checks resolve pending or uncertain bookings without repeating the calendar write",
       "duplicate background pollers use an atomic lease and removed enquiries stop further provider reads",
       "local owner OAuth helper uses PKCE and verifies signed account identity and granted scopes with synthetic Google transport",
@@ -371,7 +371,7 @@
       "migration leaves earlier enquiries without new consent",
       "fresh local D1 migrations applied through 0005",
       "fixed OAuth and Gmail endpoints reject redirects",
-      "worker integration exercised with synthetic Google responses"
+      "local workerd follow-up resolved a pending Meet link after the response, accepted two synthetic consented notices and sent none without email consent"
     ],
     "provider": "synthetic only",
     "real_emails_sent": 0
@@ -388,5 +388,16 @@
     "eligible": false,
     "reason": "program_unavailable",
     "linked": false
+  },
+  "worker_runtime_recheck": {
+    "runtime": "Production-built Worker in local workerd, with an isolated D1 database",
+    "outbound": "All external traffic intercepted; only synthetic provider responses",
+    "pending_meet_reconciled_after_response": true,
+    "calendar_write_count_per_booking": 1,
+    "consented_notice_acceptances": 2,
+    "unconsented_notices": 0,
+    "provider_redirect_not_followed": true,
+    "google_worker_redirect_compatibility_fix": "Manual redirects; non-success responses fail closed",
+    "hosted_or_real_provider_verification": false
   }
 }

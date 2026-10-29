@@ -59,7 +59,7 @@ export function googleCalendarScheduling(env:GoogleCalendarEnv, transport:typeof
     const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;
     const parsedUrl=new URL(url);
     if (parsedUrl.origin!=='https://www.googleapis.com' || !parsedUrl.pathname.startsWith('/calendar/v3/')) throw new CalendarUnavailable();
-    return transport(input,{...init,redirect:'error'});
+    return transport(input,{...init,redirect:'manual'});
   };
   const gateway:CalendarGateway={
     async busy(id,range) {

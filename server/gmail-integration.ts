@@ -65,7 +65,7 @@ export function gmailNotifications(env:GmailEnv,transport:typeof fetch=fetch):No
         const encoded=base64(raw).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
         const response=await transport('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{
           method:'POST',headers:{Authorization:`Bearer ${access}`,'Content-Type':'application/json'},
-          body:JSON.stringify({raw:encoded}),signal:AbortSignal.timeout(15_000),redirect:'error',
+          body:JSON.stringify({raw:encoded}),signal:AbortSignal.timeout(15_000),redirect:'manual',
         });
         if(!response.ok)return {kind:[400,401,403,404,422].includes(response.status)?'rejected':'unknown'};
         const result=await response.json() as {id?:unknown}|null;

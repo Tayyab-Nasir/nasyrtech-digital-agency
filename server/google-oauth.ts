@@ -15,7 +15,9 @@ export function googleAccessToken(grant:GoogleGrant, transport:typeof fetch=fetc
     try {
       if (!validGoogleCredential(grant.clientId,512) || !validGoogleCredential(grant.clientSecret) || !validGoogleCredential(grant.refreshToken)) throw new GoogleAuthorizationUnavailable();
       const body=new URLSearchParams({client_id:grant.clientId,client_secret:grant.clientSecret,refresh_token:grant.refreshToken,grant_type:'refresh_token'});
-      const response=await transport('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString(),signal:AbortSignal.timeout(10_000),redirect:'error'});
+      // Workers support manual redirects, not redirect: 'error'. Non-2xx
+      // responses below are rejected so credentials are never forwarded.
+      const response=await transport('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString(),signal:AbortSignal.timeout(10_000),redirect:'manual'});
       if (!response.ok) throw new GoogleAuthorizationUnavailable();
       const result=await response.json() as {access_token?:unknown;token_type?:unknown;expires_in?:unknown}|null;
       if (!result || typeof result!=='object' || Array.isArray(result) || !validGoogleCredential(result.access_token)

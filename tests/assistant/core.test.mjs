@@ -163,7 +163,7 @@ test('preferred times use the visitor time zone and reject invalid daylight-savi
 test('provider request is server-owned, does not retain responses, and returns catalog cards',async()=>{
   let sent;
   const result=await answerChat({OPENAI_API_KEY:'synthetic-test-credential'},[{role:'user',content:'Redesign my website'}],'/services/website-design/',async(url,options)=>{
-    assert.equal(url,'https://api.openai.com/v1/responses');sent=JSON.parse(options.body);return provider()();
+    assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(options.redirect,'manual');sent=JSON.parse(options.body);return provider()();
   });
   assert.equal(sent.store,false);assert.equal(sent.text.format.strict,true);assert.equal(sent.max_output_tokens,1100);
   assert.equal(result.offerings[0].plans[0].price,catalogModule.catalogBySlug.get('website-design').plans[0].price);

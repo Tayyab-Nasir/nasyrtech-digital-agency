@@ -15,7 +15,7 @@ test('Gmail notifications are off unless the owner opts in with complete safe co
 test('Gmail send uses a server-only OAuth token and a safe multipart message',async()=>{
   let tokens=0,sends=0,raw='';
   const fetcher=async(url,options)=>{
-    assert.equal(options.redirect,'error');
+    assert.equal(options.redirect,'manual');
     if(url==='https://oauth2.googleapis.com/token'){tokens++;assert.equal(new URLSearchParams(options.body).get('refresh_token'),'synthetic-refresh');return token();}
     assert.equal(url,'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');sends++;
     assert.equal(options.headers.Authorization,'Bearer synthetic-access');
@@ -37,7 +37,7 @@ test('bad messages and failed authorization cannot send; ambiguous send outcomes
   let calls=0;const never=async()=>{calls++;throw Error('private details');};const gateway=gmailNotifications(env,never).gateway;
   for(const input of [{...message,to:'visitor@example.test\r\nBcc:evil@example.test'},{...message,subject:'Hello\r\nBcc:evil@example.test'},{...message,from:'other@example.test'},{...message,idempotencyKey:'not-a-uuid'}])assert.deepEqual(await gateway.send(input),{kind:'rejected'});
   assert.equal(calls,0);assert.deepEqual(await gateway.send(message),{kind:'rejected'});assert.equal(calls,1);
-  for(const [status,kind] of [[400,'rejected'],[401,'rejected'],[403,'rejected'],[404,'rejected'],[408,'unknown'],[409,'unknown'],[429,'unknown'],[500,'unknown']]){
+  for(const [status,kind] of [[302,'unknown'],[400,'rejected'],[401,'rejected'],[403,'rejected'],[404,'rejected'],[408,'unknown'],[409,'unknown'],[429,'unknown'],[500,'unknown']]){
     let count=0;const transport=async(url)=>{count++;return url==='https://oauth2.googleapis.com/token'?token():new Response('',{status});};
     assert.deepEqual(await gmailNotifications(env,transport).gateway.send(message),{kind});assert.equal(count,2);
   }

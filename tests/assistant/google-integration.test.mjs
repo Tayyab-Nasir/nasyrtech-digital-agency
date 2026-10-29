@@ -26,7 +26,7 @@ test('calendar connection requires explicit enablement and complete validated se
 test('owner OAuth grant connects configured calendar operations without exposing credentials',async()=>{
   let refreshes=0;let event;
   const fetcher=async(url,options)=>{
-    assert.equal(options.redirect,'error');
+    assert.equal(options.redirect,'manual');
     if(url==='https://oauth2.googleapis.com/token'){
       refreshes++;assert.equal(options.method,'POST');
       const form=new URLSearchParams(options.body);
@@ -62,6 +62,7 @@ test('owner OAuth grant connects configured calendar operations without exposing
 test('failed or malformed token refresh never sends a calendar event or leaks details',async()=>{
   for(const tokenReply of [
     async()=>new Response('provider secret detail',{status:401}),
+    async()=>new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}}),
     async()=>Response.json({access_token:'bad\ntoken',token_type:'Bearer',expires_in:3600}),
     async()=>Response.json({access_token:'synthetic-access-token',token_type:'Bearer',expires_in:0}),
     async()=>{throw new Error('provider secret detail');},
@@ -72,4 +73,19 @@ test('failed or malformed token refresh never sends a calendar event or leaks de
     assert.deepEqual(await gateway.reconcile(setting.calendarId,booking),{kind:'unknown'});
     assert.equal(calls,1);
   }
+});
+
+test('calendar redirects are not followed and cannot confirm a booking',async()=>{
+  const calls=[];
+  const fetcher=async(url,options)=>{
+    calls.push(url);assert.equal(options.redirect,'manual');
+    if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:'synthetic-access-token',token_type:'Bearer',expires_in:3600});
+    return new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}});
+  };
+  const gateway=googleCalendarScheduling(env,fetcher).specialists.developer.gateway;
+  await assert.rejects(gateway.busy(setting.calendarId,range),/unavailable/);
+  assert.deepEqual(await gateway.insert(setting.calendarId,booking),{kind:'unknown'});
+  assert.deepEqual(await gateway.reconcile(setting.calendarId,booking),{kind:'unknown'});
+  assert.equal(calls.length,4);
+  assert(calls.every(url=>!url.includes('other.example.test')));
 });
