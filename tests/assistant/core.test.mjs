@@ -10,6 +10,7 @@ const {siteAnswers,findSiteAnswer}=await import('../../server/knowledge.ts');
 const {faqs}=await import('../../src/faq-data.ts');
 const {pricingFaqs}=await import('../../src/pricing-faq-data.ts');
 const {handleAssistant}=await import('../../server/runtime.ts');
+const worker=(await import('../../worker/index.ts')).default;
 const now=Date.now();
 const lead={firstName:'Test',lastName:'Visitor',email:'visitor@example.test',phone:'+1 202 555 0100',company:'Synthetic QA',website:'https://example.test',offering:'website-design',plan:'Focused',specialist:'developer',brief:'A five-page website redesign for a test business.',timezone:'America/New_York',preferredTime:'',consent:true,idempotencyKey:'9b1addd4-1c4d-4033-afbd-222222222222',websiteTrap:''};
 function database(){
@@ -300,6 +301,33 @@ test('email capability remains off without a valid sender and a connected calend
     assert.equal((await config({specialists:{developer:{}}},{...valid,senderAddress:'bad\r\n@example.test'})).emailConnected,false);
     assert.equal(session.db.prepare('SELECT count(*) AS count FROM assistant_notifications').get().count,0);
   }finally{session.db.close();}
+});
+test('worker uses owner-authorized Google configuration for slots and an explicitly confirmed booking',async()=>{
+  const session=await setup();const originalFetch=globalThis.fetch;try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+1);date.setUTCHours(12,0,0,0);const start=date.valueOf();
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    const calendarId='studio@example.test';const ownerEmail='owner@example.test';let tokens=0;let writes=0;let event;
+    const env={...session.env,ASSISTANT_CALENDAR_ENABLED:'true',ASSISTANT_GOOGLE_CLIENT_ID:'synthetic-client',ASSISTANT_GOOGLE_CLIENT_SECRET:'synthetic-secret',ASSISTANT_GOOGLE_REFRESH_TOKEN:'synthetic-refresh',ASSISTANT_GOOGLE_CALENDARS:JSON.stringify({developer:{calendarId,ownerEmail,policy}})};
+    globalThis.fetch=async(url,options)=>{
+      if(url==='https://oauth2.googleapis.com/token'){tokens++;return Response.json({access_token:'synthetic-access',token_type:'Bearer',expires_in:3600});}
+      if(url==='https://www.googleapis.com/calendar/v3/freeBusy'){
+        const input=JSON.parse(options.body);return Response.json({timeMin:input.timeMin,timeMax:input.timeMax,calendars:{[calendarId]:{busy:[]}}});
+      }
+      assert(url.endsWith('/events?conferenceDataVersion=1&sendUpdates=all'));writes++;event=JSON.parse(options.body);
+      return Response.json({...event,status:'confirmed',conferenceData:{createRequest:{status:{statusCode:'success'}},entryPoints:[{entryPointType:'video',uri:'https://meet.google.com/abc-defg-hij'}]}});
+    };
+    const call=(path,body)=>worker.fetch(api(path,body,session),env,undefined);
+    const config=await worker.fetch(new Request('https://nasyrtech.test/api/assistant/config',{headers:{Cookie:session.cookie}}),env,undefined);
+    const info=await config.json();assert.equal(info.calendarConnected,true);assert.deepEqual(info.schedulingSpecialists,['developer']);assert.equal(tokens,0);
+    const slots=await(await call('slots',{specialist:'developer',days:14})).json();assert(slots.slots.some(slot=>slot.start===start));
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start})).json();
+    assert.equal(writes,0);
+    assert.equal((await call('book',{reference:saved.reference,specialist:'developer',start,confirm:false})).status,400);assert.equal(writes,0);
+    const booked=await(await call('book',{reference:saved.reference,specialist:'developer',start,confirm:true})).json();
+    assert.equal(booked.state,'confirmed');assert.equal(booked.meetUrl,'https://meet.google.com/abc-defg-hij');assert.equal(writes,1);
+    assert.deepEqual(event.attendees,[{email:lead.email},{email:ownerEmail}]);assert.equal(tokens,2);
+    assert(!JSON.stringify(info).includes('synthetic-secret'));assert(!JSON.stringify(booked).includes('synthetic-refresh'));
+  }finally{globalThis.fetch=originalFetch;session.db.close();}
 });
 test('injected scheduling lists real-shaped slots and books only a confirmed owned request',async()=>{
   const session=await setup();try{

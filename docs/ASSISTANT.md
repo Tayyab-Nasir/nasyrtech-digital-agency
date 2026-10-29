@@ -63,9 +63,9 @@ notifications are not connected. A preferred time is stored as `meeting_requeste
 not a confirmed appointment. Neither the UI nor its API claims an invitation or
 email was sent. Live AI acceptance requires a securely provisioned API key and
 enabled API billing; a ChatGPT subscription does not supply API credits.
-The booking interface and API are present but disabled in the deployed Worker
-unless a supported, owner-authorized scheduling adapter is wired in. A business
-calendar and email setup are needed to complete and verify those features.
+The booking interface and API remain disabled unless the owner explicitly enables
+and configures the server-side Google Calendar integration. A business calendar,
+owner authorization and email setup are needed to complete and verify the features.
 
 `server/google-calendar.ts` and `server/booking.ts` contain a bounded available-slot
 generator, free/busy checks, and a D1-backed reservation state machine. Atomic holds
@@ -84,11 +84,13 @@ in, discloses that the earlier request remains saved, and requires fresh consent
 booking confirmation. Uncertain or in-progress outcomes do not offer this retry;
 they must be checked first to avoid creating a second meeting.
 
-The public Worker injects **no** scheduling adapter, so these endpoints return
-unavailable and the UI remains in request-only mode. Tests inject synthetic adapters.
-Before enabling booking, use a supported owner-authorized path that satisfies Sites
-app eligibility and consent rules, select canonical calendar IDs and hours, and
-verify hosted behavior. Calendar changes made outside this app can race between a
+`server/google-calendar-integration.ts` can use an owner-authorized Google OAuth
+refresh grant. The Worker enables it only when the explicit flag, credentials and
+valid specialist configuration are all present. Otherwise the endpoints return
+unavailable and the UI remains in request-only mode. Tests use synthetic Google
+responses; no live calendar, Meet link or notification has been verified. Before
+enabling booking, complete the business setup below and verify hosted behavior.
+Calendar changes made outside this app can race between a
 free/busy lookup and insertion; a shared external calendar needs an explicit conflict
 policy. The owner inbox lists uncertain or incomplete bookings, including records
 whose enquiry was removed, and offers a read-only calendar check when an adapter is
@@ -140,6 +142,44 @@ Runtime setting names:
 | `OPENAI_MODEL` | Optional model override; default `gpt-5.4-mini` |
 | `CHAT_DAILY_LIMIT` | Global daily ceiling, default 250, allowed 1–2,000 |
 | `ASSISTANT_OWNER_USER_ID` | Site-specific authenticated owner ID for the private inbox |
+| `ASSISTANT_CALENDAR_ENABLED` | Exact `true` opts in after the setup and hosted checks below; absent or other values leave booking off |
+| `ASSISTANT_GOOGLE_CLIENT_ID` | Studio Google OAuth client ID |
+| `ASSISTANT_GOOGLE_CLIENT_SECRET` | Studio Google OAuth client secret; Site secret |
+| `ASSISTANT_GOOGLE_REFRESH_TOKEN` | Owner-authorized offline refresh token; Site secret |
+| `ASSISTANT_GOOGLE_CALENDARS` | Owner-supplied specialist calendars and working hours as JSON; keep private |
+
+### Google Calendar setup, still pending
+
+The owner needs a Google Cloud project with the Calendar API enabled, a web OAuth
+client, and an offline grant from the Google account that can write to the selected
+business calendars. Use narrowly scoped Calendar event and free/busy permissions;
+Google may require OAuth verification for public apps. The access grant is for the
+business account, not for visitors. The authoring-session Google Calendar connector
+does not supply an unattended credential to the website. Never paste the client
+secret or refresh token in chat, source, or the browser bundle; store them using
+the Site's native secret settings. No credential acquisition flow is implemented
+in this project yet.
+
+The JSON configuration is an object keyed by one or more of `consultant`,
+`designer`, `developer`, `marketing`, `animation`, or `ai`. Each value supplies
+`calendarId`, `ownerEmail`, and a `policy` containing `timeZone` (IANA name),
+`windows` (Sunday = 0 through Saturday = 6, with `startMinute` and `endMinute`),
+`durationMinutes`, `intervalMinutes`, `minimumNoticeMinutes`, and
+`maximumAdvanceDays`. Use each calendar's actual canonical ID, not `primary` or
+an alias; all roles using the same calendar must use the same exact ID so local
+overlap protection works. The same owner grant must have access to every selected
+calendar. Choose real business hours, time zone and the email address that should
+receive invitations; do not use sample values in production.
+
+The connector refreshes an access token per website request, only contacts fixed
+Google OAuth/Calendar endpoints, rejects redirects and does not place credentials
+in URLs or logs. A failed token refresh cannot trigger an event write; an uncertain
+event write is never automatically repeated. Availability and successful provider
+responses must be verified on the hosted Site before enabling public bookings.
+Calendar invitations are requested with `sendUpdates=all`, but neither Google
+acceptance nor our tests prove email delivery. The optional separate email gateway
+is still not configured. Verify the owner inbox identity boundary and establish a
+manual recovery process for uncertain writes before activation.
 
 The unlisted `/assistant-inbox/` page is designed for the existing Sites sign-in. A signed-in
 visitor sees only their own site-specific account ID while the inbox is unconfigured;
@@ -152,9 +192,10 @@ through the native Sites Settings database viewer, without enabling the inbox UI
 
 The connected Google Calendar tool in the authoring environment is not an unattended
 credential for anonymous website visitors. The native Sites integration uses each
-visitor's app connection and consent. A supported owner-authorized scheduling path,
-the business calendar and email details must be configured and verified before
-enabling confirmed bookings or invitations. Avoid sending actual test invitations.
+visitor's app connection and consent. The separate owner-authorized OAuth grant,
+business calendar and email details must be configured and verified before enabling
+confirmed bookings or invitations. Avoid sending actual test invitations without
+an explicitly authorized recipient and test calendar.
 
 ## Deployment and verification
 

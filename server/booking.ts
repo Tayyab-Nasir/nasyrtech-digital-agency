@@ -1,6 +1,5 @@
 /**
- * Calendar booking orchestration. The public Worker supplies no scheduling
- * adapter. A future caller must authenticate/authorize the owner integration
+ * Calendar booking orchestration. Callers must authorize the owner integration
  * and require a visitor's explicit confirmation before invoking bookMeeting.
  */
 import { availableSlots, canOfferSlot, CalendarUnavailable, googleEventId, makeEvent, validateAvailabilityRequest } from './google-calendar';

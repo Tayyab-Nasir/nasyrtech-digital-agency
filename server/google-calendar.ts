@@ -1,7 +1,6 @@
 /**
- * Google Calendar building blocks. The public worker supplies no calendar
- * gateway or access token. A future integration must use a supported,
- * owner-authorized transport before any real provider request can occur.
+ * Google Calendar building blocks. The Worker can use an explicitly enabled,
+ * owner-authorized gateway; without its settings no provider call can occur.
  */
 
 export type TimeRange = {start: number; end: number};
@@ -77,6 +76,11 @@ function validPolicy(policy: MeetingPolicy): boolean {
     && policy.windows.every(window => window != null && typeof window === 'object' && Number.isInteger(window.day) && window.day >= 0 && window.day <= 6
       && Number.isInteger(window.startMinute) && Number.isInteger(window.endMinute)
       && window.startMinute >= 0 && window.endMinute <= 1440 && window.startMinute < window.endMinute);
+}
+
+/** Validate owner-supplied working hours before enabling a calendar. */
+export function isMeetingPolicy(value: unknown): value is MeetingPolicy {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value) && validPolicy(value as MeetingPolicy));
 }
 
 function calendarFormatter(timeZone: string) {

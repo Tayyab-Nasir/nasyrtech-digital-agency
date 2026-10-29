@@ -16,8 +16,7 @@ export type AssistantEnv = ProviderEnv & {
   CHAT_DAILY_LIMIT?: string;
 };
 type Session = {hash: string; csrf: string; expiresAt: number};
-// A future owner-authorized integration may inject trusted services here. The
-// public worker does not provide these dependencies, so scheduling stays off.
+// Only the server may inject trusted, owner-authorized calendar services.
 export type SchedulingDependencies = {specialists: Partial<Record<Specialist,{calendarId:string; ownerEmail:string; policy:MeetingPolicy; gateway:CalendarGateway}>>};
 const cookieName = 'nt_assistant';
 const sessionMs = 8 * 3600000;

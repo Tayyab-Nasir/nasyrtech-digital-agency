@@ -6,11 +6,11 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 76,
+    "passed": 80,
     "failed": 0,
-    "backend_line_coverage_percent": 99.06,
-    "backend_branch_coverage_percent": 88.34,
-    "backend_function_coverage_percent": 96.82,
+    "backend_line_coverage_percent": 99.13,
+    "backend_branch_coverage_percent": 89.37,
+    "backend_function_coverage_percent": 97.06,
     "lint": "not configured in package scripts"
   },
   "catalog": {
@@ -309,7 +309,7 @@
     "env_probe": "isolated inline Worker loads synthetic dotenv in dev, not preview; marker absent from fixture build"
   },
   "calendar_groundwork": {
-    "status": "UI and API gated; public worker injects no scheduling adapter",
+    "status": "Owner OAuth refresh adapter wired behind explicit opt-in and complete configuration; unconfigured and not hosted",
     "checks": [
       "business hours and notice",
       "time zones and daylight-saving transitions",
@@ -320,9 +320,13 @@
       "service and specialist in invitation subject",
       "pending or failed Meet links",
       "owner-only review of unknown outcomes including removed enquiries",
-      "bounded cleanup of old settled bookings"
+      "bounded cleanup of old settled bookings",
+      "fixed Google endpoints with redirects rejected",
+      "credentials kept server-side and token cached only within one request",
+      "unconfigured calendars and malformed or revoked grants fail closed",
+      "Worker integration: slots and explicitly confirmed booking with synthetic Google responses"
     ],
-    "provider": "synthetic only",
+    "provider": "Synthetic Google OAuth and Calendar responses only; no live Google credentials",
     "real_events_created": 0,
     "real_notifications_sent": 0
   },
@@ -346,7 +350,12 @@
     "Configure the OpenAI key in the Site runtime and verify real provider responses, limits and errors.",
     "Verify Sites strips forged identity headers and denies unauthorized users before enabling the owner inbox.",
     "Configure the Site-specific owner ID, or use the authenticated Sites database viewer for submitted enquiries.",
-    "Owner email and business Google Calendar details are deferred. The booking UI, API, slot generation and durable reservation state are disabled until a supported owner-authorized adapter, a manual resolution procedure for persistently uncertain events, email integration and hosted verification are complete. The notification queue has no production email transport; decide whether extra emails would duplicate Google Calendar invitations.",
+    "Owner email and business Google Calendar details are deferred. An owner OAuth refresh adapter is implemented but remains disabled until real authorization, canonical calendars, business hours, an explicit opt-in, manual recovery and hosted verification are complete. The separate notification queue has no production email transport; decide whether extra emails would duplicate Google invitations.",
     "Publish and validate the exact final version, then update GitHub master, the Obsidian release backup and memory."
-  ]
+  ],
+  "credit_promo_check": {
+    "eligible": false,
+    "reason": "program_unavailable",
+    "linked": false
+  }
 }
