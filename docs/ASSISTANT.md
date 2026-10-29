@@ -138,11 +138,16 @@ send; an ambiguous outcome or a database failure after submission is retained fo
 owner review and is never automatically resent. A gateway may report `rejected` only
 when it knows the provider did not accept the message; timeouts and ambiguous results
 must be `unknown`. `accepted` means accepted by the provider, not delivered. The
-private inbox identifies pending, in-progress, uncertain and rejected notices without
-offering a resend action. Dispatch is best effort after the request; a pending notice
-can remain if the Worker stops, and a repeated identical submission may attempt a
-still-unclaimed pending notice. An explicit provider-specific recovery procedure is still
-needed before activating email. Removing an enquiry cancels unclaimed notifications,
+private inbox identifies pending, in-progress, uncertain and rejected notices. When
+the sender is connected, the approved owner can submit one still-pending notice at a
+time. The server rechecks consent, expiry and booking eligibility and atomically
+claims the notice; already submitted, uncertain and rejected notices cannot be sent
+through that control. Provider acceptance is not proof of delivery. Dispatch remains
+best effort after the request; pending notices can remain if the Worker stops, and a
+repeated identical submission may attempt a still-unclaimed pending notice. The owner
+must review uncertain outcomes with the provider; this is not a durable scheduled job.
+An explicit provider-specific recovery procedure is still needed before activating
+email. Removing an enquiry cancels unclaimed notifications,
 but cannot recall a send already in progress or cancel a calendar event. Old terminal
 notices without an enquiry are cleaned after 90 days on subsequent traffic; uncertain
 or in-progress notices and their booking records are retained for review.

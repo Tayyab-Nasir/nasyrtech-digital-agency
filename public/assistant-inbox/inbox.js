@@ -11,6 +11,7 @@ let noticeCursor = null;
 let noticeLoaded = 0;
 let noticeLoading = false;
 let calendarConnected = false;
+let emailConnected = false;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -132,13 +133,40 @@ function reviewItem(item) {
   } else action.append(element('p','Connect the studio calendar to check this booking.'));
   action.append(message);row.append(details,action);return row;
 }
+async function sendPendingNotice(item,button,message) {
+  button.disabled=true;message.textContent='Sending the pending notification…';
+  try {
+    const config=await read('/api/assistant/config');
+    const response=await fetch('/api/assistant/admin/send-pending-notification',{method:'POST',credentials:'same-origin',cache:'no-store',
+      headers:{'Content-Type':'application/json','X-Assistant-CSRF':config.csrf},body:JSON.stringify({reference:item.reference,recipientRole:item.recipientRole})});
+    let result;try{result=await response.json();}catch{throw new Error('The send result could not be confirmed. Refresh before taking further action.');}
+    if(!response.ok)throw new Error(result.message||'The send result could not be confirmed. Refresh before taking further action.');
+    const states={accepted:'Accepted by the provider; delivery is not verified.',sending:'The notification is still in progress. Check its status before taking action.',
+      uncertain:'The outcome is uncertain. Check the email provider before taking further action.',rejected:'The provider did not accept this notification.',
+      cancelled:'The notification is no longer eligible to send.',unavailable:'The notification could not be prepared. Check the sender and enquiry.',
+      not_found:'The notification is no longer available.',pending:'The notification is still pending. Refresh its status before taking action.'};
+    const status=states[result.state]||'The send result could not be confirmed. Refresh before taking further action.';
+    message.textContent=status;await Promise.all([load(true),loadNotices(true)]);announce(status);
+  } catch(error) {
+    message.textContent=error instanceof Error?error.message:'The send result could not be confirmed. Refresh before taking further action.';
+    announce(message.textContent);
+  }
+}
 function noticeItem(item) {
   const row=element('article',null,'review-item');
   const details=element('div',null,'review-copy');
   const state={pending:'Notification pending',sending:'Notification in progress',uncertain:'Notification outcome uncertain',rejected:'Notification not accepted'}[item.state]||'Notification needs review';
   details.append(element('strong',state),element('p',`${item.reference} · ${item.kind==='request'?'Meeting request':'Confirmed meeting'} · ${item.recipientRole==='visitor'?'Visitor':'Studio'} · ${utcInstant(item.updatedAt)||'Time unavailable'}`));
   if(!item.hasEnquiry)details.append(element('p','The original enquiry details were removed or expired.'));
-  row.append(details,element('p','Check the email provider before taking action. This notice will not be resent automatically.','review-action'));
+  const action=element('div',null,'review-action');
+  if(item.state==='pending'&&item.hasEnquiry&&emailConnected){
+    const button=element('button','Send pending email','secondary');button.type='button';
+    const message=element('p','','review-message');message.setAttribute('role','status');
+    button.addEventListener('click',()=>sendPendingNotice(item,button,message));
+    action.append(button,element('p','Only this unsent notification will be submitted.'),message);
+  } else if(item.state==='pending'&&item.hasEnquiry)action.append(element('p','Connect the studio email sender before sending this notification.'));
+  else action.append(element('p','Check the email provider before taking action. This notice will not be resent automatically.'));
+  row.append(details,action);
   return row;
 }
 function inboxShell() {
@@ -230,7 +258,7 @@ async function start() {
       gate('One last connection.',[element('p','The studio inbox still needs to be linked to the approved owner account.'),element('p','Use the account ID below to complete the server configuration.'),id,element('p','This identifier belongs to your account on this site.','detail')],link('Sign out ↗','/signout-with-chatgpt?return_to=%2Fassistant-inbox%2F','secondary'));
     } else if(!session.authorized){
       gate('This inbox is private.',[element('p','This account does not have access to the studio inbox. Sign in with the approved owner account to continue.')],link('Sign out ↗','/signout-with-chatgpt?return_to=%2Fassistant-inbox%2F','secondary'));
-    } else { calendarConnected=session.calendarConnected===true;inboxShell();await Promise.all([load(true),loadReview(true),loadNotices(true)]); }
+    } else { calendarConnected=session.calendarConnected===true;emailConnected=session.emailConnected===true;inboxShell();await Promise.all([load(true),loadReview(true),loadNotices(true)]); }
   } catch(error) {
     gate('The inbox is unavailable.',[element('p',error instanceof Error?error.message:'Please try again shortly.')],link('Reload page ↻','/assistant-inbox/','secondary'));
   }

@@ -6,10 +6,10 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 111,
+    "passed": 114,
     "failed": 0,
     "backend_line_coverage_percent": 99.52,
-    "backend_branch_coverage_percent": 89.52,
+    "backend_branch_coverage_percent": 89.34,
     "backend_function_coverage_percent": 97.01,
     "lint": "not configured in package scripts"
   },
@@ -37,6 +37,14 @@
     "private_inbox": "noindex and omitted from public sitemap"
   },
   "browser_checks": {
+    "owner_pending_notification_recovery": {
+      "widths": [1440, 390],
+      "provider": "production-built local Worker with intercepted synthetic Gmail responses; no real mail sent",
+      "one_pending_notification_sent_per_action": true,
+      "uncertain_notifications_have_no_send_button": true,
+      "provider_acceptance_not_described_as_delivery": true,
+      "horizontal_overflow": false
+    },
     "manual_meeting_request_email": {
       "widths": [1440, 390],
       "provider": "production-built local Worker with intercepted synthetic Gmail responses; no real mail sent",

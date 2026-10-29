@@ -670,6 +670,71 @@ test('notification review is owner-only, paginated and excludes contact informat
     assert.equal((await load('bad-cursor')).status,400);
   }finally{session.db.close();}
 });
+test('only the authenticated owner can send one pending request notification, with no replay after an uncertain result',async()=>{
+  const session=await setup();let release;
+  try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+2);date.setUTCHours(12,0,0,0);
+    const saved=await(await handleAssistant(api('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),emailConsent:true},session),session.env)).json();
+    const at=Date.now(),insert=session.db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,?,'request','pending',?,?)");
+    for(const role of ['visitor','owner'])insert.run(crypto.randomUUID(),saved.reference.slice(3),role,at,at);
+    let startedResolve;const started=new Promise(resolve=>{startedResolve=resolve;});const finish=new Promise(resolve=>{release=resolve;});
+    const sent=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{sent.push(message);if(message.to===lead.email){startedResolve();await finish;return {kind:'accepted'};}return {kind:'unknown'};}}};
+    const env={...session.env,ASSISTANT_OWNER_USER_ID:'site-owner-example'};
+    const owner={'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'};
+    const send=(recipientRole,headers=owner,notificationSettings=settings)=>handleAssistant(api('admin/send-pending-notification',{reference:saved.reference,recipientRole},session,headers),env,undefined,provider(),undefined,notificationSettings);
+    const sessionStatus=await(await handleAssistant(new Request('https://nasyrtech.test/api/assistant/admin/session',{headers:owner}),env,undefined,provider(),undefined,settings)).json();
+    assert.equal(sessionStatus.emailConnected,true);
+    assert.equal((await send('visitor',{})).status,401);
+    assert.equal((await send('visitor',{...owner,'oai-authenticated-user-id':'other-user'})).status,403);
+    assert.equal((await send('visitor',{...owner,'X-Assistant-CSRF':'bad'})).status,401);
+    assert.equal((await send('visitor',{...owner,Origin:'https://other.test'})).status,403);
+    assert.equal((await send('visitor',owner,null)).status,503);
+    assert.equal((await send(['visitor'])).status,400);
+    assert.equal(sent.length,0);
+    const first=send('visitor');await started;
+    assert.equal((await send('visitor')).status,409);
+    release();assert.equal((await(await first).json()).state,'accepted');
+    assert.equal((await send('visitor')).status,409);
+    assert.equal((await(await send('owner')).json()).state,'uncertain');
+    assert.equal((await send('owner')).status,409);
+    assert.equal(sent.length,2);assert.match(sent[0].text,/not a confirmed appointment/);
+    assert.equal(session.db.prepare("SELECT state FROM assistant_notifications WHERE booking_id=? AND recipient_role='owner'").get(saved.reference.slice(3)).state,'uncertain');
+  }finally{release?.();session.db.close();}
+});
+test('owner sends only eligible pending notices and rechecks visitor consent',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+2);date.setUTCHours(12,0,0,0);
+    const saved=await(await handleAssistant(api('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),emailConsent:true},session),session.env)).json();
+    const id=saved.reference.slice(3),at=Date.now();
+    session.db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,'owner','request','pending',?,?)").run(crypto.randomUUID(),id,at,at);
+    session.db.prepare('UPDATE assistant_leads SET email_consent=0 WHERE id=?').run(id);
+    let sends=0;const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async()=>{sends++;return {kind:'accepted'};}}};
+    const env={...session.env,ASSISTANT_OWNER_USER_ID:'site-owner-example'};
+    const owner={'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'};
+    const response=await handleAssistant(api('admin/send-pending-notification',{reference:saved.reference,recipientRole:'owner'},session,owner),env,undefined,provider(),undefined,settings);
+    assert.equal((await response.json()).state,'cancelled');assert.equal(sends,0);
+    assert.equal(session.db.prepare('SELECT state FROM assistant_notifications WHERE booking_id=?').get(id).state,'cancelled');
+  }finally{session.db.close();}
+});
+test('owner can submit a pending confirmed-meeting email without duplicating the calendar event',async()=>{
+  const session=await setup();try{
+    const date=new Date();date.setUTCDate(date.getUTCDate()+2);date.setUTCHours(12,0,0,0);const start=date.valueOf();
+    const policy={timeZone:'UTC',windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440})),durationMinutes:30,intervalMinutes:30,minimumNoticeMinutes:0,maximumAdvanceDays:14};
+    let calendarWrites=0;const gateway={busy:async()=>[],insert:async()=>{calendarWrites++;return {kind:'created',conference:'ready',meetUrl:'https://meet.google.com/abc-defg-hij',notifications:'unknown'};}};
+    const scheduling={specialists:{developer:{calendarId:'calendar@example.test',ownerEmail:'owner@example.test',policy,gateway}}};
+    const call=(path,body)=>handleAssistant(api(path,body,session),session.env,undefined,provider(),scheduling);
+    const saved=await(await call('leads',{...lead,timezone:'UTC',preferredTime:date.toISOString().slice(0,16),preferredInstant:start,calendarConsent:true,emailConsent:true})).json();
+    assert.equal((await(await call('book',{reference:saved.reference,specialist:'developer',start,confirm:true})).json()).state,'confirmed');
+    const id=saved.reference.slice(3),at=Date.now();
+    session.db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,'visitor','meeting','pending',?,?)").run(crypto.randomUUID(),id,at,at);
+    const messages=[];const settings={senderAddress:'sender@example.test',ownerAddress:'owner@example.test',gateway:{send:async message=>{messages.push(message);return {kind:'accepted'};}}};
+    const env={...session.env,ASSISTANT_OWNER_USER_ID:'site-owner-example'};
+    const owner={'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'};
+    const send=()=>handleAssistant(api('admin/send-pending-notification',{reference:saved.reference,recipientRole:'visitor'},session,owner),env,undefined,provider(),scheduling,settings);
+    assert.equal((await(await send()).json()).state,'accepted');assert.equal((await send()).status,409);
+    assert.equal(messages.length,1);assert.match(messages[0].text,/meet\.google\.com/);assert.equal(calendarWrites,1);
+  }finally{session.db.close();}
+});
 test('per-IP message cap is enforced before another provider request',async()=>{
   const session=await setup();try{
     let called=0;for(let index=0;index<21;index++){
@@ -704,7 +769,7 @@ test('only the configured signed-in owner can read the inbox',async()=>{
     assert.equal((await handleAssistant(get('leads',{'oai-authenticated-user-id':'site-owner-example'}),env)).status,401);
     assert.equal((await handleAssistant(get('leads',{...valid,'oai-authenticated-user-id':'different-user'}),env)).status,403);
     const state=await(await handleAssistant(get('session',valid),env)).json();
-    assert.deepEqual(state,{signedIn:true,configured:true,authorized:true,calendarConnected:false});
+    assert.deepEqual(state,{signedIn:true,configured:true,authorized:true,calendarConnected:false,emailConnected:false});
     const own=await handleAssistant(get('leads',valid),env);assert.equal(own.status,200);assert.equal((await own.json()).leads[0].email,'visitor@example.test');
     assert.equal(own.headers.get('cache-control'),'private, no-store');
     const unconfigured=await(await handleAssistant(get('session',valid),session.env)).json();

@@ -13,6 +13,7 @@ const policy={
 };
 const bindings={
   OPENAI_API_KEY:'synthetic-provider-credential',
+  ASSISTANT_OWNER_USER_ID:'site-owner-example',
   ASSISTANT_CALENDAR_ENABLED:'true',
   ASSISTANT_GOOGLE_CLIENT_ID:'synthetic-client',
   ASSISTANT_GOOGLE_CLIENT_SECRET:'synthetic-secret',
@@ -154,8 +155,26 @@ try{
   assert.equal((await send('leads',manualLead)).status,200);
   assert.equal(sent.length,4);
   const manualWithoutEmail={...manualLead,idempotencyKey:randomUUID(),emailConsent:false};
-  assert.equal((await send('leads',manualWithoutEmail)).status,201);
+  const noEmailResponse=await send('leads',manualWithoutEmail);
+  assert.equal(noEmailResponse.status,201);
+  const noEmailReceipt=await noEmailResponse.json();
   assert.equal(sent.length,4);
+
+  // Simulate a consented outbox row left pending after an interrupted Worker.
+  // Only the signed-in owner may submit it, and the same row is never replayed.
+  const pendingId=noEmailReceipt.reference.slice(3),at=Date.now();
+  await db.prepare('UPDATE assistant_leads SET email_consent=1 WHERE id=?').bind(pendingId).run();
+  await db.prepare("INSERT INTO assistant_notifications (id,booking_id,recipient_role,kind,state,created_at,updated_at) VALUES (?,?,'visitor','request','pending',?,?)")
+    .bind(randomUUID(),pendingId,at,at).run();
+  const ownerSend=(authenticated)=>mf.dispatchFetch('https://nasyrtech.test/api/assistant/admin/send-pending-notification',{
+    method:'POST',headers:{Origin:'https://nasyrtech.test',Cookie:cookie,'X-Assistant-CSRF':info.csrf,'Content-Type':'application/json',
+      ...(authenticated?{'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'}:{})},
+    body:JSON.stringify({reference:noEmailReceipt.reference,recipientRole:'visitor'}),
+  });
+  assert.equal((await ownerSend(false)).status,401);
+  assert.equal((await(await ownerSend(true)).json()).state,'accepted');
+  assert.equal((await ownerSend(true)).status,409);
+  assert.equal(sent.length,5);assert.equal(writes,2);
 
   const modelResponse=reply=>Response.json({status:'completed',output:[
     {type:'reasoning',summary:[]},
@@ -215,7 +234,7 @@ try{
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
   assert.equal(aiRequests,5);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
-  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking and unconfirmed-request notifications, consent gates, and blocked redirect (synthetic providers only).');
+  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, owner recovery of pending notifications, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
 }

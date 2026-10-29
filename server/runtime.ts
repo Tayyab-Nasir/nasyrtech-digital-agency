@@ -5,9 +5,9 @@ import { bookMeeting, calendarKey, findMeetingSlots, reconcileMeeting } from './
 import { followUpPendingMeeting } from './booking-followup';
 import type { CalendarGateway } from './booking';
 import type { MeetingPolicy } from './google-calendar';
-import { dispatchMeetingNotifications, notificationSettingsReady } from './notifications';
+import { deliverMeetingNotification, dispatchMeetingNotifications, notificationSettingsReady } from './notifications';
 import type { NotificationSettings } from './notifications';
-import { dispatchRequestNotifications, requestQueueStatements } from './request-notifications';
+import { deliverRequestNotification, dispatchRequestNotifications, requestQueueStatements } from './request-notifications';
 import type { ProviderEnv } from './provider';
 import { HttpError, specialists, validateChat, validateLead } from './validation';
 import { catalog, catalogBySlug, specialistFor } from './catalog';
@@ -220,10 +220,10 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
     }
     if (path==='/api/assistant/admin/session' && request.method==='GET') {
       const identity=ownerIdentity(request,env);
-      return json(identity.authorized?{...identity,calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist])))}:identity);
+      return json(identity.authorized?{...identity,calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:notificationSettingsReady(notifications)}:identity);
     }
     if ((request.method==='GET'&&['/api/assistant/admin/leads','/api/assistant/admin/booking-review','/api/assistant/admin/notification-review'].includes(path))
-      ||(request.method==='POST'&&path==='/api/assistant/admin/reconcile')) {
+      ||(request.method==='POST'&&['/api/assistant/admin/reconcile','/api/assistant/admin/send-pending-notification'].includes(path))) {
       const identity=ownerIdentity(request,env);
       if(!identity.authorized){
         await consume(env.DB,`admin-denied:${ip||'no-address'}`,20,900000,now);
@@ -232,6 +232,23 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       if(path==='/api/assistant/admin/leads'&&request.method==='GET')return json(await listOwnerLeads(request,env.DB,now));
       if(path==='/api/assistant/admin/booking-review'&&request.method==='GET')return json(await listBookingReview(request,env.DB,now));
       if(path==='/api/assistant/admin/notification-review'&&request.method==='GET')return json(await listNotificationReview(request,env.DB,now));
+      if(path==='/api/assistant/admin/send-pending-notification'&&request.method==='POST'){
+        if(request.headers.get('Origin')!==new URL(request.url).origin)throw new HttpError(403,'origin_rejected','Please open the studio inbox on the NasyrTech website.');
+        await requireSession(request,env,now);
+        if(!notifications||!notificationSettingsReady(notifications))throw new HttpError(503,'email_unavailable','The studio email sender is not connected yet.');
+        const body=await bodyJSON(request) as Record<string,unknown>;
+        const reference=body&&typeof body==='object'?body.reference:undefined;
+        const recipientRole=body&&typeof body==='object'?body.recipientRole:undefined;
+        if(typeof reference!=='string'||!/^NT-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(reference)||typeof recipientRole!=='string'||!['visitor','owner'].includes(recipientRole))throw new HttpError(400,'invalid_input','Choose a valid pending notification.');
+        await consume(env.DB,'admin-email:owner',30,3600000,now);
+        const row=await env.DB.prepare('SELECT id,kind,state FROM assistant_notifications WHERE booking_id=? AND recipient_role=?')
+          .bind(reference.slice(3).toLowerCase(),recipientRole).first<{id:string;kind:string;state:string}>();
+        if(!row)throw new HttpError(404,'notification_not_found','This notification is no longer available.');
+        if(row.state!=='pending')throw new HttpError(409,'notification_not_pending','This notification is no longer pending. Refresh its status before taking action.');
+        if(row.kind!=='meeting'&&row.kind!=='request')throw new HttpError(409,'notification_unavailable','This notification cannot be sent.');
+        const result=row.kind==='meeting'?await deliverMeetingNotification(env.DB,row.id,notifications):await deliverRequestNotification(env.DB,row.id,notifications);
+        return json(result);
+      }
       if(path==='/api/assistant/admin/reconcile'&&request.method==='POST'){
         if(request.headers.get('Origin')!==new URL(request.url).origin)throw new HttpError(403,'origin_rejected','Please open the studio inbox on the NasyrTech website.');
         await requireSession(request,env,now);
