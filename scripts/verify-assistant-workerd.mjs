@@ -269,6 +269,15 @@ try{
   assert.equal(prompt.store,false);assert.equal(prompt.text.format.strict,true);
   assert(!JSON.stringify(second).includes(bindings.OPENAI_API_KEY));
 
+  aiQueue.push(modelResponse({
+    reply:'There are several ways to redesign a website.',offeringSlugs:['website-design','wordpress-webflow'],
+    suggestions:['List the main issues to fix','Describe your target audience'],nextStep:'packages',specialist:'designer',
+  }));
+  const alternatives=await(await send('chat',{messages:[question],page:'/'})).json();
+  assert.deepEqual(alternatives.offerings.map(item=>item.slug),['website-design','wordpress-webflow']);
+  assert.equal(alternatives.specialist,'developer');
+  assert.deepEqual(alternatives.suggestions,['Compare these options','I’d like to speak with a specialist']);
+
   aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
   const fallback=await send('chat',{messages:conversation,page:'/'});
   assert.equal(fallback.status,200);assert.equal((await fallback.json()).mode,'guide');
@@ -283,7 +292,7 @@ try{
   aiQueue.push(new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}}));
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
-  assert.equal(aiRequests,5);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
+  assert.equal(aiRequests,6);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
   console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, notification recovery, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();

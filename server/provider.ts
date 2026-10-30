@@ -75,7 +75,7 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
 const unsupportedActionClaim=/\b(?:meeting|appointment|call|consultation|booking|slot)\b[\s\S]{0,60}\b(?:booked|scheduled|confirmed|reserved|arranged|all set)\b|\b(?:booked|scheduled|confirmed|reserved|arranged|secured)\b[\s\S]{0,60}\b(?:meeting|appointment|call|consultation|booking|slot)\b|\b(?:email|invitation|invite|confirmation)\b[\s\S]{0,60}\b(?:sent|delivered|emailed)\b|\b(?:sent|delivered|emailed)\b[\s\S]{0,60}\b(?:email|invitation|invite|confirmation)\b|\b(?:request|enquiry|inquiry|form|brief)\b[\s\S]{0,45}\b(?:submitted|received|saved|sent)\b|https?:\/\/meet\.google\.com\//i;
 const directsToHandoff=/\b(?:contact form|request form|book(?:ing)? form|send (?:us|your)|submit (?:your|a)|request (?:a|your)|book (?:a|your)|schedule (?:a|your))\b/i;
 // Chips are messages the visitor sends, not instructions directed at them.
-const assistantDirectedSuggestion=/^(?:please\s+(?:provide|share|tell|specify)\s+(?:the\s+(?:url|address|details?)\s+of\s+)?your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b|let\s+me\s+know\s+what\s+you(?:['’]re|\s+are)\b|share\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b|tell\s+me\s+(?:about\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)|what\s+you(?:['’]re|\s+are))\b|(?:could|can)\s+you\s+(?:share|provide)\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b)/i;
+const assistantDirectedSuggestion=/^(?:please\s+(?:provide|share|tell|specify)\s+(?:the\s+(?:url|address|details?)\s+of\s+)?your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b|let\s+me\s+know\s+what\s+you(?:['’]re|\s+are)\b|(?:list|send|describe|share|provide)\s+(?:the\s+|your\s+)(?:(?:current|main|primary|existing|target)\s+)?(?:url|issues?|audience|website|project|business|goals?|budget|timeline)\b|tell\s+me\s+(?:about\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)|your\s+(?:(?:main|primary|target)\s+)?(?:goals?|audience|budget|timeline)|what\s+you(?:['’]re|\s+are))\b|(?:could|can)\s+you\s+(?:share|provide)\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b)/i;
 
 async function structuredResponse(response:Response,provider:AIProvider):Promise<StructuredReply|null> {
   try {
@@ -183,10 +183,11 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   }
   const contextOffering=selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'';
   const contextItem=contextOffering?catalogBySlug.get(contextOffering):undefined;
+  const family=contextItem?.family||(selected.length>1&&selected.every(item=>item.family===selected[0].family)?selected[0].family:undefined);
   const suggestions=[...new Set(parsed.suggestions.map(item=>item.trim()).filter(item=>item.length>0&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)&&!assistantDirectedSuggestion.test(item)))].slice(0,3);
-  return {reply, offerings:selected, nextStep, specialist:(explicitMeeting&&requestedSpecialist(latest))||(contextItem?specialistFor(contextItem.family):lacksFacts&&!selected.length?'consultant':parsed.specialist),
+  return {reply, offerings:selected, nextStep, specialist:(explicitMeeting&&requestedSpecialist(latest))||(family?specialistFor(family):lacksFacts&&!selected.length?'consultant':parsed.specialist),
     contextOffering,mode:'ai',
-    suggestions:suggestions.length?suggestions:contextItem?['Compare packages','What does this service include?']:['Explore services','Help me compare packages'],
+    suggestions:suggestions.length?suggestions:selected.length>1?['Compare these options','I’d like to speak with a specialist']:contextItem?['Compare packages','What does this service include?']:['Explore services','Help me compare packages'],
     sources:selected.length ? selected.map(({title,href})=>({title,href})) : [{title:'NasyrTech services',href:'/services/'}],
   };
 }

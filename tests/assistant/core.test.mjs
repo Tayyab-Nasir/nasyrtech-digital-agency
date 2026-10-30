@@ -332,6 +332,8 @@ test('service context selects the relevant specialist while an explicit request 
   assert.equal(explicit.nextStep,'meeting');assert.equal(explicit.specialist,'designer');
   const brand=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a new logo'}],'/',provider(modelResult({offeringSlugs:[],nextStep:'question',specialist:'developer'})));
   assert.equal(brand.contextOffering,'logo-design');assert.equal(brand.specialist,'designer');
+  const alternatives=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website'}],'/',provider(modelResult({offeringSlugs:['website-design','wordpress-webflow'],nextStep:'packages',specialist:'designer'})));
+  assert.equal(alternatives.contextOffering,'');assert.deepEqual(alternatives.offerings.map(item=>item.slug),['website-design','wordpress-webflow']);assert.equal(alternatives.specialist,'developer');
 });
 test('suggestion chips are usable visitor messages rather than instructions from the assistant',async()=>{
   const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website'}],'/',provider(modelResult({
@@ -339,6 +341,10 @@ test('suggestion chips are usable visitor messages rather than instructions from
     suggestions:['Please provide the URL of your current website.','Let me know what you’re looking to enhance.'],
   })));
   assert.deepEqual(result.suggestions,['Compare packages','What does this service include?']);
+  for(const suggestions of [['Send the current URL and what isn’t working','Tell me your main goal for the redesign'],['List the main issues to fix','Describe your target audience']]){
+    const alternatives=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website'}],'/',provider(modelResult({offeringSlugs:['website-design','wordpress-webflow'],suggestions})));
+    assert.deepEqual(alternatives.suggestions,['Compare these options','I’d like to speak with a specialist']);
+  }
   const visitor=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website'}],'/',provider(modelResult({suggestions:['Please provide your pricing','Compare packages','Compare packages']})));
   assert.deepEqual(visitor.suggestions,['Please provide your pricing','Compare packages']);
 });
