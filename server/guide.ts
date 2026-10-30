@@ -39,8 +39,10 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
     };
   }
   if (!selected.length) {
-    if(/\b(app|apps|application|applications)\b/i.test(latest))return {...base,reply:'Are you planning a web app, a mobile app, or both?',suggestions:['A web app','A mobile app','Both web and mobile']};
+    if(/\b(app|apps|application|applications)\b/i.test(latest)||/\b(?:appointment|meeting|booking)\b.*\b(?:platform|software|system)\b/i.test(latest))return {...base,reply:'Are you planning a web app, a mobile app, or both?',suggestions:['A web app','A mobile app','Both web and mobile']};
     if(/\b(video|videos|animation)\b/i.test(latest))return {...base,reply:'What kind of video are you planning: an explainer, a 3D product animation, or something else?',suggestions:['An explainer video','A 3D product animation','Motion graphics']};
+    if(/^\s*(?:hi|hello|hey|good\s+(?:morning|afternoon|evening))[\s!.]*$/i.test(latest))return base;
+    if(leadCapture)return {...base,reply:'That may need a closer look. You can request a discussion with a consultant and share your details in the form.',nextStep:'meeting',suggestions:[]};
     return base;
   }
   const item = selected[0];

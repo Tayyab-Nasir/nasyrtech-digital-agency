@@ -58,7 +58,7 @@ const aliases: [RegExp, string, number][] = [
   [/\b(2d animation)\b/i, '2d-animation', 20],
   [/\b(game|gaming|unity|unreal)\b/i, 'game-development', 10],
 ];
-const stopWords = new Set('the and for with what how can need want your our have a an i my me to of is do does you it that on in are please price pricing package cost compare comparison difference include included includes feature deliverable option plan this these those tell more about which should would could how much looking looking like need help new existing current project service company business design development develop build create make process'.split(' '));
+const stopWords = new Set('the and for with what how can need want your our have a an i my me to of is do does you it that on in are please price pricing package cost compare comparison difference include included includes feature deliverable option plan this these those tell more about which should would could how much looking looking like need help new existing current project service company business design development develop build create make process technical'.split(' '));
 function normalise(value:string) {
   return value.toLowerCase().replace(/\be[\s-]?commerce\b/g,'ecommerce').replace(/\bwhats[\s-]+app\b/g,'whatsapp').replace(/[^a-z0-9]+/g,' ').trim();
 }

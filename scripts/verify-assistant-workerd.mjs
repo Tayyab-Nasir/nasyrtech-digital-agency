@@ -300,6 +300,11 @@ try{
   assert.equal(inventoryGuide.mode,'guide');assert.equal(inventoryGuide.offerings[0].slug,'inventory-automation');
 
   aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
+  const unknown=await(await send('chat',{messages:[{role:'user',content:'I have a complex technical question'}],page:'/'})).json();
+  assert.equal(unknown.mode,'guide');assert.equal(unknown.nextStep,'meeting');assert.equal(unknown.specialist,'consultant');
+  assert.match(unknown.reply,/consultant/i);assert.deepEqual(unknown.offerings,[]);
+
+  aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
   const fallback=await send('chat',{messages:conversation,page:'/'});
   assert.equal(fallback.status,200);assert.equal((await fallback.json()).mode,'guide');
   aiQueue.push(modelResponse({
@@ -313,7 +318,7 @@ try{
   aiQueue.push(new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}}));
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
-  assert.equal(aiRequests,10);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
+  assert.equal(aiRequests,11);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
   console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, notification recovery, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();

@@ -172,6 +172,18 @@ test('general questions use the published FAQs instead of unrelated service card
   const following=answerGuide([{role:'user',content:'I need a website redesign'},{role:'assistant',content:'What would you like to improve?'},{role:'user',content:'How do I start a project?'}],'/');
   assert.equal(following.contextOffering,'website-design');assert.equal(following.specialist,'developer');
 });
+test('unmatched technical questions invite a consultant when requests are available',()=>{
+  const question='I have a complex technical question';
+  assert.deepEqual(catalogModule.retrieveCatalog(question),[]);
+  const reply=answerGuide([{role:'user',content:question}],'/');
+  assert.equal(reply.nextStep,'meeting');assert.equal(reply.specialist,'consultant');
+  assert.match(reply.reply,/consultant/i);assert.match(reply.reply,/form/i);assert.deepEqual(reply.offerings,[]);
+  const unavailable=answerGuide([{role:'user',content:question}],'/',false,false);
+  assert.notEqual(unavailable.nextStep,'meeting');assert.doesNotMatch(unavailable.reply,/using the form/i);
+  assert.equal(answerGuide([{role:'user',content:'Hello!'}],'/').nextStep,'question');
+  const prompt=buildPrompt([{role:'user',content:question}],'/');
+  assert.match(prompt.instructions,/complex or highly technical/i);assert.match(prompt.instructions,/consultant/i);
+});
 test('specific service, price and automation requests do not become generic FAQs',()=>{
   for(const question of ['How does your business process automation work?','What is the starting cost for a website?','What is the design process and cost of a website?','Can you redesign my website in Australia?','Do you work with us?'])assert.equal(findSiteAnswer(question),undefined,question);
   assert.equal(answerGuide([{role:'user',content:'How does your business process automation work?'}],'/').offerings[0]?.slug,'business-process-automation');
