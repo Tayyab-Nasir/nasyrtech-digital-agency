@@ -9,7 +9,7 @@
     "passed": 119,
     "failed": 0,
     "backend_line_coverage_percent": 99.53,
-    "backend_branch_coverage_percent": 89.72,
+    "backend_branch_coverage_percent": 89.58,
     "backend_function_coverage_percent": 96.57,
     "lint": "not configured in package scripts"
   },
@@ -37,6 +37,16 @@
     "private_inbox": "noindex and omitted from public sitemap"
   },
   "browser_checks": {
+    "full_package_comparison": {
+      "widths": [1440, 390],
+      "provider": "production-built local Worker with synthetic AI responses; no real provider calls",
+      "all_three_plans_show_catalog_scope_and_inclusions": true,
+      "timing_revisions_and_exclusions_visible": true,
+      "selection_carries_to_correct_service_and_specialist": true,
+      "selected_plan_preserved_on_return_to_conversation": true,
+      "horizontal_overflow": false,
+      "page_errors": 0
+    },
     "project_enquiry_email": {
       "widths": [1440, 390],
       "provider": "production-built local Worker with intercepted synthetic Gmail responses; no real mail sent",

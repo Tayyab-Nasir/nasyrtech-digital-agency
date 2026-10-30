@@ -13,6 +13,10 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
   `src/content.ts` and `src/pricing-data.ts`: 85 offerings and 255 scoped USD plans.
   Package cards and comparison rows display source data. Explicit package questions
   and generated currency references get a neutral, catalog-backed response.
+- An expanded package comparison shows each plan's price, billing period, scope,
+  inclusions, timing, review rounds and exclusions. Selecting a package focuses its
+  details and carries it into the enquiry form; returning to the conversation keeps
+  that selection.
 - Current service requests take priority over an unrelated page; follow-up questions
   use the most recent service discussed. Ambiguous app or video requests prompt for
   more detail, and model-selected offerings outside the retrieved context are not

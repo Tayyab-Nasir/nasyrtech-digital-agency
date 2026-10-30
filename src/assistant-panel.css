@@ -71,13 +71,15 @@
 .nt-package summary{cursor:pointer;color:#4d5975}
 .nt-package details p{margin:8px 0;line-height:1.6}
 .nt-package .nt-compare{margin:8px 0 0;padding-bottom:3px}
-.nt-package .nt-compare-list{display:grid;gap:4px;margin:10px 0 4px}
-.nt-package .nt-compare-list li{display:block}
-.nt-compare-list button{display:block;width:100%;padding:9px;text-align:left;background:#f4f6fc;border-radius:3px}
-.nt-compare-list button:hover{background:#e9edff}
-.nt-compare-list button span{display:flex;justify-content:space-between;gap:6px;color:#1a2750;font-size:11px}
-.nt-compare-list button :is(strong,b){font-weight:600}
-.nt-compare-list button small{display:block;margin-top:4px;color:#69758c;font-size:11px;line-height:1.5}
+.nt-package .nt-compare-list{display:grid;gap:8px;margin:10px 0 4px;padding:0;list-style:none}
+.nt-package .nt-compare-list>li{display:block;padding:11px;background:#f4f6fc;border-radius:4px}
+.nt-compare-heading{display:flex;justify-content:space-between;gap:8px;color:#1a2750}
+.nt-compare-heading :is(strong,b){font-weight:600}
+.nt-package .nt-compare-features{gap:5px;margin:9px 0}
+.nt-package .nt-compare-features li{display:flex;color:#4b5367}
+.nt-compare-select{color:#2447ff;border-bottom:1px solid #a7b3ff;padding:5px 0;font-size:11px;text-align:left}
+.nt-compare-select:hover{color:#152fbf;border-color:#2447ff}
+.nt-compare-note{font-size:10px;color:#69758c}
 .nt-package-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
 .nt-package-actions>button{padding:9px 10px;background:#2447ff;color:white;display:flex;align-items:center;gap:6px;font-size:10px;border-radius:3px}
 .nt-package-actions>a{font-size:9px;color:#69758c;border-bottom:1px solid #c9cfdf}

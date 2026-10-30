@@ -61,18 +61,38 @@ function saveFile(name:string, value:unknown) {
   const a=document.createElement('a');a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),500);
 }
 
-function PackageCard({item,onChoose}:{item:AssistantOffering;onChoose:(item:AssistantOffering,plan:string)=>void}) {
-  const [active,setActive]=useState(0);
+function PackageCard({item,onChoose,selectedPlan}:{item:AssistantOffering;onChoose:(item:AssistantOffering,plan:string)=>void;selectedPlan?:string}) {
+  const [active,setActive]=useState(()=>Math.max(0,item.plans.findIndex(plan=>plan.name===selectedPlan)));
+  const comparison=useRef<HTMLDetailsElement>(null);
+  const packageTabs=useRef<(HTMLButtonElement|null)[]>([]);
+  const sharedNote=item.plans.every(option=>option.note===item.plans[0].note);
+  function viewPlan(index:number) {
+    setActive(index);
+    if(comparison.current)comparison.current.open=false;
+    requestAnimationFrame(()=>packageTabs.current[index]?.focus({preventScroll:true}));
+  }
   const plan=item.plans[active];
   return <section className="nt-package" aria-label={`${item.title} packages`}>
     <a className="nt-package-title" href={item.href}>{item.title}<ArrowUpRight size={15}/></a>
     <div className="nt-package-tabs" role="group" aria-label={`Choose a ${item.title} package to compare`}>
-      {item.plans.map((p,index)=><button key={p.name} onClick={()=>setActive(index)} aria-pressed={active===index}>{p.name}</button>)}
+      {item.plans.map((p,index)=><button key={p.name} ref={node=>{packageTabs.current[index]=node;}} onClick={()=>setActive(index)} aria-pressed={active===index}>{p.name}</button>)}
     </div>
     <div className="nt-package-detail">
       <p className="nt-price"><strong>${plan.price.toLocaleString('en-US')}</strong><span>USD · {plan.billing==='month'?'per month':plan.billing==='setup'?'one-time setup':'one-time project'}</span></p>
       <p className="nt-package-summary">{plan.summary}</p>
-      <details className="nt-compare" onToggle={event=>{const details=event.currentTarget;if(details.open)requestAnimationFrame(()=>details.querySelector('ul')?.scrollIntoView({block:'nearest',inline:'nearest'}));}}><summary>Compare all three packages</summary><ul className="nt-compare-list">{item.plans.map((option,index)=><li key={option.name}><button onClick={()=>setActive(index)}><span><strong>{option.name}</strong><b>${option.price.toLocaleString('en-US')}</b></span><small>{option.summary} · {option.billing==='month'?'per month':option.billing==='setup'?'one-time setup':'one-time project'}</small></button></li>)}</ul></details>
+      <details ref={comparison} className="nt-compare" onToggle={event=>{const details=event.currentTarget;if(details.open)requestAnimationFrame(()=>details.querySelector('ol')?.scrollIntoView({block:'nearest',inline:'nearest'}));}}>
+        <summary>Compare all three packages</summary>
+        <p>Compare the published scope and inclusions for each option.</p>
+        <ol className="nt-compare-list">{item.plans.map((option,index)=><li key={option.name}>
+          <div className="nt-compare-heading"><strong>{option.name}</strong><b>${option.price.toLocaleString('en-US')}</b></div>
+          <p>{option.summary} · {option.billing==='month'?'per month':option.billing==='setup'?'one-time setup':'one-time project'}</p>
+          <ul className="nt-compare-features" aria-label={`${option.name} inclusions`}>{option.features.map(feature=><li key={feature}><Check size={13}/><span>{feature}</span></li>)}</ul>
+          <p>{option.delivery} · {option.revisions}</p>
+          {!sharedNote&&<p>{option.note}</p>}
+          <button className="nt-compare-select" onClick={()=>viewPlan(index)}>View {option.name} package</button>
+        </li>)}</ol>
+        {sharedNote&&<p className="nt-compare-note">Applies to all packages: {item.plans[0].note}</p>}
+      </details>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={13}/><span>{feature}</span></li>)}</ul>
       <details><summary>Timing, revisions & exclusions</summary><p>{plan.delivery}. {plan.revisions}</p><p>{plan.note}</p></details>
       <div className="nt-package-actions"><button onClick={()=>onChoose(item,plan.name)}>Discuss {plan.name}<ArrowUpRight size={15}/></button><a href={item.pricingHref}>Full comparison</a></div>
@@ -290,7 +310,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
       {mode==='chat'&&usingGuide&&<div className="nt-setup-notice" role="status">{config?.aiAvailable?'AI replies are temporarily unavailable. Our guided service and package finder can still help.':'AI replies are being connected. For now, use our guided service and package finder or send a project request.'}</div>}
       {mode==='chat'?<>
         {!messages.length&&<div className="nt-welcome"><span className="nt-eyebrow">CREATIVE THINKING. CLEAR DIRECTION.</span><h2>Good questions.<br/><span>Better next steps.</span></h2><p>I'm NasyrTech's {config&&!usingGuide?'AI assistant':'studio guide'}. Tell me what you're working on. I'll help you explore services, compare packages, or reach the right specialist.</p><div className="nt-starters">{starterPrompts.map(text=><button disabled={pending} key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={17}/></button>)}</div><span className="nt-welcome-foot"><Sparkle size={14}/> Branding, digital, motion & AI. Connected.</span></div>}
-        <div className="nt-messages" aria-label="Conversation">{messages.map(message=><article className={`nt-message nt-message-${message.role}`} key={message.id}><span className="nt-message-author">{message.role==='user'?'YOU':message.result?.mode==='guide'?'NASYRTECH · GUIDE':'NASYRTECH · AI'}</span><p>{message.text}</p>{message.result?.offerings.map(item=><PackageCard key={item.slug} item={item} onChoose={(offering,plan)=>handoff(false,offering,plan)}/>)}{message.result?.sources&&<div className="nt-sources">{message.result.sources.map(source=><a key={source.href} href={source.href}>{source.title}<ArrowUpRight size={12}/></a>)}</div>}</article>)}</div>
+        <div className="nt-messages" aria-label="Conversation">{messages.map(message=><article className={`nt-message nt-message-${message.role}`} key={message.id}><span className="nt-message-author">{message.role==='user'?'YOU':message.result?.mode==='guide'?'NASYRTECH · GUIDE':'NASYRTECH · AI'}</span><p>{message.text}</p>{message.result?.offerings.map(item=><PackageCard key={item.slug} item={item} selectedPlan={selection.offering===item.slug?selection.plan:undefined} onChoose={(offering,plan)=>handoff(false,offering,plan)}/>)}{message.result?.sources&&<div className="nt-sources">{message.result.sources.map(source=><a key={source.href} href={source.href}>{source.title}<ArrowUpRight size={12}/></a>)}</div>}</article>)}</div>
         {pending&&<div className="nt-thinking" role="status"><i/><i/><i/><span>Finding the right direction…</span></div>}
         {last?.result&&!pending&&<div className="nt-followups">{last.result.suggestions.map(text=><button key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={13}/></button>)}{['meeting','handoff'].includes(last.result.nextStep)&&<button className="nt-followup-primary" onClick={()=>handoff(last.result?.nextStep==='meeting')}><CalendarBlank size={16}/>{last.result.nextStep==='meeting'?'Request a discussion':'Start a project'}</button>}</div>}
         {error&&<div className="nt-error" role="alert"><p>{error}</p>{last?.role==='user'?<button disabled={pending} onClick={()=>send(last.text,true)}>Retry message</button>:<button onClick={()=>{setError('');connect().catch(reason=>setError(reason.message));}}>Reconnect</button>}<a href="/contact/">Open contact page<ArrowUpRight size={13}/></a></div>}
