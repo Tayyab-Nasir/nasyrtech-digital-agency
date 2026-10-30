@@ -6,12 +6,35 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 119,
+    "passed": 130,
     "failed": 0,
-    "backend_line_coverage_percent": 99.53,
-    "backend_branch_coverage_percent": 89.58,
-    "backend_function_coverage_percent": 96.57,
+    "backend_line_coverage_percent": 99.44,
+    "backend_branch_coverage_percent": 90.05,
+    "backend_function_coverage_percent": 96.70,
     "lint": "not configured in package scripts"
+  },
+  "openrouter_live": {
+    "environment": "direct local server provider test with a synthetic website redesign enquiry",
+    "model_route": "openrouter/free with zero price ceilings and provider data-collection filter",
+    "http_status": 200,
+    "ai_reply": true,
+    "matching_published_website_plans": 3,
+    "backup_key_status": "OpenRouter rejected the additional key with HTTP 401; disabled in local .env",
+    "backup_retry": "synthetically verified, free-only and bounded; keys on the same account share quota",
+    "real_fallback_exercise": "A synthetic enquiry received 401 from the rejected key and 200 from the working primary when temporarily used as the fallback",
+    "local_browser": "Vite Worker served a real AI reply and all three published website packages; privacy notice identifies OpenRouter, its model providers and Groq",
+    "hosted_ai_verified": false,
+    "credential": "stored locally in ignored .env; rotate before production because it was shared in chat"
+  },
+  "groq_live": {
+    "environment": "direct local server provider test with synthetic website redesign enquiries",
+    "model": "openai/gpt-oss-20b",
+    "owner_confirmed_plan": "Groq Free",
+    "http_status": 200,
+    "matching_published_website_plans": 3,
+    "cross_provider_fallback": "OpenRouter 401 followed by a Groq 200 for a synthetic enquiry",
+    "hosted_ai_verified": false,
+    "credential": "stored in ignored local .env; rotate before production because it was shared in chat"
   },
   "catalog": {
     "service_pages_checked": 85,
@@ -37,6 +60,14 @@
     "private_inbox": "noindex and omitted from public sitemap"
   },
   "browser_checks": {
+    "booking_resume": {
+      "environment": "production-built local Worker, isolated D1, synthetic Google Calendar; all external traffic blocked",
+      "pending_booking_survives_reload": true,
+      "minimized_ready_notification": true,
+      "restored_status_and_meet_link_visible": true,
+      "synthetic_calendar_writes": 1,
+      "real_meetings_or_emails": 0
+    },
     "full_package_comparison": {
       "widths": [1440, 390],
       "provider": "production-built local Worker with synthetic AI responses; no real provider calls",
@@ -440,8 +471,7 @@
     "real_emails_sent": 0
   },
   "remaining": [
-    "The provided OpenAI key returned credit_balance_exhausted; no successful AI reply was obtained and the key was not saved. Resolve API billing and retry securely before configuring the hosted secret.",
-    "Configure the OpenAI key in the Site runtime and verify real provider responses, limits and errors.",
+    "Rotate the OpenRouter and Groq keys that were shared in chat, configure replacements as Site runtime secrets, and verify real hosted provider responses, limits and errors.",
     "Verify Sites strips forged identity headers and denies unauthorized users before enabling the owner inbox.",
     "Configure the Site-specific owner ID, or use the authenticated Sites database viewer for submitted enquiries.",
     "Owner email and business Google Calendar details are deferred. Calendar and optional Gmail adapters remain disabled until real authorization, canonical calendars, business hours, manual recovery and hosted verification are complete. Decide whether extra emails would duplicate Google invitations. Background follow-up is best effort, not a durable scheduled job.",
@@ -465,6 +495,6 @@
     "synthetic_ai_quota_fallback_and_recovery": true,
     "traffic_triggered_pending_notification_recovery": true,
     "google_worker_redirect_compatibility_fix": "Manual redirects; non-success responses fail closed",
-    "hosted_or_real_provider_verification": false
+    "hosted_provider_verification": false
   }
 }

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowUp, ArrowUpRight, ArrowLeft, Minus, ArrowCounterClockwise, CalendarBlank, Check, CheckCircle, WarningCircle, DownloadSimple, Trash, ShieldCheck, Sparkle } from '@phosphor-icons/react';
 import { BrandLogo } from './BrandLogo';
-import { conversationLifetime, conversationStorageKey as storageKey } from './assistant-storage';
+import { clearPendingBooking, conversationLifetime, conversationStorageKey as storageKey, readPendingBooking, savePendingBooking } from './assistant-storage';
+import type { PendingBooking } from './assistant-storage';
 import { chatPageContext } from './assistant-page-context';
 import type { AssistantConfig, AssistantOffering, AssistantReply, ChatTurn, LeadInput, LeadReceipt, MeetingBookingView, MeetingSlot, Specialist } from '../shared/assistant';
 import './assistant-panel.css';
@@ -103,6 +104,8 @@ function PackageCard({item,onChoose,selectedPlan}:{item:AssistantOffering;onChoo
 export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;onMinimize:()=>void;onUnread:()=>void}) {
   const [config,setConfig]=useState<AssistantConfig|null>(null);
   const [restored]=useState(restore);
+  const [restoredBooking]=useState(readPendingBooking);
+  const [wasResumed,setWasResumed]=useState(Boolean(restoredBooking));
   const [messages,setMessages]=useState<Message[]>(restored.messages);
   const persistedMessages=useRef(messages);
   const savedAt=useRef(restored.savedAt);
@@ -110,10 +113,11 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const [pending,setPending]=useState(false);
   const [error,setError]=useState('');
   const [requestChanged,setRequestChanged]=useState(false);
-  const [mode,setMode]=useState<'chat'|'form'|'receipt'>('chat');
+  const [priorBooking,setPriorBooking]=useState<PendingBooking|null>(null);
+  const [mode,setMode]=useState<'chat'|'form'|'receipt'>(restoredBooking?'receipt':'chat');
   const [meeting,setMeeting]=useState(false);
   const [selection,setSelection]=useState(()=>restoredSelection(messages));
-  const [receipt,setReceipt]=useState<LeadReceipt|null>(null);
+  const [receipt,setReceipt]=useState<LeadReceipt|null>(restoredBooking?{reference:restoredBooking.reference,status:'meeting_requested',message:'Your meeting request was saved. Check its status before trying to book another time.'}:null);
   const [submitted,setSubmitted]=useState<LeadInput|null>(null);
   const [retryReference,setRetryReference]=useState('');
   const [deleted,setDeleted]=useState(false);
@@ -125,8 +129,8 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const [slotsTruncated,setSlotsTruncated]=useState(false);
   const [slotStart,setSlotStart]=useState('');
   const [manualTime,setManualTime]=useState(false);
-  const [booking,setBooking]=useState<MeetingBookingView|null>(null);
-  const [bookingChoice,setBookingChoice]=useState<{start:number;specialist:Specialist}|null>(null);
+  const [booking,setBooking]=useState<MeetingBookingView|null>(restoredBooking?{state:'uncertain'}:null);
+  const [bookingChoice,setBookingChoice]=useState<{start:number;specialist:Specialist}|null>(restoredBooking?{start:restoredBooking.start,specialist:restoredBooking.specialist}:null);
   const scroll=useRef<HTMLDivElement>(null);
   const composer=useRef<HTMLTextAreaElement>(null);
   const formError=useRef<HTMLDivElement>(null);
@@ -179,11 +183,11 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   useEffect(()=>{
     if(mode!=='form'||!error)return;
     const frame=requestAnimationFrame(()=>{
-      if(requestChanged)formError.current?.querySelector('button')?.focus({preventScroll:true});
+      if(requestChanged||priorBooking)formError.current?.querySelector('button')?.focus({preventScroll:true});
       formError.current?.scrollIntoView({block:'nearest'});
     });
     return()=>cancelAnimationFrame(frame);
-  },[error,mode,requestChanged]);
+  },[error,mode,requestChanged,priorBooking]);
   async function connect() {
     const response=await fetch('/api/assistant/config',{credentials:'same-origin',cache:'no-store'});
     const data=await response.json();
@@ -225,6 +229,11 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     schedule();
     return()=>{active=false;if(timer!==undefined)window.clearTimeout(timer);};
   },[mode,receipt?.reference,bookingChoice?.start,bookingChoice?.specialist,booking?.state,booking?.conference,config?.csrf]);
+  useEffect(()=>{
+    if(!open||!booking||!receipt)return;
+    if((booking.state==='confirmed'&&booking.conference==='ready'&&safeMeetUrl(booking.meetUrl))
+      ||['cancelled','rejected','unavailable','expired','slot_unavailable'].includes(booking.state))clearPendingBooking(receipt.reference);
+  },[open,receipt?.reference,booking?.state,booking?.conference,booking?.meetUrl]);
   async function send(text:string,retry=false) {
     if(busy.current||!text.trim())return;
     busy.current=true;setPending(true);setError('');
@@ -234,7 +243,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
       const result=await request('chat',{messages:next.slice(-15).map(({role,text:content})=>({role,content})),page:chatPageContext(location.pathname,location.search)}) as AssistantReply;
       if(!mounted.current)return;
       // An AI reply proves the provider is configured. A guided fallback does
-      // not: later messages may still be sent to OpenAI when it recovers.
+      // not: later messages may still be sent to the configured provider when it recovers.
       setConfig(previous=>previous&&result.mode==='ai'?{...previous,aiAvailable:true}:previous);
       setMessages([...next,{id:crypto.randomUUID(),role:'assistant',text:result.reply,result}]);
       setSelection(previous=>{const offering=result.contextOffering??(result.offerings.length===1?result.offerings[0]?.slug:'')??'';return {offering,plan:offering&&offering===previous.offering?previous.plan:'',specialist:result.specialist};});
@@ -243,7 +252,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     finally{busy.current=false;if(mounted.current)setPending(false);}
   }
   const handoff=(wantMeeting:boolean,item?:AssistantOffering,plan='')=>{
-    setError('');setRequestChanged(false);setRetryReference('');setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
+    setError('');setRequestChanged(false);setPriorBooking(null);setRetryReference('');setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
     setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);setBooking(null);setBookingChoice(null);
     if(item)setSelection({offering:item.slug,plan,specialist:config?.offerings.find(offering=>offering.slug===item.slug)?.specialist||'consultant'});
     if(scroll.current)scroll.current.scrollTop=0;
@@ -268,11 +277,18 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     finally{busy.current=false;setPending(false);}
   }
   function chooseAnotherTime(){
-    if(!receipt||!submitted||!booking||!['rejected','unavailable','expired','cancelled','slot_unavailable'].includes(booking.state))return;
-    setRetryReference(receipt.reference);setSelection({offering:submitted.offering,plan:submitted.plan,specialist:submitted.specialist});
-    setTimezone(submitted.timezone);setError('');setRequestChanged(false);setMeeting(true);setMode('form');
+    if(!receipt||!booking||!['rejected','unavailable','expired','cancelled','slot_unavailable'].includes(booking.state))return;
+    setRetryReference(receipt.reference);setSelection(submitted?{offering:submitted.offering,plan:submitted.plan,specialist:submitted.specialist}:{...selection,specialist:bookingChoice?.specialist||'consultant'});
+    if(submitted)setTimezone(submitted.timezone);setError('');setRequestChanged(false);setMeeting(true);setMode('form');
     setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();
     if(scroll.current)scroll.current.scrollTop=0;
+  }
+  function returnToPriorBooking(){
+    const prior=readPendingBooking();
+    if(!prior){setPriorBooking(null);setError('The earlier booking check has expired. You can continue with a new request.');return;}
+    setReceipt({reference:prior.reference,status:'meeting_requested',message:'Your meeting request was saved. Check its status before trying to book another time.'});
+    setSubmitted(null);setBookingChoice({start:prior.start,specialist:prior.specialist});setBooking({state:'uncertain'});
+    setWasResumed(true);setPriorBooking(null);setError('');setMode('receipt');
   }
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(busy.current||requestChanged)return;
@@ -280,13 +296,17 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     const selected=useSlots?Number(slotStart):NaN;
     const preferredTime=useSlots?localTime(selected,timezone):meeting?String(form.get('preferredTime')||''):'';
     if(useSlots&&(!slotStart||!slots.some(slot=>slot.start===selected)||!preferredTime)){setError('Choose an available time and a valid time zone.');return;}
+    const prior=useSlots?readPendingBooking():null;
+    if(prior){setPriorBooking(prior);setError('An earlier booking is still being checked. Check its status before booking another time.');return;}
+    setPriorBooking(null);
     const accepted=form.get('consent')==='on';
     const lead={...Object.fromEntries(form.entries()),offering:selection.offering,plan:selection.plan,specialist:selection.specialist,timezone,consent:accepted,calendarConsent:useSlots&&form.get('calendarConsent')==='on',emailConsent:Boolean(config?.emailConnected)&&form.get('emailConsent')==='on',preferredTime,preferredInstant:useSlots?selected:null,idempotencyKey:formKey.current} as LeadInput;
     busy.current=true;setPending(true);setError('');
     try{
-      const result=await request('leads',lead) as LeadReceipt;setReceipt(result);setSubmitted(lead);setDeleted(false);
+      const result=await request('leads',lead) as LeadReceipt;setReceipt(result);setSubmitted(lead);setDeleted(false);setWasResumed(false);
       if(useSlots){
         const choice={start:selected,specialist:selection.specialist};setBookingChoice(choice);
+        savePendingBooking(result.reference,choice.start,choice.specialist);
         try{setBooking(await request('book',{reference:result.reference,...choice,confirm:true}) as MeetingBookingView);}
         catch{setBooking({state:'uncertain'});}
       }else{setBooking(null);setBookingChoice(null);}
@@ -303,9 +323,9 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const usingGuide=Boolean(config&&(!config.aiAvailable||latestReply?.mode==='guide'));
   const meetUrl=safeMeetUrl(booking?.meetUrl);
   return <section id="nt-assistant-panel" className="nt-panel" role="dialog" aria-label="NasyrTech studio assistant" hidden={!open} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onMinimize();}}}>
-    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?usingGuide?'Studio guide':'AI studio assistant':'Studio assistant'}</p></div><button onClick={()=>{if(!pending){setMessages([]);setMode('chat');setError('');setRequestChanged(false);setRetryReference('');setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
+    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?usingGuide?'Studio guide':'AI studio assistant':'Studio assistant'}</p></div><button onClick={()=>{if(!pending){clearPendingBooking();setWasResumed(false);setMessages([]);setMode('chat');setError('');setRequestChanged(false);setRetryReference('');setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
     <div className="nt-panel-nav"><span>{mode==='chat'?'YOUR IDEA. OUR NEXT CONVERSATION.':mode==='form'?'A LITTLE CONTEXT GOES A LONG WAY.':'YOUR NEXT STEP.'}</span><button onClick={()=>setPrivacy(!privacy)} aria-expanded={privacy} aria-label="Chat privacy information"><ShieldCheck size={17}/></button></div>
-    {privacy&&<div className="nt-privacy"><strong>You choose what to share.</strong><p>Chat messages may be sent to OpenAI when AI replies are enabled, including if a guided reply follows an interruption. Guided replies use our service catalog. This tab can restore your chat, including anything you type, for up to 30 minutes after your last message; New conversation clears it. The studio receives the details in your request form only when you submit it. No payment details or passwords, please.</p><button onClick={()=>setPrivacy(false)}>Got it</button></div>}
+    {privacy&&<div className="nt-privacy"><strong>You choose what to share.</strong><p>When AI replies are enabled, chat messages may be sent to {config?.aiProvider==='openai'?'OpenAI':config?.aiProvider==='groq'?'Groq':config?.groqFallbackAvailable?'OpenRouter, its model providers, and Groq':'OpenRouter and its model providers'}, including if a guided reply follows an interruption. Guided replies use our service catalog. This tab can restore your chat, including anything you type, for up to 30 minutes after your last message. A pending booking reference and selected time may also be kept here for up to 30 minutes to check its status. New conversation clears both. The studio receives the details in your request form only when you submit it. No payment details or passwords, please.</p><button onClick={()=>setPrivacy(false)}>Got it</button></div>}
     <div className="nt-panel-scroll" ref={scroll} data-native-scroll>
       {mode==='chat'&&usingGuide&&<div className="nt-setup-notice" role="status">{config?.aiAvailable?'AI replies are temporarily unavailable. Our guided service and package finder can still help.':'AI replies are being connected. For now, use our guided service and package finder or send a project request.'}</div>}
       {mode==='chat'?<>
@@ -344,20 +364,21 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
           {useSlots&&<label className="nt-checkbox nt-consent"><input type="checkbox" name="calendarConsent" required/><span>I agree to share my email, selected service and specialist with Google Calendar to request meeting invitations.</span></label>}
           {config?.emailConnected&&<label className="nt-checkbox nt-consent" key={useSlots?'booking-email':meeting?'meeting-request-email':'project-email'}><input type="checkbox" name="emailConsent"/><span>{useSlots?'I’d also like meeting notifications via Gmail and agree to my contact and project details being sent to the studio. (Optional)':meeting?'Email me a copy of this meeting request via Gmail and share my contact and project details with the studio by email. (Optional)':'Email me an acknowledgement via Gmail and share my contact and project details with the studio by email. (Optional)'}</span></label>}
           <div className="nt-form-note"><ShieldCheck size={16}/><p>{useSlots?'Selecting Book meeting submits your project request and attempts to reserve this time. Invitations are requested through Google Calendar.':'Your request will be saved; no appointment or email delivery is confirmed here.'}</p></div>
-          {error&&<div ref={formError} className="nt-error" role="alert"><p>{error}</p>{requestChanged&&<button type="button" onClick={()=>{formKey.current=crypto.randomUUID();setRequestChanged(false);setError('');requestAnimationFrame(()=>formSubmit.current?.focus());}}>Keep these details for a new request</button>}</div>}
+          {error&&<div ref={formError} className="nt-error" role="alert"><p>{error}</p>{requestChanged&&<button type="button" onClick={()=>{formKey.current=crypto.randomUUID();setRequestChanged(false);setError('');requestAnimationFrame(()=>formSubmit.current?.focus());}}>Keep these details for a new request</button>}{priorBooking&&<button type="button" onClick={returnToPriorBooking}>Check earlier booking</button>}</div>}
           <button ref={formSubmit} type="submit" className="nt-primary" disabled={pending||requestChanged||!config?.leadCapture||(useSlots&&!slotStart)}>{pending?'Saving your request…':useSlots?'Book meeting':meeting?'Send meeting request':'Send project enquiry'}<ArrowUpRight size={18}/></button>
         </form>
       </>:<div className="nt-receipt">
         <span className="nt-receipt-icon">{!deleted&&booking?.state==='cancelled'?<WarningCircle size={40} weight="light"/>:<CheckCircle size={40} weight="light"/>}</span><span className="nt-eyebrow">{deleted?'REQUEST REMOVED':booking?.state==='cancelled'?'MEETING UPDATE':'REQUEST SAVED'}</span>
         <h2>{deleted?'You’re in control.':booking?.state==='cancelled'?'Let’s take another look.':'A good start.'}</h2>
+        {wasResumed&&!deleted&&<p>We restored a recent booking check in this tab. Check its status before requesting another time.</p>}
         <p>{deleted?'Your submitted request was removed from our enquiry records.':booking?bookingMessage(booking):receipt?.message}</p>
         {!deleted&&<>
           {meetUrl&&booking?.state==='confirmed'&&<a className="nt-meet-link" href={meetUrl} target="_blank" rel="noopener noreferrer">Open Google Meet<ArrowUpRight size={15}/></a>}
           {bookingChoice&&booking&&['held','submitting','uncertain','confirmed','not_found'].includes(booking.state)&&!(booking.conference==='ready'&&meetUrl)&&<button className="nt-slots-link nt-status-check" disabled={pending} onClick={refreshBooking}>{pending?'Checking…':'Check booking status'}</button>}
           {bookingChoice&&booking&&['rejected','unavailable','expired','cancelled','slot_unavailable'].includes(booking.state)&&<button className="nt-retry-action" disabled={pending} onClick={chooseAnotherTime}>Choose another time<ArrowUpRight size={15}/></button>}
-          <code>{receipt?.reference}</code><button className="nt-primary" onClick={()=>saveFile('nasyrtech-project-request.json',{receipt,request:submitted,booking})}><DownloadSimple size={17}/>Download your request</button>
+          <code>{receipt?.reference}</code><button className="nt-primary" onClick={()=>saveFile('nasyrtech-project-request.json',{receipt,request:submitted,booking})}><DownloadSimple size={17}/>{submitted?'Download your request':'Download booking status'}</button>
           {(bookingChoice||submitted?.emailConsent)&&<p className="nt-removal-note">{bookingChoice?<>Removing enquiry details stops a booking still waiting to be submitted. It does not cancel a calendar event that may have been created{config?.emailConnected?' or recall a notification already being sent':''}.</>:'Removing enquiry details cancels pending notifications, but cannot recall an email already being sent.'}</p>}
-          <button className="nt-delete" disabled={pending} onClick={async()=>{setPending(true);setError('');try{await request(`leads/${receipt!.reference}`,undefined,'DELETE');setDeleted(true);setSubmitted(null);}catch(reason){setError(reason instanceof Error?reason.message:'Could not remove this request.');}finally{setPending(false);}}}><Trash size={14}/>Remove this request</button>
+          <button className="nt-delete" disabled={pending} onClick={async()=>{setPending(true);setError('');try{await request(`leads/${receipt!.reference}`,undefined,'DELETE');clearPendingBooking(receipt!.reference);setWasResumed(false);setDeleted(true);setSubmitted(null);}catch(reason){setError(reason instanceof Error?reason.message:'Could not remove this request.');}finally{setPending(false);}}}><Trash size={14}/>Remove this request</button>
         </>}
         {error&&<p className="nt-error" role="alert">{error}</p>}<button className="nt-back" onClick={()=>{setMode('chat');setError('');}}>Back to conversation<ArrowUpRight size={15}/></button>
       </div>}

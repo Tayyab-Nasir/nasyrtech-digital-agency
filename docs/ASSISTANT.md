@@ -1,14 +1,18 @@
 # NasyrTech studio assistant
 
-The assistant is a lazy-loaded React widget on every page. The launcher does not
-call a provider, create a session, or load the panel until opened. It follows the
+The assistant is a lazy-loaded React widget on every page. The launcher normally
+does not call a provider, create a session, or load the panel until opened; it may
+restore a pending booking status in the background after navigation. It follows the
 existing Archivo / royal-blue system and stays hidden during the logo intro and
 native dialogs. A minimized reply creates an unread badge and a dismissible popup.
 
 ## Current implementation
 
-- OpenAI Responses API, server-only credential, `store: false`, strict structured
-  output, bounded context and response length, and a 28-second provider timeout.
+- OpenRouter free-model router by default, with a server-only credential, structured
+  output, a zero-price provider ceiling, no-training provider preference, bounded
+  context and response length, and a 28-second overall deadline. Groq is an optional
+  fallback only after the owner confirms its account is on the Free plan. An explicitly
+  selected OpenAI Responses API remains available as an optional alternative.
 - One authoritative catalog derived from `src/service-offerings.ts`,
   `src/content.ts` and `src/pricing-data.ts`: 85 offerings and 255 scoped USD plans.
   Package cards and comparison rows display source data. Explicit package questions
@@ -29,7 +33,7 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
   not call an AI provider or claim to answer open-ended questions with AI.
 - If a configured provider is unavailable, out of quota, times out or returns an
   unusable reply, that message falls back to the same labelled guide. Later messages
-  may still be sent to OpenAI and can return to AI mode when service recovers; the
+  may still be sent to the configured provider and can return to AI mode when service recovers; the
   privacy notice makes this clear. App-level request limits still apply.
 - Common questions about the studio's process, starting a project and supported
   markets use the same FAQ text as the public site. The local guide answers those
@@ -163,11 +167,16 @@ but cannot recall a send already in progress or cancel a calendar event. Old ter
 notices without an enquiry are cleaned after 90 days on subsequent traffic; uncertain
 or in-progress notices and their booking records are retained for review.
 
-Complete the OpenAI Developers secure picker and confirmed local destination to
-provision `OPENAI_API_KEY`; never paste keys into chat, source or a browser bundle.
-Configure the same key as a secret through the native Sites environment settings,
-then deploy the saved version to apply that revision. Local env files, `.dev.vars`
-and Wrangler runtime state are ignored by Git.
+Put the OpenRouter key in the ignored local `.env` as `OPENROUTER_API_KEY`, with
+`AI_PROVIDER=openrouter`. Never paste keys into chat, source or a browser bundle.
+A replacement primary key and the Groq key each returned real responses for synthetic
+local website redesign enquiries, with all three published plans matched to the catalog.
+An exercise with a rejected OpenRouter key successfully fell back to Groq. The extra
+OpenRouter key was rejected with HTTP 401 and is disabled locally. Because the keys
+were shared in chat, rotate them before production and replace them only in the local file.
+Configure a valid key separately as a secret through the native Sites environment
+settings, then deploy the saved version to apply that revision. Local env files,
+`.dev.vars` and Wrangler runtime state are ignored by Git.
 For local development, `npm run dev` loads an approved `.env` into the local Worker.
 The current inline Worker configuration does not put that file into a production
 build, and `npm run preview` does not automatically load it. Verify real local AI
@@ -179,9 +188,16 @@ Runtime setting names:
 
 | Setting | Purpose |
 | --- | --- |
-| `OPENAI_API_KEY` | Required secret for real AI replies |
-| `OPENAI_MODEL` | Optional model override; default `gpt-5.4-mini` |
-| `CHAT_DAILY_LIMIT` | Global daily ceiling, default 250, allowed 1–2,000 |
+| `AI_PROVIDER` | `openrouter` (default) or explicitly `openai`; no automatic paid-provider fallback |
+| `OPENROUTER_API_KEY` | Server-only secret for OpenRouter replies |
+| `OPENROUTER_FALLBACK_API_KEY` | Optional second server-only key, tried once for eligible provider failures |
+| `OPENROUTER_MODEL` | Defaults to `openrouter/free`; overrides must end in `:free` |
+| `GROQ_API_KEY` | Optional server-only credential for the fallback |
+| `GROQ_FREE_TIER_CONFIRMED` | Exact `true` enables Groq only after the owner confirms the organization is on Groq's Free plan |
+| `GROQ_DAILY_LIMIT` | Separate app-level Groq attempt ceiling; default 45, allowed 1–1,000 |
+| `OPENAI_API_KEY` | Optional server-only secret only when `AI_PROVIDER=openai` |
+| `OPENAI_MODEL` | Optional OpenAI model override; default `gpt-5.4-mini` |
+| `CHAT_DAILY_LIMIT` | Global daily ceiling; default 45 for OpenRouter and 250 for OpenAI, allowed 1–2,000 |
 | `ASSISTANT_OWNER_USER_ID` | Site-specific authenticated owner ID for the private inbox |
 | `ASSISTANT_CALENDAR_ENABLED` | Exact `true` opts in after the setup and hosted checks below; absent or other values leave booking off |
 | `ASSISTANT_GOOGLE_CLIENT_ID` | Studio Google OAuth client ID |
@@ -194,6 +210,21 @@ Runtime setting names:
 | `ASSISTANT_GMAIL_REFRESH_TOKEN` | Owner-authorized Gmail offline refresh token; Site secret |
 | `ASSISTANT_GMAIL_SENDER_ADDRESS` | Authorized Gmail sender or verified send-as address |
 | `ASSISTANT_GMAIL_OWNER_ADDRESS` | Studio address for the separate owner notification |
+
+The free OpenRouter route has provider capacity and account quotas; the default local
+cap is 45 provider attempts per day and 18 per minute, followed by a clearly labelled
+catalog guide. A backup key is attempted at most once on eligible failures and shares
+the same free-only price ceiling and overall timeout. Two keys belonging to the same
+account share that account's free allowance, so the backup cannot extend the quota.
+OpenRouter's own limits apply across the account and failed requests can also count.
+`provider.data_collection=deny` filters providers identified as training on
+prompts; it is not a promise that OpenRouter or all providers retain no data. Visitor
+privacy copy discloses OpenRouter, its model providers and Groq when enabled. Groq
+uses `openai/gpt-oss-20b` with a separate 45-attempt-per-day and 10-per-minute default
+app limit. The `GROQ_FREE_TIER_CONFIRMED` setting is an owner assertion, not a billing
+enforcement mechanism: if the Groq organization is upgraded to a paid plan, disable
+the fallback before upgrading or it can incur charges. Review each provider and
+account's data policies before processing real visitor information.
 
 ### Google Calendar setup, still pending
 
@@ -319,7 +350,9 @@ provider accounts, delivery, or hosted behavior.
 Backend tests use synthetic provider responses and an in-memory SQLite adapter
 with the actual generated migration. They verify security/error boundaries,
 catalog grounding, lead persistence, deduplication, deletion and rate limits.
-They do not prove a real OpenAI response or a Google appointment was delivered.
+They do not prove a Google appointment was delivered. Separate live OpenRouter and
+Groq requests and a live fallback exercise succeeded with synthetic enquiries; these
+are not evidence of a hosted deployment.
 Browser QA must separately cover desktop/mobile layout, keyboard controls,
 minimizing during a reply, unread popups, plan selection, form submission and
 reduced motion. Live API, hosted D1 and deployment acceptance remain separate gates.
@@ -343,6 +376,12 @@ behavior still require verification before activation.
 
 ## Reference documentation
 
+- [OpenRouter free models and quotas](https://openrouter.ai/collections/free-models/)
+- [OpenRouter structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs)
+- [OpenRouter provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
+- [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
+- [Groq billing](https://console.groq.com/docs/billing-faqs)
+- [Groq data handling](https://console.groq.com/docs/your-data)
 - [OpenAI structured output](https://developers.openai.com/api/docs/guides/structured-outputs)
 - [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 - [API credits for ChatGPT subscribers](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)

@@ -1,18 +1,19 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ChatCircleDots, ArrowUpRight, X } from '@phosphor-icons/react';
-import { maintainConversationStorage } from './assistant-storage';
+import { maintainConversationStorage, maintainPendingBookingStorage, readPendingBooking } from './assistant-storage';
 import './assistant-launcher.css';
 
 const AssistantPanel = lazy(() => import('./AssistantPanel'));
 export default function AssistantLauncher({ready}: {ready: boolean}) {
   const [mounted,setMounted]=useState(false);
-  const [loaded,setLoaded]=useState(false);
+  const [loaded,setLoaded]=useState(()=>Boolean(readPendingBooking()));
   const [open,setOpen]=useState(false);
   const [teaser,setTeaser]=useState(false);
   const [unread,setUnread]=useState(false);
   const button=useRef<HTMLButtonElement>(null);
   useEffect(()=>setMounted(true),[]);
   useEffect(()=>maintainConversationStorage(),[]);
+  useEffect(()=>maintainPendingBookingStorage(),[]);
   useEffect(()=>{
     if (!ready || !mounted) return;
     let seen=false; try {seen=sessionStorage.getItem('nt-assistant-greeting')==='seen';} catch { /* optional preference */ }

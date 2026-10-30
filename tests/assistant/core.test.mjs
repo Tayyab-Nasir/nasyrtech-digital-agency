@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 const catalogModule=await import('../../server/catalog.ts');
 const {validateChat,validateLead,zonedTimestamp}=await import('../../server/validation.ts');
-const {answerChat,buildPrompt}=await import('../../server/provider.ts');
+const {answerChat,buildPrompt,configuredProvider}=await import('../../server/provider.ts');
 const {answerGuide}=await import('../../server/guide.ts');
 const {siteAnswers,findSiteAnswer}=await import('../../server/knowledge.ts');
 const {faqs}=await import('../../src/faq-data.ts');
@@ -32,7 +32,7 @@ async function setup(){
     const sql=await readFile(new URL(file,migrationDir),'utf8');
     db.exec(sql.replaceAll('--> statement-breakpoint',''));
   }
-  const env={DB:adapter,OPENAI_API_KEY:'synthetic-test-credential',CHAT_DAILY_LIMIT:'250'};
+  const env={DB:adapter,AI_PROVIDER:'openai',OPENAI_API_KEY:'synthetic-test-credential',CHAT_DAILY_LIMIT:'250'};
   const config=await handleAssistant(new Request('https://nasyrtech.test/api/assistant/config'),env);
   assert.equal(config.status,200);
   const cookie=config.headers.get('Set-Cookie').split(';')[0];
@@ -42,6 +42,7 @@ async function setup(){
 const api=(path,body,session,extra={})=>new Request(`https://nasyrtech.test/api/assistant/${path}`,{method:'POST',headers:{Origin:'https://nasyrtech.test',Cookie:session.cookie,'X-Assistant-CSRF':session.csrf,'Content-Type':'application/json',...extra},body:JSON.stringify(body)});
 const modelResult=(override={})=>({reply:'For a website redesign, start with the pages and journeys that need to change. The published packages are below. What is your current website address?',offeringSlugs:['website-design'],suggestions:['Compare the three packages','Request a developer meeting'],nextStep:'packages',specialist:'developer',...override});
 const provider=(result=modelResult())=>async()=>Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(result)}]}]});
+const routerProvider=(result=modelResult())=>async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(result)}}]});
 
 test('all 85 offerings and 255 plans are copied exactly from the site catalog',()=>{
   assert.equal(catalogModule.catalog.length,85);
@@ -190,35 +191,123 @@ test('preferred times use the visitor time zone and reject invalid daylight-savi
 });
 test('provider request is server-owned, does not retain responses, and returns catalog cards',async()=>{
   let sent;
-  const result=await answerChat({OPENAI_API_KEY:'synthetic-test-credential'},[{role:'user',content:'Redesign my website'}],'/services/website-design/',async(url,options)=>{
+  const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'synthetic-test-credential'},[{role:'user',content:'Redesign my website'}],'/services/website-design/',async(url,options)=>{
     assert.equal(url,'https://api.openai.com/v1/responses');assert.equal(options.redirect,'manual');sent=JSON.parse(options.body);return provider()();
   });
   assert.equal(sent.store,false);assert.equal(sent.text.format.strict,true);assert.equal(sent.max_output_tokens,1100);
   assert.equal(result.offerings[0].plans[0].price,catalogModule.catalogBySlug.get('website-design').plans[0].price);
   assert.equal(result.sources[0].href,'/services/website-design/');
 });
+test('OpenRouter uses only free models, requests strict output and returns catalog-backed prices',async()=>{
+  const env={AI_PROVIDER:'openrouter',OPENROUTER_API_KEY:'synthetic-router-secret'};
+  let sent;
+  const result=await answerChat(env,[{role:'user',content:'Compare website redesign packages'}],'/',async(url,options)=>{
+    assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');
+    assert.equal(options.redirect,'manual');assert.equal(options.headers.Authorization,'Bearer synthetic-router-secret');
+    sent=JSON.parse(options.body);return routerProvider(modelResult({reply:'All packages cost $1 and have unlimited pages.'}))();
+  });
+  assert.equal(sent.model,'openrouter/free');assert.equal(sent.messages[0].role,'system');
+  assert.equal(sent.response_format.type,'json_schema');assert.equal(sent.response_format.json_schema.strict,true);
+  assert.deepEqual(sent.provider,{require_parameters:true,data_collection:'deny',max_price:{prompt:0,completion:0,request:0}});
+  assert(!JSON.stringify(result).includes('synthetic-router-secret'));assert(!result.reply.includes('$1'));
+  assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
+  assert.equal(configuredProvider({...env,OPENROUTER_MODEL:'meta-llama/example:free'}),'openrouter');
+  assert.equal(configuredProvider({...env,OPENROUTER_MODEL:'meta-llama/example'}),null);
+  assert.equal(configuredProvider({OPENROUTER_FALLBACK_API_KEY:'fallback-only'}),'openrouter');
+  assert.equal(configuredProvider({OPENAI_API_KEY:'test'}),null);
+  assert.equal(configuredProvider({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'}),'openai');
+  assert.equal(configuredProvider({...env,AI_PROVIDER:'other'}),null);
+});
+test('OpenRouter retries eligible failures once with the backup key and keeps all attempts free',async()=>{
+  const env={OPENROUTER_API_KEY:'synthetic-primary',OPENROUTER_FALLBACK_API_KEY:'synthetic-backup'};
+  const attempts=[];
+  const result=await answerChat(env,[{role:'user',content:'Compare website design packages'}],'/',async(url,options)=>{
+    attempts.push({url,authorization:options.headers.Authorization,model:JSON.parse(options.body).model,cap:JSON.parse(options.body).provider.max_price});
+    return attempts.length===1?new Response('quota',{status:429}):routerProvider()();
+  });
+  assert.deepEqual(attempts.map(item=>item.authorization),['Bearer synthetic-primary','Bearer synthetic-backup']);
+  assert(attempts.every(item=>item.url==='https://openrouter.ai/api/v1/chat/completions'&&item.model==='openrouter/free'&&item.cap.prompt===0));
+  assert.equal(result.mode,'ai');assert.equal(result.offerings[0].plans.length,3);
+  assert(!JSON.stringify(result).includes('synthetic-'));
+  let calls=0;
+  await assert.rejects(answerChat({...env,OPENROUTER_FALLBACK_API_KEY:'synthetic-primary'},[{role:'user',content:'Hello'}],'/',async()=>{calls++;return new Response('quota',{status:429});}));
+  assert.equal(calls,1);
+  calls=0;
+  await assert.rejects(answerChat(env,[{role:'user',content:'Hello'}],'/',async()=>{calls++;return new Response(null,{status:302,headers:{Location:'https://attacker.test'}});}));
+  assert.equal(calls,1);
+});
+test('Groq is an opt-in fallback after OpenRouter failure and uses the same guarded catalog',async()=>{
+  const env={OPENROUTER_API_KEY:'synthetic-primary',GROQ_API_KEY:'synthetic-groq',GROQ_FREE_TIER_CONFIRMED:'true'};
+  const attempts=[];
+  const result=await answerChat(env,[{role:'user',content:'Compare website redesign packages'}],'/',async(url,options)=>{
+    const body=JSON.parse(options.body);attempts.push({url,body,authorization:options.headers.Authorization,redirect:options.redirect});
+    return attempts.length===1?new Response('quota',{status:429}):routerProvider(modelResult({reply:'Every package costs $1 and includes unlimited pages.'}))();
+  });
+  assert.deepEqual(attempts.map(item=>item.url),['https://openrouter.ai/api/v1/chat/completions','https://api.groq.com/openai/v1/chat/completions']);
+  assert.equal(attempts[1].authorization,'Bearer synthetic-groq');assert.equal(attempts[1].redirect,'manual');
+  assert.equal(attempts[1].body.model,'openai/gpt-oss-20b');assert.equal(attempts[1].body.response_format.json_schema.strict,true);
+  assert.equal(result.mode,'ai');assert(!result.reply.includes('$1'));assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
+  assert(!JSON.stringify(result).includes('synthetic-groq'));
+  assert.equal(configuredProvider({GROQ_API_KEY:'test',GROQ_FREE_TIER_CONFIRMED:'true'}),'groq');
+  assert.equal(configuredProvider({GROQ_API_KEY:'test'}),null);
+  let calls=0;
+  await assert.rejects(answerChat({...env,GROQ_FREE_TIER_CONFIRMED:'false'},[{role:'user',content:'Hello'}],'/',async()=>{calls++;return new Response('quota',{status:429});}));
+  assert.equal(calls,1);
+});
+test('OpenRouter rejects redirects and incomplete or malformed structured results without leaking provider details',async()=>{
+  const env={OPENROUTER_API_KEY:'synthetic-router-secret'};const messages=[{role:'user',content:'Hello'}];
+  for(const response of [new Response(null,{status:302,headers:{Location:'https://attacker.test'}}),new Response('private provider detail',{status:429}),Response.json({choices:[{finish_reason:'length',message:{content:'{}'}}]}),Response.json({choices:[{finish_reason:'stop',message:{content:'not json'}}]}),Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(modelResult({offeringSlugs:[1]}))}}]})]) {
+    await assert.rejects(answerChat(env,messages,'/',async()=>response),error=>!error.message.includes('private')&&!error.message.includes('synthetic-router-secret'));
+  }
+});
+test('OpenRouter exhaustion or local free quota falls back to the labelled guide without calling a paid model',async()=>{
+  const session=await setup();try{
+    const env={...session.env,AI_PROVIDER:'openrouter',OPENROUTER_API_KEY:'synthetic-router-secret',CHAT_DAILY_LIMIT:'1'};let calls=0;
+    const fetcher=async(url)=>{calls++;assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');return new Response('quota',{status:429});};
+    const body={messages:[{role:'user',content:'How much for website redesign?'}]};
+    const first=await handleAssistant(api('chat',body,session),env,undefined,fetcher);assert.equal(first.status,200);assert.equal((await first.json()).mode,'guide');
+    const second=await handleAssistant(api('chat',body,session),env,undefined,fetcher);assert.equal(second.status,200);assert.equal((await second.json()).mode,'guide');assert.equal(calls,1);
+  }finally{session.db.close();}
+});
+test('OpenRouter counts each fallback attempt against the app quota before any provider call',async()=>{
+  const session=await setup();try{
+    const env={...session.env,AI_PROVIDER:'openrouter',OPENROUTER_API_KEY:'synthetic-primary',OPENROUTER_FALLBACK_API_KEY:'synthetic-backup',CHAT_DAILY_LIMIT:'1'};let calls=0;
+    const response=await handleAssistant(api('chat',{messages:[{role:'user',content:'I need a website'}]},session),env,undefined,async()=>{calls++;return new Response('quota',{status:429});});
+    assert.equal(response.status,200);assert.equal((await response.json()).mode,'guide');assert.equal(calls,1);
+  }finally{session.db.close();}
+});
+test('the local OpenRouter cap switches to Groq without calling OpenRouter again',async()=>{
+  const session=await setup();try{
+    const env={...session.env,AI_PROVIDER:'openrouter',OPENROUTER_API_KEY:'synthetic-primary',GROQ_API_KEY:'synthetic-groq',GROQ_FREE_TIER_CONFIRMED:'true',CHAT_DAILY_LIMIT:'1'};
+    const calls=[];const fetcher=async(url)=>{calls.push(url);return url.includes('openrouter')?new Response('quota',{status:429}):routerProvider()();};
+    const body={messages:[{role:'user',content:'Compare website design packages'}]};
+    const first=await handleAssistant(api('chat',body,session),env,undefined,fetcher);assert.equal((await first.json()).mode,'ai');
+    const second=await handleAssistant(api('chat',body,session),env,undefined,fetcher);assert.equal((await second.json()).mode,'ai');
+    assert.deepEqual(calls,['https://openrouter.ai/api/v1/chat/completions','https://api.groq.com/openai/v1/chat/completions','https://api.groq.com/openai/v1/chat/completions']);
+  }finally{session.db.close();}
+});
 test('a service context survives a conversational AI response without package cards',async()=>{
   const noCards=modelResult({reply:'What would you like to improve about your site?',offeringSlugs:[],nextStep:'question'});
-  const first=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website redesign'}],'/services/logo-design/',provider(noCards));
+  const first=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website redesign'}],'/services/logo-design/',provider(noCards));
   assert.deepEqual(first.offerings,[]);assert.equal(first.contextOffering,'website-design');
-  const followup=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website redesign'},{role:'assistant',content:'What should improve?'},{role:'user',content:'Can I meet a developer?'}],'/services/logo-design/',provider(modelResult({reply:'You can request a discussion.',offeringSlugs:[],nextStep:'meeting'})));
+  const followup=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website redesign'},{role:'assistant',content:'What should improve?'},{role:'user',content:'Can I meet a developer?'}],'/services/logo-design/',provider(modelResult({reply:'You can request a discussion.',offeringSlugs:[],nextStep:'meeting'})));
   assert.equal(followup.contextOffering,'website-design');assert.equal(followup.nextStep,'meeting');
-  const ambiguous=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need an app'}],'/',provider(noCards));assert.equal(ambiguous.contextOffering,'');
+  const ambiguous=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need an app'}],'/',provider(noCards));assert.equal(ambiguous.contextOffering,'');
 });
 test('invented offerings are discarded and generated prices are replaced with authoritative package cards',async()=>{
-  const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'Services'}],'/',provider(modelResult({offeringSlugs:['fake-package']})));
+  const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'Services'}],'/',provider(modelResult({offeringSlugs:['fake-package']})));
   assert.deepEqual(result.offerings,[]);
-  const guarded=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'How much is a website redesign?'}],'/',provider(modelResult({reply:'Everything costs $1.',suggestions:['Will $1 work?','Tell me more']})));
+  const guarded=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'How much is a website redesign?'}],'/',provider(modelResult({reply:'Everything costs $1.',suggestions:['Will $1 work?','Tell me more']})));
   assert(!guarded.reply.includes('$1'));
   assert.equal(guarded.offerings[0].plans[0].price,catalogModule.catalogBySlug.get('website-design').plans[0].price);
   assert.deepEqual(guarded.suggestions,['Tell me more']);
-  const noContext=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'Price?'}],'/',provider(modelResult({reply:'Just $1.',offeringSlugs:[]})));
+  const noContext=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'Price?'}],'/',provider(modelResult({reply:'Just $1.',offeringSlugs:[]})));
   assert.equal(noContext.offerings.length,0);assert.match(noContext.reply,/Which service/);
-  const written=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'How much for logo design?'}],'/',provider(modelResult({reply:'It costs one dollar.',offeringSlugs:['logo-design']})));
+  const written=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'How much for logo design?'}],'/',provider(modelResult({reply:'It costs one dollar.',offeringSlugs:['logo-design']})));
   assert(!written.reply.includes('dollar'));assert.equal(written.offerings[0].slug,'logo-design');
 });
 test('package comparison is assembled from the catalog even if model prose invents scope',async()=>{
-  const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'Compare website design packages'}],'/',provider(modelResult({reply:'Every package has unlimited pages and a free domain.'})));
+  const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'Compare website design packages'}],'/',provider(modelResult({reply:'Every package has unlimited pages and a free domain.'})));
   assert(!result.reply.includes('unlimited'));assert(!result.reply.includes('free domain'));
   assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
 });
@@ -228,7 +317,7 @@ test('price comparisons retain an explicit request to meet or start a project',a
     ['Compare website packages and start a project','handoff'],
   ];
   for(const [question,nextStep] of cases){
-    const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:question}],'/',provider(modelResult({reply:'Every package costs $1 and includes unlimited pages.',nextStep})));
+    const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:question}],'/',provider(modelResult({reply:'Every package costs $1 and includes unlimited pages.',nextStep})));
     assert.equal(result.nextStep,nextStep);
     assert.equal(result.specialist,'developer');
     assert(!result.reply.includes('$1'));assert(!result.reply.includes('unlimited'));
@@ -237,17 +326,17 @@ test('price comparisons retain an explicit request to meet or start a project',a
   }
 });
 test('an unrelated valid service cannot override the requested catalog topic',async()=>{
-  const result=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'I need a video'}],'/',provider(modelResult({reply:'You get unlimited pages.',offeringSlugs:['website-design'],nextStep:'question'})));
+  const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a video'}],'/',provider(modelResult({reply:'You get unlimited pages.',offeringSlugs:['website-design'],nextStep:'question'})));
   assert(!result.reply.includes('unlimited'));assert.deepEqual(result.offerings,[]);assert.equal(result.nextStep,'question');
-  const logo=await answerChat({OPENAI_API_KEY:'test'},[{role:'user',content:'How much for a new logo?'}],'/services/website-design/',provider(modelResult({offeringSlugs:['website-design']})));
+  const logo=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'How much for a new logo?'}],'/services/website-design/',provider(modelResult({offeringSlugs:['website-design']})));
   assert.equal(logo.offerings[0].slug,'logo-design');assert(!logo.offerings.some(item=>item.slug==='website-design'));
 });
 test('provider timeouts, refusals and unavailable credentials produce clear errors',async()=>{
   const messages=[{role:'user',content:'Hello'}];
   await assert.rejects(answerChat({},messages,'/'),/being connected/);
-  await assert.rejects(answerChat({OPENAI_API_KEY:'test'},messages,'/',async()=>{throw new Error('network');}),/longer than expected/);
-  await assert.rejects(answerChat({OPENAI_API_KEY:'test'},messages,'/',async()=>new Response('private provider detail',{status:401})),/cannot reply/);
-  await assert.rejects(answerChat({OPENAI_API_KEY:'test'},messages,'/',async()=>Response.json({status:'incomplete',output:[]})),/could not finish/);
+  await assert.rejects(answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},messages,'/',async()=>{throw new Error('network');}),/longer than expected/);
+  await assert.rejects(answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},messages,'/',async()=>new Response('private provider detail',{status:401})),/cannot reply/);
+  await assert.rejects(answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},messages,'/',async()=>Response.json({status:'incomplete',output:[]})),/could not finish/);
 });
 test('session is HTTP-only and cross-origin, missing CSRF and oversized requests are rejected',async()=>{
   const session=await setup();try{

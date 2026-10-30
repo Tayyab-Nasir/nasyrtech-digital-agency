@@ -3,7 +3,24 @@ import { catalog, catalogBySlug, projectOverview, retrieveCatalog, serviceOvervi
 import { HttpError, specialists } from './validation';
 import { findSiteAnswer } from './knowledge';
 
-export type ProviderEnv = {OPENAI_API_KEY?: string; OPENAI_MODEL?: string};
+export type ProviderEnv = {
+  AI_PROVIDER?: string;
+  OPENROUTER_API_KEY?: string; OPENROUTER_FALLBACK_API_KEY?: string; OPENROUTER_MODEL?: string;
+  GROQ_API_KEY?: string; GROQ_FREE_TIER_CONFIRMED?: string;
+  OPENAI_API_KEY?: string; OPENAI_MODEL?: string;
+};
+export type AIProvider = 'openrouter' | 'groq' | 'openai';
+const freeModel = (model:string) => model === 'openrouter/free' || /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*:free$/i.test(model);
+export function groqFallbackReady(env:ProviderEnv):boolean {
+  return (env.AI_PROVIDER || 'openrouter')==='openrouter' && Boolean(env.GROQ_API_KEY) && env.GROQ_FREE_TIER_CONFIRMED==='true';
+}
+export function configuredProvider(env:ProviderEnv):AIProvider|null {
+  const selected=env.AI_PROVIDER || 'openrouter';
+  if (selected==='openrouter' && (env.OPENROUTER_API_KEY || env.OPENROUTER_FALLBACK_API_KEY) && freeModel(env.OPENROUTER_MODEL || 'openrouter/free')) return 'openrouter';
+  if (selected==='openrouter' && groqFallbackReady(env)) return 'groq';
+  if (selected==='openai' && env.OPENAI_API_KEY) return 'openai';
+  return null;
+}
 export type AssistantCapabilities = {calendarConnected:boolean;emailConnected:boolean};
 type StructuredReply = {reply: string; offeringSlugs: string[]; suggestions: string[]; nextStep: AssistantReply['nextStep']; specialist: Specialist};
 const schema = {
@@ -44,27 +61,66 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
 }
 
 export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: string, fetcher: typeof fetch = fetch, capabilities?:AssistantCapabilities): Promise<AssistantReply> {
-  if (!env.OPENAI_API_KEY) throw new HttpError(503, 'ai_unavailable', 'Our AI assistant is being connected. You can still send a project or meeting request.');
+  const selectedProvider=configuredProvider(env);
+  if (!selectedProvider) throw new HttpError(503, 'ai_unavailable', 'Our AI assistant is being connected. You can still send a project or meeting request.');
   const prompt = buildPrompt(messages, page, capabilities);
-  let response: Response;
-  try {
-    response = await fetcher('https://api.openai.com/v1/responses', {
-      method:'POST', headers:{'Authorization':`Bearer ${env.OPENAI_API_KEY}`, 'Content-Type':'application/json'},
-      signal: AbortSignal.timeout(28000), redirect:'manual',
-      body: JSON.stringify({model:env.OPENAI_MODEL || 'gpt-5.4-mini', store:false, instructions:prompt.instructions, input:prompt.input,
-        max_output_tokens:1100, reasoning:{effort:'low'}, text:{format:{type:'json_schema', name:'nasyrtech_reply', strict:true, schema}},
-      }),
-    });
-  } catch { throw new HttpError(504, 'ai_timeout', 'That reply is taking longer than expected. Please retry, or send a project request.'); }
+  const routerBody={
+      model:env.OPENROUTER_MODEL || 'openrouter/free',
+      messages:[{role:'system',content:prompt.instructions},...prompt.input],
+      max_tokens:1100,
+      response_format:{type:'json_schema',json_schema:{name:'nasyrtech_reply',strict:true,schema}},
+      provider:{require_parameters:true,data_collection:'deny',max_price:{prompt:0,completion:0,request:0}},
+  };
+  const groqBody={
+      model:'openai/gpt-oss-20b', messages:[{role:'system',content:prompt.instructions},...prompt.input],
+      max_completion_tokens:1100, reasoning_effort:'low',
+      response_format:{type:'json_schema',json_schema:{name:'nasyrtech_reply',strict:true,schema}},
+  };
+  const openaiBody={
+      model:env.OPENAI_MODEL || 'gpt-5.4-mini', store:false, instructions:prompt.instructions, input:prompt.input,
+      max_output_tokens:1100, reasoning:{effort:'low'}, text:{format:{type:'json_schema', name:'nasyrtech_reply', strict:true, schema}},
+  };
+  const routerKeys=selectedProvider==='openrouter'?[...new Set([env.OPENROUTER_API_KEY,env.OPENROUTER_FALLBACK_API_KEY].filter((key):key is string=>Boolean(key)))]:[];
+  const attempts:{provider:AIProvider;key:string}[]=[
+    ...routerKeys.map(key=>({provider:'openrouter' as const,key})),
+    ...(groqFallbackReady(env)?[{provider:'groq' as const,key:env.GROQ_API_KEY!}]:[]),
+    ...(selectedProvider==='openai'?[{provider:'openai' as const,key:env.OPENAI_API_KEY!}]:[]),
+  ];
+  const deadline=Date.now()+28000;
+  let response:Response|undefined;
+  for(let index=0;index<attempts.length;index++) {
+    const attempt=attempts[index],remaining=deadline-Date.now();
+    if(remaining<=0)throw new HttpError(504, 'ai_timeout', 'That reply is taking longer than expected. Please retry, or send a project request.');
+    const isRouter=attempt.provider==='openrouter',isGroq=attempt.provider==='groq';
+    try {
+      response = await fetcher(isRouter?'https://openrouter.ai/api/v1/chat/completions':isGroq?'https://api.groq.com/openai/v1/chat/completions':'https://api.openai.com/v1/responses', {
+        method:'POST', headers:{'Authorization':`Bearer ${attempt.key}`, 'Content-Type':'application/json'},
+        signal:AbortSignal.timeout(Math.max(1,Math.min(12000,remaining))), redirect:'manual', body:JSON.stringify(isRouter?routerBody:isGroq?groqBody:openaiBody),
+      });
+    } catch(error) {
+      response=undefined;
+      if(error instanceof HttpError && error.code==='rate_limit') {
+        if(index===attempts.length-1)throw error;
+        continue;
+      }
+      if(index===attempts.length-1)throw new HttpError(504, 'ai_timeout', 'That reply is taking longer than expected. Please retry, or send a project request.');
+      continue;
+    }
+    if(response.ok || attempt.provider==='openai' || index===attempts.length-1 || ![401,403,404,408,429,500,502,503,504].includes(response.status))break;
+    try{await response.body?.cancel();}catch{/* Ignore abandoned provider response. */}
+  }
+  if(!response)throw new HttpError(504, 'ai_timeout', 'That reply is taking longer than expected. Please retry, or send a project request.');
   if (!response.ok) throw new HttpError(response.status === 429 ? 429 : 503, 'ai_unavailable', response.status === 429 ? 'Our assistant is busy just now. Please try again in a minute, or send a request.' : 'Our assistant cannot reply just now. Please retry, or send a project request.');
-  let body: {status?:string; output?:{type:string; content?:{type:string; text?:string}[]}[]};
+  let body: {status?:string; output?:{type:string; content?:{type:string; text?:string}[]}[]; choices?:{finish_reason?:string; message?:{content?:unknown}}[]};
   try { body = await response.json() as typeof body; }
   catch { throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.'); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.');
-  const output = Array.isArray(body.output) ? body.output.filter(item=>item?.type==='message').flatMap(item=>Array.isArray(item.content)?item.content:[]).filter(item=>item?.type==='output_text').map(item=>typeof item.text==='string'?item.text:'').join('') : '';
+  const output = selectedProvider!=='openai'
+    ? body.choices?.[0]?.finish_reason==='stop' && typeof body.choices[0]?.message?.content==='string' ? body.choices[0].message.content : ''
+    : Array.isArray(body.output) ? body.output.filter(item=>item?.type==='message').flatMap(item=>Array.isArray(item.content)?item.content:[]).filter(item=>item?.type==='output_text').map(item=>typeof item.text==='string'?item.text:'').join('') : '';
   let parsed: StructuredReply;
   try { parsed = JSON.parse(output || ''); } catch { throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.'); }
-  if (body.status !== 'completed' || !parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.reply !== 'string' || !parsed.reply.trim() || parsed.reply.length > 5000 || !Array.isArray(parsed.offeringSlugs) || !Array.isArray(parsed.suggestions) || !specialists.includes(parsed.specialist) || !['question','packages','meeting','handoff'].includes(parsed.nextStep)) throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.');
+  if ((selectedProvider==='openai' && body.status !== 'completed') || !parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.reply !== 'string' || !parsed.reply.trim() || parsed.reply.length > 5000 || !Array.isArray(parsed.offeringSlugs) || parsed.offeringSlugs.length>2 || parsed.offeringSlugs.some(item=>typeof item!=='string') || !Array.isArray(parsed.suggestions) || parsed.suggestions.length>3 || parsed.suggestions.some(item=>typeof item!=='string') || !specialists.includes(parsed.specialist) || !['question','packages','meeting','handoff'].includes(parsed.nextStep)) throw new HttpError(502, 'invalid_reply', 'I could not finish that reply. Please try once more.');
   const candidates = [...new Set(parsed.offeringSlugs)].slice(0,2).flatMap(slug=>catalogBySlug.has(slug) ? [catalogBySlug.get(slug)!] : []);
   const latest=messages.at(-1)!.content;
   const wantsPackages=/\b(pric(?:e|es|ing)|costs?|packages?|plans?|compar(?:e|ison)|difference|includ(?:e|ed|es)|features?|deliverables?|scope|inclusions?|exclusions?|revisions?|delivery|focused|connected|budget|rates?|fees?|investment|how\s+much)\b/i.test(latest);

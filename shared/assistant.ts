@@ -16,7 +16,7 @@ export type AssistantReply = {
   mode: 'ai' | 'guide';
 };
 export type AssistantConfig = {
-  csrf: string; aiAvailable: boolean; leadCapture: boolean; calendarConnected: boolean;
+  csrf: string; aiAvailable: boolean; aiProvider: 'openrouter' | 'groq' | 'openai' | null; groqFallbackAvailable: boolean; leadCapture: boolean; calendarConnected: boolean;
   emailConnected: boolean; sessionExpiresAt: number;
   schedulingSpecialists: Specialist[];
   offerings: {slug: string; title: string; specialist: Specialist}[];

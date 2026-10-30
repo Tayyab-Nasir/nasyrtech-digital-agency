@@ -1,5 +1,5 @@
 import type { AssistantConfig, LeadInput, LeadReceipt, Specialist } from '../shared/assistant';
-import { answerChat } from './provider';
+import { answerChat, configuredProvider, groqFallbackReady } from './provider';
 import { answerGuide } from './guide';
 import { bookMeeting, calendarKey, findMeetingSlots, reconcileMeeting } from './booking';
 import { followUpPendingMeeting } from './booking-followup';
@@ -17,6 +17,7 @@ export type AssistantEnv = ProviderEnv & {
   DB: D1Database; ASSETS: Fetcher;
   ASSISTANT_OWNER_USER_ID?: string;
   CHAT_DAILY_LIMIT?: string;
+  GROQ_DAILY_LIMIT?: string;
 };
 type Session = {hash: string; csrf: string; expiresAt: number};
 // Only the server may inject trusted, owner-authorized calendar services.
@@ -219,7 +220,8 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
         if(notificationSettingsReady(notifications))ctx.waitUntil(recoverPendingNotifications(env.DB,notifications).catch(()=>undefined));
       }
       const schedulingSpecialists=specialists.filter(specialist=>Boolean(scheduling?.specialists[specialist]));
-      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(env.OPENAI_API_KEY),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
+      const aiProvider=configuredProvider(env);
+      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(aiProvider),aiProvider,groqFallbackAvailable:groqFallbackReady(env),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
       return json(config,200,setCookie?{'Set-Cookie':setCookie}:{});
     }
     if (path==='/api/assistant/admin/session' && request.method==='GET') {
@@ -282,17 +284,30 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       await consume(env.DB,`chat-ip:${ip||`session:${session.hash}`}`,20,3600000,now);
       await consume(env.DB,`chat-session:${session.hash}`,40,sessionMs,now);
       const capabilities={calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:notificationSettingsReady(notifications)};
-      if (!env.OPENAI_API_KEY) return json(answerGuide(messages,page,capabilities.calendarConnected));
-      const maximum = Math.max(1, Math.min(2000,Number(env.CHAT_DAILY_LIMIT)||250));
-      await consume(env.DB,'chat-global',maximum,86400000,now);
+      const aiProvider=configuredProvider(env);
+      if (!aiProvider) return json(answerGuide(messages,page,capabilities.calendarConnected));
+      const maximum = Math.max(1, Math.min(2000,Math.floor(Number(env.CHAT_DAILY_LIMIT)|| (aiProvider==='openrouter'?45:250))));
+      if(aiProvider==='openai') {
+        await consume(env.DB,`chat-global:${aiProvider}`,maximum,86400000,now);
+      }
+      // Account limits apply to provider attempts, including fallback retries.
+      const limitedFetcher:typeof fetch=aiProvider!=='openai'?async(input,init)=>{
+        const attemptTime=Date.now();
+        const isGroq=String(input)==='https://api.groq.com/openai/v1/chat/completions';
+        const provider=isGroq?'groq':'openrouter';
+        const limit=isGroq?Math.max(1,Math.min(1000,Math.floor(Number(env.GROQ_DAILY_LIMIT)||45))):maximum;
+        await consume(env.DB,`chat-global:${provider}`,limit,86400000,attemptTime);
+        await consume(env.DB,`chat-global:${provider}-minute`,isGroq?10:18,60000,attemptTime);
+        return fetcher(input,init);
+      }:fetcher;
       const lock = await env.DB.prepare('UPDATE assistant_sessions SET locked_until = ? WHERE token_hash = ? AND locked_until < ?').bind(now+35000,session.hash,now).run();
       if (!lock.meta.changes) throw new HttpError(409,'reply_pending','Please wait for the current reply.');
-      try { return json(await answerChat(env,messages,page,fetcher,capabilities)); }
+      try { return json(await answerChat(env,messages,page,limitedFetcher,capabilities)); }
       catch (error) {
         // Keep the catalog available if the model is unreachable, out of quota,
         // or returns an unusable reply. The response is explicitly labelled as a
         // guide; app rate limits and unexpected server errors still apply.
-        if (error instanceof HttpError && ['ai_unavailable','ai_timeout','invalid_reply'].includes(error.code)) {
+        if (error instanceof HttpError && (['ai_unavailable','ai_timeout','invalid_reply'].includes(error.code) || (aiProvider!=='openai'&&error.code==='rate_limit'))) {
           return json(answerGuide(messages,page,capabilities.calendarConnected));
         }
         throw error;
