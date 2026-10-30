@@ -11,7 +11,7 @@
     "verify:release": "node scripts/verify-release-secrets.mjs",
     "test:assistant": "node --experimental-transform-types --import ./tests/assistant/register-types.mjs --test tests/assistant/*.test.mjs",
     "test:assistant:coverage": "node --experimental-transform-types --import ./tests/assistant/register-types.mjs --experimental-test-coverage --test-coverage-include=**/server/** --test tests/assistant/*.test.mjs",
-    "test:assistant:workerd": "node scripts/verify-assistant-workerd.mjs",
+    "test:assistant:workerd": "node --experimental-transform-types --import ./tests/assistant/register-types.mjs scripts/verify-assistant-workerd.mjs",
     "db:generate": "drizzle-kit generate",
     "db:local": "node scripts/migrate-assistant-local.mjs"
   },

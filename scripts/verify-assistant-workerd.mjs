@@ -5,6 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile, readdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
+const {catalogBySlug}=await import('../server/catalog.ts');
 
 const calendarId='studio@example.test', ownerEmail='owner@example.test';
 const policy={
@@ -261,7 +262,8 @@ try{
   const prompt=aiPayloads[1],facts=JSON.parse(prompt.instructions.split('AUTHORITATIVE WEBSITE DATA:\n')[1]);
   assert.equal(facts.currentPage,'/pricing/?service=website-design');
   assert(!prompt.instructions.includes('person@example.test'));
-  assert.deepEqual(second.offerings[0].plans,facts.matchingPackages.find(item=>item.slug==='website-design').plans);
+  assert(facts.matchingServices.some(item=>item.slug==='website-design'));
+  assert.deepEqual(second.offerings[0].plans,catalogBySlug.get('website-design').plans);
   assert.deepEqual(second.offerings[0].plans.map(plan=>plan.price),[1499,2499,4999]);
   assert.equal(prompt.store,false);assert.equal(prompt.text.format.strict,true);
   assert(!JSON.stringify(second).includes(bindings.OPENAI_API_KEY));

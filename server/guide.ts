@@ -1,11 +1,10 @@
 import type { AssistantReply, ChatTurn } from '../shared/assistant';
 import { retrieveCatalog, specialistFor } from './catalog';
 import { findSiteAnswer } from './knowledge';
+import { requestedSpecialist, requestsMeeting } from './meeting-intent';
 
 // This deliberately limited, clearly labelled fallback never impersonates AI.
 // It offers published catalog cards only when a visitor supplies a service hint.
-const meetingHint = /\b(meeting|appointment|consultation|book\s+a\s+call|schedule\s+a\s+call|speak\s+to|talk\s+to)\b/i;
-
 export function answerGuide(messages: ChatTurn[], page: string, calendarConnected = false, leadCapture = true): AssistantReply {
   const latest = messages.at(-1)!.content;
   const history = messages.filter(message => message.role === 'user').slice(-5,-1).map(message => message.content);
@@ -17,17 +16,15 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
   const bothApps=/\bboth\b/i.test(latest)&&/\bweb\b/i.test(latest)&&/\bmobile\b/i.test(latest);
   const selected = retrieveCatalog(latest,page,history).slice(0,bothApps?2:1);
   const siteAnswer=findSiteAnswer(latest);
-  if(siteAnswer&&!meetingHint.test(latest))return {
+  if(siteAnswer&&!requestsMeeting(latest))return {
     ...base,reply:siteAnswer.answer,contextOffering:selected.length===1?selected[0].slug:'',
     specialist:selected[0]?specialistFor(selected[0].family):'consultant',
     nextStep:siteAnswer.id==='start'?'handoff':'question',
     suggestions:siteAnswer.id==='start'?[]:['Explore website design','Request a meeting'],
     sources:[{title:siteAnswer.sourceTitle,href:siteAnswer.href}],
   };
-  if (meetingHint.test(latest)) {
-    const explicit = /\bdesigner\b/i.test(latest) ? 'designer' : /\bdeveloper\b/i.test(latest) ? 'developer'
-      : /\bmarketing\s+specialist\b/i.test(latest) ? 'marketing' : /\banimation\s+specialist\b/i.test(latest) ? 'animation'
-        : /\bai\s+specialist\b/i.test(latest) ? 'ai' : undefined;
+  if (requestsMeeting(latest)) {
+    const explicit = requestedSpecialist(latest);
     return {
       ...base, offerings: selected, contextOffering:selected.length===1?selected[0].slug:'', specialist: explicit || (selected[0] ? specialistFor(selected[0].family) : 'consultant'),
       reply: !leadCapture

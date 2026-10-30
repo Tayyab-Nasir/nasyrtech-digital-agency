@@ -277,8 +277,13 @@ The JSON configuration is an object keyed by one or more of `consultant`,
 `maximumAdvanceDays`. Use each calendar's actual canonical ID, not `primary` or
 an alias; all roles using the same calendar must use the same exact ID so local
 overlap protection works. The same owner grant must have access to every selected
-calendar. Choose real business hours, time zone and the email address that should
-receive invitations; do not use sample values in production.
+calendar. The owner requested 24/7 booking, using the business calendar when it is
+ready. Configure seven full-day windows (days 0–6, start minute 0, end minute 1440)
+and an appropriate policy time zone; display times in each visitor's chosen zone.
+Busy calendar events and existing holds must still remove unavailable slots. Confirm
+the meeting duration, notice period and real calendar address before activation;
+do not use sample values in production or imply the team is available until the
+business calendar is connected and maintained.
 
 The connector refreshes an access token per website request, only contacts fixed
 Google OAuth/Calendar endpoints, rejects redirects and does not place credentials

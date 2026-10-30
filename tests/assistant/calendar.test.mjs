@@ -42,6 +42,19 @@ test('business hours are local and daylight-saving transitions do not create mis
   assert.equal(canOfferSlot(slot('2026-11-01T06:00:00Z', '2026-11-01T06:30:00Z'), at('2026-10-31T00:00:00Z'), sunday, []), true);
 });
 
+test('round-the-clock windows include a slot ending at midnight and honor busy time', () => {
+  const allHours={...policy,timeZone:'UTC',minimumNoticeMinutes:0,windows:Array.from({length:7},(_,day)=>({day,startMinute:0,endMinute:1440}))};
+  const range=slot('2026-11-01T23:00:00Z','2026-11-02T01:00:00Z');
+  const clock=at('2026-11-01T20:00:00Z');
+  const midnight=slot('2026-11-01T23:30:00Z','2026-11-02T00:00:00Z');
+  assert.equal(canOfferSlot(midnight,clock,allHours,[]),true);
+  assert.equal(canOfferSlot(midnight,clock,allHours,[midnight]),false);
+  assert.deepEqual(availableSlots(range,clock,allHours,[]).slots,[
+    slot('2026-11-01T23:00:00Z','2026-11-01T23:30:00Z'),midnight,
+    slot('2026-11-02T00:00:00Z','2026-11-02T00:30:00Z'),slot('2026-11-02T00:30:00Z','2026-11-02T01:00:00Z'),
+  ]);
+});
+
 test('slot generation applies busy and held intervals, notice, local hours, and a bounded result', () => {
   const hours = {...policy, windows: [{day: 1, startMinute: 9 * 60, endMinute: 11 * 60}]};
   const range = slot('2026-11-02T13:00:00Z', '2026-11-02T17:00:00Z');

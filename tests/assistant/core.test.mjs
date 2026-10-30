@@ -117,6 +117,18 @@ test('specific service, price and automation requests do not become generic FAQs
   assert.equal(context.relevantFAQ.answer,faqs.find(item=>item.id==='process').answer);
   assert.deepEqual(prompt.relevant,[]);
 });
+test('the AI prompt stays compact while the exact package cards remain server grounded',()=>{
+  const prompt=buildPrompt([{role:'user',content:'Compare website redesign packages'}],'/');
+  const context=JSON.parse(prompt.instructions.split('AUTHORITATIVE WEBSITE DATA:\n')[1]);
+  assert(context.matchingServices.some(item=>item.slug==='website-design'));
+  assert(!('plans' in context.matchingServices[0]));
+  assert.deepEqual(context.projects,[]);
+  assert(prompt.instructions.length<9000);
+  assert.deepEqual(prompt.relevant[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
+  const named=buildPrompt([{role:'user',content:'Tell me about CDRC'}],'/');
+  const namedContext=JSON.parse(named.instructions.split('AUTHORITATIVE WEBSITE DATA:\n')[1]);
+  assert(namedContext.projects.some(project=>/CDRC/i.test(project.name)));
+});
 test('every service page grounds follow-up questions in its own package',()=>{
   for(const item of catalogModule.catalog){
     assert.equal(catalogModule.retrieveCatalog('Compare these options',`${item.href}?from=site`)[0]?.slug,item.slug,`${item.href} must retrieve its own offering`);
@@ -255,6 +267,22 @@ test('Groq is an opt-in fallback after OpenRouter failure and uses the same guar
   await assert.rejects(answerChat({...env,GROQ_FREE_TIER_CONFIRMED:'false'},[{role:'user',content:'Hello'}],'/',async()=>{calls++;return new Response('quota',{status:429});}));
   assert.equal(calls,1);
 });
+test('an incomplete or malformed free-router response retries the opted-in Groq fallback',async()=>{
+  const env={OPENROUTER_API_KEY:'synthetic-primary',GROQ_API_KEY:'synthetic-groq',GROQ_FREE_TIER_CONFIRMED:'true'};
+  const incomplete=[
+    ()=>Response.json({choices:[{finish_reason:'length',message:{content:'{}'}}]}),
+    ()=>Response.json({choices:[{finish_reason:'stop',message:{content:'not json'}}]}),
+    ()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(modelResult({offeringSlugs:[42]}))}}]}),
+  ];
+  for(const invalid of incomplete){
+    const attempts=[];
+    const result=await answerChat(env,[{role:'user',content:'Compare website redesign packages'}],'/',async(url)=>{
+      attempts.push(url);return attempts.length===1?invalid():routerProvider()();
+    });
+    assert.deepEqual(attempts,['https://openrouter.ai/api/v1/chat/completions','https://api.groq.com/openai/v1/chat/completions']);
+    assert.equal(result.mode,'ai');assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
+  }
+});
 test('OpenRouter rejects redirects and incomplete or malformed structured results without leaking provider details',async()=>{
   const env={OPENROUTER_API_KEY:'synthetic-router-secret'};const messages=[{role:'user',content:'Hello'}];
   for(const response of [new Response(null,{status:302,headers:{Location:'https://attacker.test'}}),new Response('private provider detail',{status:429}),Response.json({choices:[{finish_reason:'length',message:{content:'{}'}}]}),Response.json({choices:[{finish_reason:'stop',message:{content:'not json'}}]}),Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(modelResult({offeringSlugs:[1]}))}}]})]) {
@@ -325,6 +353,19 @@ test('price comparisons retain an explicit request to meet or start a project',a
     assert.match(result.reply,nextStep==='meeting'?/request a discussion/:/start a project request/);
     assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
   }
+});
+test('an explicit request to meet survives a model that selects package comparison only',async()=>{
+  const question='Compare your website redesign packages and arrange a meeting with a developer.';
+  const response=provider(modelResult({reply:'Every package costs $1.',nextStep:'packages',specialist:'consultant'}));
+  const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:question}],'/',response);
+  assert.equal(result.nextStep,'meeting');assert.equal(result.specialist,'developer');
+  assert.match(result.reply,/request a discussion/);assert(!result.reply.includes('$1'));
+  assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
+  const unavailable=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:question}],'/',response,{calendarConnected:false,emailConnected:false,leadCapture:false});
+  assert.match(unavailable.reply,/not connected yet/);assert.match(unavailable.reply,/not sent to the studio/);
+  assert.equal(answerGuide([{role:'user',content:question}],'/').specialist,'developer');
+  const noMeeting=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a call center chatbot, not a meeting.'}],'/',response);
+  assert.notEqual(noMeeting.nextStep,'meeting');
 });
 test('an unrelated valid service cannot override the requested catalog topic',async()=>{
   const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a video'}],'/',provider(modelResult({reply:'You get unlimited pages.',offeringSlugs:['website-design'],nextStep:'question'})));

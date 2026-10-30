@@ -107,12 +107,14 @@ function slotFits(slot: TimeRange, now: number, policy: MeetingPolicy, busy: Tim
   if (busy.some(range => slot.start < range.end && range.start < slot.end)) return false;
   const start = localParts(slot.start, formatter);
   const end = localParts(slot.end, formatter);
-  // A repeated or missing hour changes wall-clock duration; do not offer a slot
-  // across that transition. Midnight windows are intentionally unsupported.
-  if (start.date !== end.date || start.day !== end.day || start.second !== 0 || end.second !== 0
-    || end.minute - start.minute !== policy.durationMinutes) return false;
+  // Permit a slot ending exactly at midnight, while still rejecting a clock
+  // change or a slot that runs across separate working windows.
+  const sameDay=start.date===end.date && start.day===end.day;
+  const endsAtMidnight=end.minute===0 && Date.parse(`${end.date}T00:00:00Z`)-Date.parse(`${start.date}T00:00:00Z`)===day;
+  const endMinute=sameDay?end.minute:endsAtMidnight?1440:-1;
+  if (start.second !== 0 || end.second !== 0 || endMinute - start.minute !== policy.durationMinutes) return false;
   return policy.windows.some(window => window.day === start.day && start.minute >= window.startMinute
-    && end.minute <= window.endMinute && (start.minute - window.startMinute) % policy.intervalMinutes === 0);
+    && endMinute <= window.endMinute && (start.minute - window.startMinute) % policy.intervalMinutes === 0);
 }
 
 export function canOfferSlot(slot: TimeRange, now: number, policy: MeetingPolicy, busy: TimeRange[]): boolean {
