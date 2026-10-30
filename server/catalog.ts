@@ -80,6 +80,45 @@ function scoreText(value:string) {
     return {item,score};
   });
 }
+function topicText(query:string,history:string|string[]) {
+  if(scoreText(query).some(entry=>entry.score>0))return query;
+  const turns=Array.isArray(history)?history:[history];
+  for(const turn of turns.slice(-4).reverse())if(scoreText(turn).some(entry=>entry.score>0))return turn;
+  return query;
+}
+
+/** Independently identify clear services in a multi-part visitor request. */
+export function explicitCatalogMatches(query:string,history:string|string[]=''):AssistantOffering[] {
+  const topic=topicText(query,history);
+  // Protect conjunctions inside exact combined offering names before splitting
+  // a visitor's request. Other services can still be compared alongside them.
+  const escape=(value:string)=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+');
+  let protectedTopic=topic;
+  for(const item of catalog.filter(item=>/\s(?:&|and)\s/i.test(item.title)).sort((a,b)=>b.title.length-a.title.length)){
+    const parts=item.title.split(/\s+(?:&|and)\s+/i).map(escape);
+    const pattern=new RegExp(`\\b${parts.join('\\s*(?:&|and)\\s*')}\\b`,'gi');
+    protectedTopic=protectedTopic.replace(pattern,match=>match.replace(/\s*(?:&|\band\b)\s*/gi,' \uE000 '));
+  }
+  const segments=protectedTopic.split(/\s+(?:and|plus|&)\s+|,\s*/i).map(item=>item.replace(/\uE000/g,' & ').trim()).filter(Boolean);
+  if(segments.length<2)return [];
+  const matches=segments.flatMap((segment,index)=>{
+    const ranked=scoreText(segment).filter(entry=>entry.score>0).sort((a,b)=>b.score-a.score);
+    if(!ranked.length||(ranked.length>1&&Math.abs(ranked[0].score-ranked[1].score)<1e-9))return [];
+    const request=/\b(?:want|need|require|looking for|would like|help me|seeking|hire|compare)\b/i.test(segment);
+    const existing=/\b(?:have|already|existing|current)\b/i.test(segment);
+    return [{item:ranked[0].item,index,priority:request?2:existing?-1:0}];
+  }).sort((a,b)=>b.priority-a.priority||a.index-b.index);
+  const distinct=matches.filter((match,index)=>matches.findIndex(item=>item.item.slug===match.item.slug)===index).map(match=>match.item);
+  return distinct.length>1?distinct.slice(0,3):[];
+}
+
+export function wantsPackageDetails(value:string):boolean {
+  return /\b(pric(?:e|es|ing)|costs?|packages?|plans?|compar(?:e|ison)|difference|includ(?:e|ed|es)|features?|deliverables?|scope|inclusions?|exclusions?|revisions?|delivery|focused|connected|budget|rates?|fees?|investment|how\s+much)\b/i.test(value);
+}
+export function hasExistingServiceContext(query:string,history:string|string[]=''):boolean {
+  return /\b(?:i|we)\s+(?:already\s+)?have\b|\b(?:existing|current)\s+(?:website|site|store|shop|app|platform)\b/i.test(topicText(query,history));
+}
+
 export function retrieveCatalog(query: string, page = '/', history: string|string[] = '') {
   let path='/', pageOffering='';
   try {
@@ -96,12 +135,18 @@ export function retrieveCatalog(query: string, page = '/', history: string|strin
     }
   }
   const hasTopic=scored.some(entry=>entry.score>0);
+  const subject=topicText(query,history);
+  const gameTopic=/\b(?:game|games|gaming|gameplay)\b/i.test(subject)&&!/\b(?:animation|animated|video|explainer)\b/i.test(subject);
+  const animationTopic=/\b(?:animation|animated|video|explainer)\b/i.test(subject)&&!/\b(?:game|games|gaming|gameplay)\b/i.test(subject);
+  const only3d=/\b3d\b/i.test(subject)&&/\b(?:animation|animated|video|explainer)\b/i.test(subject)&&!/\b(?:2d|whiteboard)\b/i.test(subject);
   const ranked=scored.map(entry=>({item:entry.item,score:entry.score+((path===entry.item.href||pageOffering===entry.item.slug)?(hasTopic?(entry.score>0?3:0):100):0)}))
+    .filter(entry=>!(gameTopic&&entry.item.family==='animation-video')&&!(animationTopic&&entry.item.family==='games-experiences')&&!(only3d&&entry.item.family==='animation-video'&&/\b(?:2d|whiteboard)\b/i.test(entry.item.title)))
     .filter(entry=>entry.score>0).sort((a,b)=>b.score-a.score);
   // An underspecified request such as "an app" should prompt clarification,
   // rather than silently choosing the first equally plausible service.
-  if(ranked.length>1&&Math.abs(ranked[0].score-ranked[1].score)<1e-9)return [];
-  return ranked.slice(0,3).map(entry=>entry.item);
+  const explicit=explicitCatalogMatches(query,history);
+  if(!explicit.length&&ranked.length>1&&Math.abs(ranked[0].score-ranked[1].score)<1e-9)return [];
+  return [...explicit,...ranked.map(entry=>entry.item).filter(item=>!explicit.some(match=>match.slug===item.slug))].slice(0,3);
 }
 
 export function specialistFor(family: string): Specialist {

@@ -1,5 +1,5 @@
 import type { AssistantReply, ChatTurn } from '../shared/assistant';
-import { retrieveCatalog, specialistFor } from './catalog';
+import { explicitCatalogMatches, hasExistingServiceContext, retrieveCatalog, specialistFor } from './catalog';
 import { findSiteAnswer } from './knowledge';
 import { requestedSpecialist, requestsMeeting } from './meeting-intent';
 
@@ -14,7 +14,9 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
     reply: 'I can guide you through NasyrTech’s published services and packages. What would you like to build or improve?',
   };
   const bothApps=/\bboth\b/i.test(latest)&&/\bweb\b/i.test(latest)&&/\bmobile\b/i.test(latest);
-  const selected = retrieveCatalog(latest,page,history).slice(0,bothApps?2:1);
+  const explicit=explicitCatalogMatches(latest,history);
+  const multiple=explicit.length>1&&!hasExistingServiceContext(latest,history);
+  const selected = retrieveCatalog(latest,page,history).slice(0,bothApps||multiple?2:1);
   const siteAnswer=findSiteAnswer(latest);
   if(siteAnswer&&!requestsMeeting(latest))return {
     ...base,reply:siteAnswer.answer,contextOffering:selected.length===1?selected[0].slug:'',

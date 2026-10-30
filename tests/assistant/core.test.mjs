@@ -90,6 +90,30 @@ test('follow-ups use the most recent service and vague requests do not pick an a
   const both=answerGuide([{role:'user',content:'I need an app'},{role:'assistant',content:'Web or mobile?'},{role:'user',content:'Both web and mobile'}],'/');
   assert.deepEqual(both.offerings.map(item=>item.slug),['web-app-development','mobile-app-development']);assert.equal(both.contextOffering,'');
 });
+test('multi-service comparisons retain each requested service without treating an existing store as the requested work',async()=>{
+  const compare='Compare SEO and paid social media campaign packages';
+  assert.deepEqual(catalogModule.retrieveCatalog(compare).slice(0,2).map(item=>item.slug),['seo','paid-social']);
+  const guide=answerGuide([{role:'user',content:compare}],'/');
+  assert.deepEqual(guide.offerings.map(item=>item.slug),['seo','paid-social']);
+  const ai=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:compare}],'/',provider(modelResult({offeringSlugs:['paid-social'],specialist:'marketing'})));
+  assert.deepEqual(ai.offerings.map(item=>item.slug),['seo','paid-social']);
+  for(const item of ai.offerings)assert.deepEqual(item.plans,catalogModule.catalogBySlug.get(item.slug).plans);
+  const history=[{role:'user',content:'I need SEO and paid social media campaigns'},{role:'assistant',content:'What would you like to know?'},{role:'user',content:'Compare both packages'}];
+  const followup=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},history,'/',provider(modelResult({offeringSlugs:['paid-social'],specialist:'marketing'})));
+  assert.deepEqual(followup.offerings.map(item=>item.slug),['seo','paid-social']);
+  const owned='I have a Shopify store and want a chatbot to answer product questions';
+  assert.equal(catalogModule.retrieveCatalog(owned)[0].slug,'ai-chatbots');
+  assert.equal(answerGuide([{role:'user',content:owned}],'/').offerings[0].slug,'ai-chatbots');
+  const ownedFollowup=[{role:'user',content:owned},{role:'assistant',content:'What would you like to know?'},{role:'user',content:'Compare packages'}];
+  const chatbot=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},ownedFollowup,'/',provider(modelResult({offeringSlugs:['ai-chatbots'],specialist:'ai'})));
+  assert.deepEqual(chatbot.offerings.map(item=>item.slug),['ai-chatbots']);
+  assert.deepEqual(catalogModule.retrieveCatalog('Compare AI chatbots & voice agents and SEO packages').slice(0,2).map(item=>item.slug),['ai-chatbots-voice-agents','seo']);
+  assert.equal(catalogModule.retrieveCatalog('How much for AI chatbots & voice agents?')[0].slug,'ai-chatbots-voice-agents');
+  assert(!catalogModule.retrieveCatalog('I need a 2D educational game for children').some(item=>item.family==='animation-video'));
+  assert(!catalogModule.retrieveCatalog('Compare packages','/',['I need a 2D educational game for children']).some(item=>item.family==='animation-video'));
+  assert(!catalogModule.retrieveCatalog('I need 3D product animation').some(item=>/2D|whiteboard/i.test(item.title)));
+  assert.deepEqual(catalogModule.retrieveCatalog('I need a 2D game and 2D animation').slice(0,2).map(item=>item.slug),['game-development','2d-animation']);
+});
 test('general questions use the published FAQs instead of unrelated service cards',()=>{
   const cases=[
     ['What is your design process?','process',faqs.find(item=>item.id==='process').answer],

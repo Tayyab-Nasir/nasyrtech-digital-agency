@@ -278,6 +278,15 @@ try{
   assert.equal(alternatives.specialist,'developer');
   assert.deepEqual(alternatives.suggestions,['Compare these options','I’d like to speak with a specialist']);
 
+  const marketing=[{role:'user',content:'Compare SEO and paid social media campaign packages'}];
+  aiQueue.push(modelResponse({reply:'Compare the options.',offeringSlugs:['paid-social'],suggestions:['Compare packages'],nextStep:'packages',specialist:'marketing'}));
+  const compared=await(await send('chat',{messages:marketing,page:'/'})).json();
+  assert.deepEqual(compared.offerings.map(item=>item.slug),['seo','paid-social']);
+  for(const item of compared.offerings)assert.deepEqual(item.plans,catalogBySlug.get(item.slug).plans);
+  aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
+  const comparedGuide=await(await send('chat',{messages:marketing,page:'/'})).json();
+  assert.equal(comparedGuide.mode,'guide');assert.deepEqual(comparedGuide.offerings.map(item=>item.slug),['seo','paid-social']);
+
   aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
   const fallback=await send('chat',{messages:conversation,page:'/'});
   assert.equal(fallback.status,200);assert.equal((await fallback.json()).mode,'guide');
@@ -292,7 +301,7 @@ try{
   aiQueue.push(new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}}));
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
-  assert.equal(aiRequests,6);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
+  assert.equal(aiRequests,8);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
   console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, notification recovery, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();

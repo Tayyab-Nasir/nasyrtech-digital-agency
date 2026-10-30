@@ -1,5 +1,5 @@
 import type { AssistantReply, ChatTurn, Specialist } from '../shared/assistant';
-import { catalogBySlug, projectOverview, retrieveCatalog, serviceOverview, specialistFor } from './catalog';
+import { catalogBySlug, explicitCatalogMatches, hasExistingServiceContext, projectOverview, retrieveCatalog, serviceOverview, specialistFor, wantsPackageDetails } from './catalog';
 import { HttpError, specialists } from './validation';
 import { findSiteAnswer } from './knowledge';
 import { requestedSpecialist, requestsMeeting } from './meeting-intent';
@@ -152,10 +152,13 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   if(!parsed)throw new HttpError(502,'invalid_reply','I could not finish that reply. Please try once more.');
   const candidates = [...new Set(parsed.offeringSlugs)].slice(0,2).flatMap(slug=>catalogBySlug.has(slug) ? [catalogBySlug.get(slug)!] : []);
   const latest=messages.at(-1)!.content;
-  const wantsPackages=/\b(pric(?:e|es|ing)|costs?|packages?|plans?|compar(?:e|ison)|difference|includ(?:e|ed|es)|features?|deliverables?|scope|inclusions?|exclusions?|revisions?|delivery|focused|connected|budget|rates?|fees?|investment|how\s+much)\b/i.test(latest);
+  const wantsPackages=wantsPackageDetails(latest);
   const generatedPrice=/[$€£]|\b(?:USD|GBP|AUD|AED|dollars?|pounds?|euros?)\b/i;
   const lacksFacts=candidates.some(item=>!prompt.relevant.some(match=>match.slug===item.slug));
   let selected=candidates.filter(item=>prompt.relevant.some(match=>match.slug===item.slug));
+  const history=messages.filter(item=>item.role==='user').slice(-5,-1).map(item=>item.content);
+  const explicit=explicitCatalogMatches(latest,history);
+  if(wantsPackages&&explicit.length>1&&!hasExistingServiceContext(latest,history))selected=explicit.slice(0,2);
   // AI prose cannot establish prices or package scope. When comparing, or when
   // the model selected a service whose detailed facts it did not receive, use a
   // neutral introduction and render the actual catalog data in the cards.
