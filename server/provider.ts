@@ -169,13 +169,16 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   // neutral introduction and render the actual catalog data in the cards.
   if(!selected.length&&(wantsPackages||generatedPrice.test(parsed.reply))) selected=prompt.relevant.slice(0,1);
   const useCatalogText=wantsPackages||generatedPrice.test(parsed.reply)||lacksFacts||parsed.nextStep==='packages';
+  // Some models echo the structured next-step label in their prose. It is an
+  // internal field, not a message for visitors.
+  const modelReply=parsed.reply.replace(/(?:^|\s)nextStep\s*[:=]\s*(?:question|packages|meeting|handoff)\b[.;]?/gi,' ').trim()||'Tell me a little about your project, or request a discussion with a specialist.';
   const catalogReply=useCatalogText
     ? selected.length
       ? `Here are the published options for ${selected.map(item=>item.title).join(' and ')}. Compare the price, scope, timing and exclusions in the cards below. What matters most for your project?`
       : wantsPackages||generatedPrice.test(parsed.reply)||parsed.nextStep==='packages'
         ? 'I can help you compare our published packages. Which service are you interested in?'
         : 'I can help you explore our services. What kind of project are you planning?'
-    : parsed.reply.trim();
+    : modelReply;
   // Showing verified package details must not erase a request for a human
   // conversation or a project handoff. The visitor still submits the form.
   const explicitMeeting=requestsMeeting(latest);

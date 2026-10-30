@@ -184,6 +184,11 @@ test('unmatched technical questions invite a consultant when requests are availa
   const prompt=buildPrompt([{role:'user',content:question}],'/');
   assert.match(prompt.instructions,/complex or highly technical/i);assert.match(prompt.instructions,/consultant/i);
 });
+test('internal response labels do not appear in visitor-facing AI replies',async()=>{
+  const response=provider(modelResult({reply:'A consultant can help with that. nextStep=meeting',offeringSlugs:[],suggestions:[],nextStep:'meeting',specialist:'consultant'}));
+  const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I have a complex technical question'}],'/',response);
+  assert.equal(result.reply,'A consultant can help with that.');assert.equal(result.nextStep,'meeting');
+});
 test('specific service, price and automation requests do not become generic FAQs',()=>{
   for(const question of ['How does your business process automation work?','What is the starting cost for a website?','What is the design process and cost of a website?','Can you redesign my website in Australia?','Do you work with us?'])assert.equal(findSiteAnswer(question),undefined,question);
   assert.equal(answerGuide([{role:'user',content:'How does your business process automation work?'}],'/').offerings[0]?.slug,'business-process-automation');
