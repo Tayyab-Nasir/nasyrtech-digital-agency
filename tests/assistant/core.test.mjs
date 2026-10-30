@@ -90,6 +90,32 @@ test('specific services outrank broad aliases and unrelated pages',()=>{
   assert.equal(catalogModule.retrieveCatalog('Compare SEO plans','/services/logo-design/')[0]?.slug,'seo');
   assert.equal(catalogModule.retrieveCatalog('whatsapp bot pricing','/pricing/?service=website-design')[0]?.slug,'whatsapp-bots');
 });
+test('specific automation and video requests outrank their surrounding platform',async()=>{
+  const cases=[
+    ['Can you automate inventory for my online store?','inventory-automation'],
+    ['Automate my inventory for my ecommerce store','inventory-automation'],
+    ['Track stock levels automatically for my online shop','inventory-automation'],
+    ['I need to build a chatbot for a Shopify store','ai-chatbots'],
+    ['I need a WhatsApp chatbot for my Shopify store','whatsapp-bots'],
+    ['Need an AI phone assistant to answer calls','ai-voice-agents'],
+    ['Can you create an explainer for my SaaS platform?','saas-product-videos'],
+  ];
+  for(const [query,slug] of cases){
+    assert.equal(catalogModule.retrieveCatalog(query)[0]?.slug,slug,query);
+    assert.equal(answerGuide([{role:'user',content:query}],'/').offerings[0]?.slug,slug,query);
+  }
+  const pricing=[
+    ['How much to automate inventory for my online store?','ecommerce-automation','inventory-automation'],
+    ['How much to build a chatbot for a Shopify store?','shopify-development','ai-chatbots'],
+    ['How much for an explainer for my SaaS platform?','saas-development','saas-product-videos'],
+    ['How much for an AI phone assistant?','ai-assistants','ai-voice-agents'],
+  ];
+  for(const [query,broad,specific] of pricing){
+    const answer=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:query}],'/',provider(modelResult({offeringSlugs:[broad],nextStep:'packages'})));
+    assert.equal(answer.offerings[0]?.slug,specific,query);
+    assert.deepEqual(answer.offerings[0].plans,catalogModule.catalogBySlug.get(specific).plans);
+  }
+});
 test('follow-ups use the most recent service and vague requests do not pick an arbitrary package',()=>{
   const history=['I want a website redesign','What about social media ads?'];
   assert.equal(catalogModule.retrieveCatalog('What do these cost?','/services/website-design/',history)[0]?.slug,'paid-social');
@@ -382,12 +408,13 @@ test('suggestion chips are usable visitor messages rather than instructions from
     ['Send the current URL and what isn’t working','Tell me your main goal for the redesign'],
     ['List the main issues to fix','Describe your target audience'],
     ['Please provide the URL and your main goals for the redesign.','request_discussion','request_packages'],
+    ['Fill out the form','Ask about packages','Share website URL'],
   ]){
     const alternatives=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website'}],'/',provider(modelResult({offeringSlugs:['website-design','wordpress-webflow'],suggestions})));
     assert.deepEqual(alternatives.suggestions,['Compare these options','I’d like to speak with a specialist']);
   }
-  const visitor=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website'}],'/',provider(modelResult({suggestions:['Please provide your pricing','Compare packages','Compare packages']})));
-  assert.deepEqual(visitor.suggestions,['Please provide your pricing','Compare packages']);
+  const visitor=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website'}],'/',provider(modelResult({suggestions:['Please provide your pricing','Compare packages','How do I send a request?']})));
+  assert.deepEqual(visitor.suggestions,['Please provide your pricing','Compare packages','How do I send a request?']);
 });
 test('appointment software enquiries do not automatically request a human meeting',()=>{
   for(const text of ['I need an appointment scheduling app','Build a meeting booking platform','I need a call center chatbot']){

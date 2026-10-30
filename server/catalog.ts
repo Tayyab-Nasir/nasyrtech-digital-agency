@@ -38,14 +38,18 @@ const aliases: [RegExp, string, number][] = [
   [/\b(whatsapp|whats app)\b/i, 'whatsapp-automation', 10],
   [/\b(whatsapp|whats app)\b.*\b(bot|bots|chatbot|chatbots)\b|\b(bot|bots|chatbot|chatbots)\b.*\b(whatsapp|whats app)\b/i, 'whatsapp-bots', 60],
   [/\b(chatbot|chatbots|chat bot|chat bots)\b/i, 'ai-chatbots', 15],
+  [/^(?!.*\b(?:whatsapp|whats app)\b).*(?:\b(?:chatbot|chatbots|chat bot|chat bots)\b.{0,60}\b(?:shopify|online store|ecommerce|e-commerce)\b|\b(?:shopify|online store|ecommerce|e-commerce)\b.{0,60}\b(?:chatbot|chatbots|chat bot|chat bots)\b)/i, 'ai-chatbots', 55],
   [/\b(voice agent|voice agents|voice bot|voice bots)\b/i, 'ai-voice-agents', 35],
+  [/\b(?:voice|phone|telephone)\b.{0,40}\b(?:assistant|agent|bot)\b|\b(?:assistant|agent|bot)\b.{0,40}\b(?:voice|phone|telephone)\b/i, 'ai-voice-agents', 55],
   [/\b(automation|automate|workflow)\b/i, 'workflow-automation', 8],
   [/\b(ecommerce|e-commerce|e commerce|online store|shopify)\b.*\b(automation|automate|automated)\b|\b(automation|automate|automated)\b.*\b(ecommerce|e-commerce|e commerce|online store|shopify)\b/i, 'ecommerce-automation', 60],
+  [/\b(?:inventory|stock)\b.{0,60}\b(?:automate|automated|automation|automating|automatically)\b|\b(?:automate|automated|automation|automating|automatically)\b.{0,60}\b(?:inventory|stock)\b/i, 'inventory-automation', 85],
   [/\b(flutter)\b/i, 'flutter-app-development', 45],
   [/\b(mobile app|mobile apps)\b/i, 'mobile-app-development', 35],
   [/\b(app|application|mobile)\b.*\b(ui|ux)\b|\b(ui|ux)\b.*\b(app|application|mobile)\b/i, 'product-discovery', 65],
   [/\b(web app|web apps)\b/i, 'web-app-development', 35],
   [/\b(saas platform|saas product development)\b/i, 'saas-development', 25],
+  [/\b(?:saas|software)\b.{0,60}\b(?:explainer|video|videos|demonstration)\b|\b(?:explainer|video|videos|demonstration)\b.{0,60}\b(?:saas|software)\b/i, 'saas-product-videos', 65],
   [/\b(whiteboard)\b.*\b(explainer|explainers)\b|\b(explainer|explainers)\b.*\b(whiteboard)\b/i, 'whiteboard-explainer-videos', 55],
   [/\b(whiteboard)\b/i, 'whiteboard-animation', 10],
   [/^(?!.*\b3d\b).*(?:\b(explainer|explainers)\b.*\b(video|videos)\b|\b(video|videos)\b.*\b(explainer|explainers)\b)/i, 'animated-explainer-videos', 35],
@@ -152,6 +156,16 @@ export function retrieveCatalog(query: string, page = '/', history: string|strin
   const explicit=explicitCatalogMatches(query,history);
   if(!explicit.length&&ranked.length>1&&Math.abs(ranked[0].score-ranked[1].score)<1e-9)return [];
   return [...explicit,...ranked.map(entry=>entry.item).filter(item=>!explicit.some(match=>match.slug===item.slug))].slice(0,3);
+}
+
+// Strong aliases identify a specifically requested service, such as inventory
+// automation within an online store. Do not collapse explicit comparisons.
+export function specificCatalogMatch(query:string,page='/',history:string|string[]=''):AssistantOffering|undefined {
+  const explicit=explicitCatalogMatches(query,history);
+  if(explicit.length>1&&!hasExistingServiceContext(query,history))return undefined;
+  const primary=retrieveCatalog(query,page,history)[0];
+  const subject=topicText(query,history);
+  return primary&&aliases.some(([pattern,slug,weight])=>slug===primary.slug&&weight>=55&&pattern.test(subject))?primary:undefined;
 }
 
 export function specialistFor(family: string): Specialist {

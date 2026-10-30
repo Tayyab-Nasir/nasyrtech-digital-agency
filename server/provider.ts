@@ -1,5 +1,5 @@
 import type { AssistantReply, ChatTurn, Specialist } from '../shared/assistant';
-import { catalogBySlug, explicitCatalogMatches, hasExistingServiceContext, projectOverview, retrieveCatalog, serviceOverview, specialistFor, wantsPackageDetails } from './catalog';
+import { catalogBySlug, explicitCatalogMatches, hasExistingServiceContext, projectOverview, retrieveCatalog, serviceOverview, specificCatalogMatch, specialistFor, wantsPackageDetails } from './catalog';
 import { HttpError, specialists } from './validation';
 import { findSiteAnswer } from './knowledge';
 import { requestedSpecialist, requestsMeeting } from './meeting-intent';
@@ -78,6 +78,7 @@ const directsToHandoff=/\b(?:contact form|request form|book(?:ing)? form|send (?
 const assistantDirectedSuggestion=/^(?:please\s+(?:provide|share|tell|specify)\s+(?:the\s+(?:url|address|details?)\s+of\s+)?your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b|let\s+me\s+know\s+what\s+you(?:['’]re|\s+are)\b|(?:list|send|describe|share|provide)\s+(?:the\s+|your\s+)(?:(?:current|main|primary|existing|target)\s+)?(?:url|issues?|audience|website|project|business|goals?|budget|timeline)\b|tell\s+me\s+(?:about\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)|your\s+(?:(?:main|primary|target)\s+)?(?:goals?|audience|budget|timeline)|what\s+you(?:['’]re|\s+are))\b|(?:could|can)\s+you\s+(?:share|provide)\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b)/i;
 const assistantAsksForUrl=/^(?:please\s+)?(?:provide|share|send|specify)\s+(?:the\s+)?(?:url|link|address)\s+(?:(?:and|along with)\s+your|(?:of|for)\s+your)\b/i;
 const machineSuggestion=/\b[a-z0-9]+(?:_[a-z0-9]+)+\b/i;
+const assistantDirectedAction=/^(?:please\s+)?(?:(?:fill\s+out|complete|open|submit)\s+(?:the|a|your)\s+(?:form|request)|ask\s+(?:about|for)\s+(?:the\s+|your\s+)?(?:packages?|plans?|pricing)|share\s+(?:your\s+|the\s+)?(?:website\s+)?(?:url|link|address))\b/i;
 
 async function structuredResponse(response:Response,provider:AIProvider):Promise<StructuredReply|null> {
   try {
@@ -161,6 +162,7 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   const history=messages.filter(item=>item.role==='user').slice(-5,-1).map(item=>item.content);
   const explicit=explicitCatalogMatches(latest,history);
   if(wantsPackages&&explicit.length>1&&!hasExistingServiceContext(latest,history))selected=explicit.slice(0,2);
+  else if(wantsPackages){const specific=specificCatalogMatch(latest,page,history);if(specific)selected=[specific];}
   // AI prose cannot establish prices or package scope. When comparing, or when
   // the model selected a service whose detailed facts it did not receive, use a
   // neutral introduction and render the actual catalog data in the cards.
@@ -189,7 +191,7 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   const contextOffering=selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'';
   const contextItem=contextOffering?catalogBySlug.get(contextOffering):undefined;
   const family=contextItem?.family||(selected.length>1&&selected.every(item=>item.family===selected[0].family)?selected[0].family:undefined);
-  const suggestions=[...new Set(parsed.suggestions.map(item=>item.trim()).filter(item=>item.length>0&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)&&!assistantDirectedSuggestion.test(item)&&!assistantAsksForUrl.test(item)&&!machineSuggestion.test(item)))].slice(0,3);
+  const suggestions=[...new Set(parsed.suggestions.map(item=>item.trim()).filter(item=>item.length>0&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)&&!assistantDirectedSuggestion.test(item)&&!assistantAsksForUrl.test(item)&&!assistantDirectedAction.test(item)&&!machineSuggestion.test(item)))].slice(0,3);
   return {reply, offerings:selected, nextStep, specialist:(explicitMeeting&&requestedSpecialist(latest))||(family?specialistFor(family):lacksFacts&&!selected.length?'consultant':parsed.specialist),
     contextOffering,mode:'ai',
     suggestions:suggestions.length?suggestions:selected.length>1?['Compare these options','I’d like to speak with a specialist']:contextItem?['Compare packages','What does this service include?']:['Explore services','Help me compare packages'],

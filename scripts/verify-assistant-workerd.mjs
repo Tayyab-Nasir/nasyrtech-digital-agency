@@ -287,6 +287,18 @@ try{
   const comparedGuide=await(await send('chat',{messages:marketing,page:'/'})).json();
   assert.equal(comparedGuide.mode,'guide');assert.deepEqual(comparedGuide.offerings.map(item=>item.slug),['seo','paid-social']);
 
+  // A specific inventory request must not be replaced with broader store
+  // automation, even when the model proposes the broader package.
+  const inventory=[{role:'user',content:'How much to automate inventory for my online store?'}];
+  aiQueue.push(modelResponse({reply:'Compare the options.',offeringSlugs:['ecommerce-automation'],suggestions:['Fill out the form','Ask about packages','Share website URL'],nextStep:'packages',specialist:'ai'}));
+  const inventoryAi=await(await send('chat',{messages:inventory,page:'/'})).json();
+  assert.equal(inventoryAi.mode,'ai');assert.equal(inventoryAi.offerings[0].slug,'inventory-automation');
+  assert.deepEqual(inventoryAi.offerings[0].plans,catalogBySlug.get('inventory-automation').plans);
+  assert.deepEqual(inventoryAi.suggestions,['Compare packages','What does this service include?']);
+  aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
+  const inventoryGuide=await(await send('chat',{messages:inventory,page:'/'})).json();
+  assert.equal(inventoryGuide.mode,'guide');assert.equal(inventoryGuide.offerings[0].slug,'inventory-automation');
+
   aiQueue.push(Response.json({error:{code:'credit_balance_exhausted'}},{status:429}));
   const fallback=await send('chat',{messages:conversation,page:'/'});
   assert.equal(fallback.status,200);assert.equal((await fallback.json()).mode,'guide');
@@ -301,7 +313,7 @@ try{
   aiQueue.push(new Response(null,{status:302,headers:{Location:'https://other.example.test/collect'}}));
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
-  assert.equal(aiRequests,8);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
+  assert.equal(aiRequests,10);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
   console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, notification recovery, consent gates, and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
