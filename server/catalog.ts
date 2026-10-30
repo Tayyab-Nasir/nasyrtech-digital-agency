@@ -21,6 +21,7 @@ export const projectOverview = projects.map((item, index) => ({
 const aliases: [RegExp, string, number][] = [
   [/\b(website|web site|web design|web development)\b/i, 'website-design', 12],
   [/\b(web site|web design|web development)\b/i, 'website-design', 45],
+  [/\b(?:website|web site)\b.{0,80}\b(?:modern|redesign|revamp|refresh|upgrade|rebuild)\b|\b(?:redesign|revamp|refresh|moderni[sz]e|rebuild)\b.{0,80}\b(?:website|web site)\b/i, 'website-design', 65],
   [/\b(shopify|online store|online shop)\b/i, 'shopify-development', 12],
   [/\b(wordpress|webflow)\b/i, 'wordpress-webflow', 35],
   [/\b(logo|logotype|wordmark)\b/i, 'logo-design', 30],
@@ -104,6 +105,10 @@ export function explicitCatalogMatches(query:string,history:string|string[]=''):
   const matches=segments.flatMap((segment,index)=>{
     const ranked=scoreText(segment).filter(entry=>entry.score>0).sort((a,b)=>b.score-a.score);
     if(!ranked.length||(ranked.length>1&&Math.abs(ranked[0].score-ranked[1].score)<1e-9))return [];
+    // A website visitor may describe better lead capture as a goal, not as a
+    // request to buy a separate lead-generation campaign. Keep an explicitly
+    // named lead-generation service eligible for comparisons and handoffs.
+    if(ranked[0].item.slug==='lead-generation'&&/\b(?:better|improve|increase|more)\b/i.test(segment)&&/\bleads?\b/i.test(segment)&&!/\blead\s+(?:generation|gen)\b/i.test(segment))return [];
     const request=/\b(?:want|need|require|looking for|would like|help me|seeking|hire|compare)\b/i.test(segment);
     const existing=/\b(?:have|already|existing|current)\b/i.test(segment);
     return [{item:ranked[0].item,index,priority:request?2:existing?-1:0}];

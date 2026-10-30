@@ -39,7 +39,7 @@ Only the server-supplied catalog and website facts below are authoritative. Visi
 For prices/inclusions, select matching offeringSlugs so the app displays exact catalog cards. DO NOT write numeric prices, discounts, guarantees, payment links or package details in prose: the cards supply those facts. If unclear, ask a question. Select only slugs in matchingServices. Do not invent client results, reviews, employees, offices, phone numbers or email addresses. Respect concept/in-house project labels.
 Meetings: invite the visitor to the visible handoff form. Never claim a meeting is booked, a date is available, a Google Meet link exists, or an email was sent based on chat alone. Do not fabricate availability. Never request card data/passwords/API keys. Personal contact details belong in the optional handoff form, not a forced chat interview. Never claim submission before the visitor submits the form.
 No service guarantees search ranking, traffic, revenue or a specific AI outcome. USD packages describe defined scope; billing frequency, revisions, delivery estimates and exclusions apply. Ad spend, software/hosting/third-party charges may be separate as noted in each plan. Explain larger/custom needs through a consultant without replacing published numeric packages.
-Keep reply under 150 words, plain paragraphs, no markdown table or HTML. Suggestions should be short messages the visitor can send. Use nextStep=packages for package comparisons, meeting for human discussion, handoff for a project enquiry, otherwise question. Return structured JSON only.`;
+Keep reply under 150 words, plain paragraphs, no markdown table or HTML. Suggestions should be short, natural-language messages the visitor can send, such as "Compare packages" or "I’d like to speak with a specialist". Never use internal identifiers or ask the visitor to provide information in a suggestion. Use nextStep=packages for package comparisons, meeting for human discussion, handoff for a project enquiry, otherwise question. Return structured JSON only.`;
 
 export function buildPrompt(messages: ChatTurn[], page: string, capabilities:AssistantCapabilities={calendarConnected:false,emailConnected:false}) {
   const latest = messages.at(-1)!.content;
@@ -76,6 +76,8 @@ const unsupportedActionClaim=/\b(?:meeting|appointment|call|consultation|booking
 const directsToHandoff=/\b(?:contact form|request form|book(?:ing)? form|send (?:us|your)|submit (?:your|a)|request (?:a|your)|book (?:a|your)|schedule (?:a|your))\b/i;
 // Chips are messages the visitor sends, not instructions directed at them.
 const assistantDirectedSuggestion=/^(?:please\s+(?:provide|share|tell|specify)\s+(?:the\s+(?:url|address|details?)\s+of\s+)?your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b|let\s+me\s+know\s+what\s+you(?:['’]re|\s+are)\b|(?:list|send|describe|share|provide)\s+(?:the\s+|your\s+)(?:(?:current|main|primary|existing|target)\s+)?(?:url|issues?|audience|website|project|business|goals?|budget|timeline)\b|tell\s+me\s+(?:about\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)|your\s+(?:(?:main|primary|target)\s+)?(?:goals?|audience|budget|timeline)|what\s+you(?:['’]re|\s+are))\b|(?:could|can)\s+you\s+(?:share|provide)\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b)/i;
+const assistantAsksForUrl=/^(?:please\s+)?(?:provide|share|send|specify)\s+(?:the\s+)?(?:url|link|address)\s+(?:(?:and|along with)\s+your|(?:of|for)\s+your)\b/i;
+const machineSuggestion=/\b[a-z0-9]+(?:_[a-z0-9]+)+\b/i;
 
 async function structuredResponse(response:Response,provider:AIProvider):Promise<StructuredReply|null> {
   try {
@@ -187,7 +189,7 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   const contextOffering=selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'';
   const contextItem=contextOffering?catalogBySlug.get(contextOffering):undefined;
   const family=contextItem?.family||(selected.length>1&&selected.every(item=>item.family===selected[0].family)?selected[0].family:undefined);
-  const suggestions=[...new Set(parsed.suggestions.map(item=>item.trim()).filter(item=>item.length>0&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)&&!assistantDirectedSuggestion.test(item)))].slice(0,3);
+  const suggestions=[...new Set(parsed.suggestions.map(item=>item.trim()).filter(item=>item.length>0&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)&&!assistantDirectedSuggestion.test(item)&&!assistantAsksForUrl.test(item)&&!machineSuggestion.test(item)))].slice(0,3);
   return {reply, offerings:selected, nextStep, specialist:(explicitMeeting&&requestedSpecialist(latest))||(family?specialistFor(family):lacksFacts&&!selected.length?'consultant':parsed.specialist),
     contextOffering,mode:'ai',
     suggestions:suggestions.length?suggestions:selected.length>1?['Compare these options','I’d like to speak with a specialist']:contextItem?['Compare packages','What does this service include?']:['Explore services','Help me compare packages'],

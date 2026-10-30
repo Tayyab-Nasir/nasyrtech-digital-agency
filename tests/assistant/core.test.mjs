@@ -61,6 +61,19 @@ test('redesign and pricing follow-ups retrieve the relevant website packages',()
   assert.equal(catalogModule.retrieveCatalog('Google Ads pricing')[0].slug,'google-ads-ppc');
   assert.equal(catalogModule.retrieveCatalog('Compare the options','/pricing/?category=branding-design&service=brand-guidelines#packages')[0].slug,'brand-guidelines');
 });
+test('a website redesign keeps its service context when lead capture is a goal',async()=>{
+  const first='I want to redesign my website';
+  const detail='It is an existing website and we want a more modern design and better lead capture. Can you compare your packages?';
+  const meeting='Can I talk to a developer about this redesign?';
+  assert.equal(catalogModule.retrieveCatalog(detail,'/',[first])[0]?.slug,'website-design');
+  assert.equal(catalogModule.retrieveCatalog(meeting,'/',[first,detail])[0]?.slug,'website-design');
+  const turns=[{role:'user',content:first},{role:'assistant',content:'What would you like to improve?'},{role:'user',content:detail},{role:'assistant',content:'Here are the options.'},{role:'user',content:meeting}];
+  const guide=answerGuide(turns,'/');
+  assert.equal(guide.contextOffering,'website-design');assert.equal(guide.specialist,'developer');assert.equal(guide.nextStep,'meeting');
+  const ai=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},turns,'/',provider(modelResult({offeringSlugs:[],nextStep:'meeting'})));
+  assert.equal(ai.contextOffering,'website-design');assert.equal(ai.specialist,'developer');
+  assert.equal(catalogModule.retrieveCatalog('I have a website and need a lead generation campaign')[0]?.slug,'lead-generation');
+});
 test('specific services outrank broad aliases and unrelated pages',()=>{
   const cases=[
     ['packaging redesign','packaging-design'],['merchandising','merchandise-design'],['web design','website-design'],
@@ -365,7 +378,11 @@ test('suggestion chips are usable visitor messages rather than instructions from
     suggestions:['Please provide the URL of your current website.','Let me know what you’re looking to enhance.'],
   })));
   assert.deepEqual(result.suggestions,['Compare packages','What does this service include?']);
-  for(const suggestions of [['Send the current URL and what isn’t working','Tell me your main goal for the redesign'],['List the main issues to fix','Describe your target audience']]){
+  for(const suggestions of [
+    ['Send the current URL and what isn’t working','Tell me your main goal for the redesign'],
+    ['List the main issues to fix','Describe your target audience'],
+    ['Please provide the URL and your main goals for the redesign.','request_discussion','request_packages'],
+  ]){
     const alternatives=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website'}],'/',provider(modelResult({offeringSlugs:['website-design','wordpress-webflow'],suggestions})));
     assert.deepEqual(alternatives.suggestions,['Compare these options','I’d like to speak with a specialist']);
   }
