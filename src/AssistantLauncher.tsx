@@ -26,7 +26,7 @@ export default function AssistantLauncher({ready}: {ready: boolean}) {
   const minimize=()=>{setOpen(false);window.setTimeout(()=>button.current?.focus(),0);};
   if (!mounted || !ready) return null;
   return <div className="nt-assistant" data-native-scroll data-open={open}>
-    {teaser&&!open&&<aside className="nt-greeting" aria-label="NasyrTech assistant introduction">
+    {teaser&&!open&&<aside className="nt-greeting" aria-label="NasyrTech assistant introduction" role={unread?'status':undefined} aria-live={unread?'polite':undefined}>
       <button className="nt-greeting-close" aria-label="Dismiss assistant greeting" onClick={dismiss}><X size={15}/></button>
       <span className="nt-eyebrow">A GOOD PLACE TO START</span>
       <button className="nt-greeting-action" onClick={show}>{unread?<>You have an update.<br/>Let's pick up your idea.</>:<>Have an idea?<br/>Let's find your next step.</>} <ArrowUpRight size={20}/></button>

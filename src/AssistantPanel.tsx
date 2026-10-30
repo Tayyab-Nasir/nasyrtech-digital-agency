@@ -266,7 +266,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
       setMessages([...next,{id:crypto.randomUUID(),role:'assistant',text:result.reply,result}]);
       setSelection(previous=>{const offering=result.contextOffering??(result.offerings.length===1?result.offerings[0]?.slug:'')??'';return {offering,plan:offering&&offering===previous.offering?previous.plan:'',specialist:result.specialist};});
       if(!openRef.current)onUnread();
-    }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Connection interrupted. Please try again.');}
+    }catch(reason){if(mounted.current){setError(reason instanceof Error?reason.message:'Connection interrupted. Please try again.');if(!openRef.current)unreadRef.current();}}
     finally{busy.current=false;if(mounted.current)setPending(false);}
   }
   const handoff=(wantMeeting:boolean,item?:AssistantOffering,plan='')=>{
@@ -285,13 +285,13 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
       if(!Array.isArray(result.slots)||result.slots.length>500||result.slots.some(slot=>!Number.isSafeInteger(slot.start)||!Number.isSafeInteger(slot.end)||slot.start>=slot.end))throw new Error('Available times could not be loaded.');
       setSlots(result.slots);setSlotsTruncated(result.truncated===true);setSlotState('ready');
     }catch(reason){setSlots([]);setSlotState('error');setSlotError(reason instanceof Error?reason.message:'Available times could not be loaded.');}
-    finally{busy.current=false;setPending(false);}
+    finally{busy.current=false;if(mounted.current){setPending(false);if(!openRef.current)unreadRef.current();}}
   }
   async function refreshBooking(){
     if(!receipt||!bookingChoice||busy.current)return;
     busy.current=true;setPending(true);setError('');
     try{const result=await request('booking-status',{reference:receipt.reference,...bookingChoice}) as MeetingBookingView;setBooking(result);if(!openRef.current)onUnread();}
-    catch{setError('Booking status could not be checked. Your request remains saved; please try again later.');}
+    catch{setError('Booking status could not be checked. Your request remains saved; please try again later.');if(mounted.current&&!openRef.current)unreadRef.current();}
     finally{busy.current=false;setPending(false);}
   }
   function chooseAnotherTime(){
@@ -333,6 +333,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     catch(reason){
       if(reason instanceof AssistantRequestError&&reason.code==='request_changed')setRequestChanged(true);
       setError(reason instanceof AssistantRequestError?reason.message:'We could not confirm whether your request was saved. Retrying unchanged details on this form during the same session avoids a duplicate.');
+      if(mounted.current&&!openRef.current)unreadRef.current();
     }
     finally{busy.current=false;setPending(false);}
   }

@@ -6,6 +6,7 @@ const catalogModule=await import('../../server/catalog.ts');
 const {validateChat,validateLead,zonedTimestamp}=await import('../../server/validation.ts');
 const {answerChat,buildPrompt,configuredProvider}=await import('../../server/provider.ts');
 const {answerGuide}=await import('../../server/guide.ts');
+const {requestsMeeting}=await import('../../server/meeting-intent.ts');
 const {siteAnswers,findSiteAnswer}=await import('../../server/knowledge.ts');
 const {faqs}=await import('../../src/faq-data.ts');
 const {pricingFaqs}=await import('../../src/pricing-faq-data.ts');
@@ -322,6 +323,32 @@ test('a service context survives a conversational AI response without package ca
   const followup=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website redesign'},{role:'assistant',content:'What should improve?'},{role:'user',content:'Can I meet a developer?'}],'/services/logo-design/',provider(modelResult({reply:'You can request a discussion.',offeringSlugs:[],nextStep:'meeting'})));
   assert.equal(followup.contextOffering,'website-design');assert.equal(followup.nextStep,'meeting');
   const ambiguous=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need an app'}],'/',provider(noCards));assert.equal(ambiguous.contextOffering,'');
+});
+test('service context selects the relevant specialist while an explicit request takes precedence',async()=>{
+  const model=provider(modelResult({reply:'What should improve?',offeringSlugs:[],nextStep:'question',specialist:'designer'}));
+  const redesign=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website'}],'/',model);
+  assert.equal(redesign.contextOffering,'website-design');assert.equal(redesign.specialist,'developer');
+  const explicit=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website and speak with a designer'}],'/',model);
+  assert.equal(explicit.nextStep,'meeting');assert.equal(explicit.specialist,'designer');
+  const brand=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a new logo'}],'/',provider(modelResult({offeringSlugs:[],nextStep:'question',specialist:'developer'})));
+  assert.equal(brand.contextOffering,'logo-design');assert.equal(brand.specialist,'designer');
+});
+test('suggestion chips are usable visitor messages rather than instructions from the assistant',async()=>{
+  const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I want to redesign my website'}],'/',provider(modelResult({
+    reply:'What would you like to improve?',offeringSlugs:[],nextStep:'question',
+    suggestions:['Please provide the URL of your current website.','Let me know what you’re looking to enhance.'],
+  })));
+  assert.deepEqual(result.suggestions,['Compare packages','What does this service include?']);
+  const visitor=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a website'}],'/',provider(modelResult({suggestions:['Please provide your pricing','Compare packages','Compare packages']})));
+  assert.deepEqual(visitor.suggestions,['Please provide your pricing','Compare packages']);
+});
+test('appointment software enquiries do not automatically request a human meeting',()=>{
+  for(const text of ['I need an appointment scheduling app','Build a meeting booking platform','I need a call center chatbot']){
+    assert.equal(requestsMeeting(text),false,text);
+    assert.notEqual(answerGuide([{role:'user',content:text}],'/').nextStep,'meeting',text);
+  }
+  for(const text of ['Arrange a meeting with a developer','Can I meet a designer?','Request a meeting','Request a discussion','I need a call','Meeting availability'])assert.equal(requestsMeeting(text),true,text);
+  assert.equal(requestsMeeting('I do not need a meeting'),false);
 });
 test('invented offerings are discarded and generated prices are replaced with authoritative package cards',async()=>{
   const result=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'Services'}],'/',provider(modelResult({offeringSlugs:['fake-package']})));

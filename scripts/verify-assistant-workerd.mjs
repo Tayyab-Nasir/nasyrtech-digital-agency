@@ -231,12 +231,13 @@ try{
   const question={role:'user',content:'I have a website and need a redesign.'};
   aiQueue.push(modelResponse({
     reply:'What would you like to improve about your website?',offeringSlugs:[],
-    suggestions:['Compare website packages'],nextStep:'question',specialist:'developer',
+    suggestions:['Please provide the URL of your current website.','Let me know what you’re looking to enhance.'],nextStep:'question',specialist:'designer',
   }));
   const firstResponse=await send('chat',{messages:[question],page:'/services/logo-design/?email=person@example.test&token=private-token'});
   assert.equal(firstResponse.status,200);
   const first=await firstResponse.json();
-  assert.equal(first.mode,'ai');assert.equal(first.contextOffering,'website-design');
+  assert.equal(first.mode,'ai');assert.equal(first.contextOffering,'website-design');assert.equal(first.specialist,'developer');
+  assert.deepEqual(first.suggestions,['Compare packages','What does this service include?']);
   assert.equal(first.nextStep,'question');assert.deepEqual(first.offerings,[]);
   assert(!aiPayloads[0].instructions.includes('person@example.test'));
   assert(!aiPayloads[0].instructions.includes('private-token'));

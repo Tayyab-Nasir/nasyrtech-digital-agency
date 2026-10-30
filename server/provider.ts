@@ -1,5 +1,5 @@
 import type { AssistantReply, ChatTurn, Specialist } from '../shared/assistant';
-import { catalogBySlug, projectOverview, retrieveCatalog, serviceOverview } from './catalog';
+import { catalogBySlug, projectOverview, retrieveCatalog, serviceOverview, specialistFor } from './catalog';
 import { HttpError, specialists } from './validation';
 import { findSiteAnswer } from './knowledge';
 import { requestedSpecialist, requestsMeeting } from './meeting-intent';
@@ -74,6 +74,8 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
 // booking endpoints can report those events after the corresponding operation.
 const unsupportedActionClaim=/\b(?:meeting|appointment|call|consultation|booking|slot)\b[\s\S]{0,60}\b(?:booked|scheduled|confirmed|reserved|arranged|all set)\b|\b(?:booked|scheduled|confirmed|reserved|arranged|secured)\b[\s\S]{0,60}\b(?:meeting|appointment|call|consultation|booking|slot)\b|\b(?:email|invitation|invite|confirmation)\b[\s\S]{0,60}\b(?:sent|delivered|emailed)\b|\b(?:sent|delivered|emailed)\b[\s\S]{0,60}\b(?:email|invitation|invite|confirmation)\b|\b(?:request|enquiry|inquiry|form|brief)\b[\s\S]{0,45}\b(?:submitted|received|saved|sent)\b|https?:\/\/meet\.google\.com\//i;
 const directsToHandoff=/\b(?:contact form|request form|book(?:ing)? form|send (?:us|your)|submit (?:your|a)|request (?:a|your)|book (?:a|your)|schedule (?:a|your))\b/i;
+// Chips are messages the visitor sends, not instructions directed at them.
+const assistantDirectedSuggestion=/^(?:please\s+(?:provide|share|tell|specify)\s+(?:the\s+(?:url|address|details?)\s+of\s+)?your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b|let\s+me\s+know\s+what\s+you(?:['’]re|\s+are)\b|share\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b|tell\s+me\s+(?:about\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)|what\s+you(?:['’]re|\s+are))\b|(?:could|can)\s+you\s+(?:share|provide)\s+your\s+(?:current\s+)?(?:website|project|business|goals?|budget|timeline)\b)/i;
 
 async function structuredResponse(response:Response,provider:AIProvider):Promise<StructuredReply|null> {
   try {
@@ -179,9 +181,12 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   } else if(unsupportedActionClaim.test(reply)) {
     reply='A meeting or email is not confirmed by this chat. You can request a discussion with a specialist and check the result in the form.';
   }
-  return {reply, offerings:selected, nextStep, specialist:(explicitMeeting&&requestedSpecialist(latest))||(lacksFacts&&!selected.length?'consultant':parsed.specialist),
-    contextOffering:selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'',mode:'ai',
-    suggestions:parsed.suggestions.filter(item=>typeof item==='string'&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)).slice(0,3),
+  const contextOffering=selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'';
+  const contextItem=contextOffering?catalogBySlug.get(contextOffering):undefined;
+  const suggestions=[...new Set(parsed.suggestions.map(item=>item.trim()).filter(item=>item.length>0&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)&&!assistantDirectedSuggestion.test(item)))].slice(0,3);
+  return {reply, offerings:selected, nextStep, specialist:(explicitMeeting&&requestedSpecialist(latest))||(contextItem?specialistFor(contextItem.family):lacksFacts&&!selected.length?'consultant':parsed.specialist),
+    contextOffering,mode:'ai',
+    suggestions:suggestions.length?suggestions:contextItem?['Compare packages','What does this service include?']:['Explore services','Help me compare packages'],
     sources:selected.length ? selected.map(({title,href})=>({title,href})) : [{title:'NasyrTech services',href:'/services/'}],
   };
 }
