@@ -34,7 +34,7 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - If a configured provider is unavailable, out of quota, times out or returns an
   unusable reply, that message falls back to the same labelled guide. Later messages
   may still be sent to the configured provider and can return to AI mode when service recovers; the
-  privacy notice makes this clear. App-level request limits still apply.
+  website's footer privacy information explains this. App-level request limits still apply.
 - Common questions about the studio's process, starting a project and supported
   markets use the same FAQ text as the public site. The local guide answers those
   directly, while relevant FAQ text is supplied to the AI prompt. Service, price
@@ -44,7 +44,13 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
   human enquiries to a relevant specialist.
 - A visible contact form collects first/last name, email, country-code phone,
   optional company/website, service/package, specialist, project brief, time zone
-  and optional meeting preference. Consent is required before submission.
+  and optional meeting preference after the owner enables a verified intake path.
+  Consent is required before submission. Until then, the form does not collect or
+  submit details; it directs visitors to create a project brief to keep locally.
+- AI chat has no authority to confirm a booking, delivery, or request submission.
+  The server replaces common model claims that one of those actions occurred with
+  a neutral explanation, though a text filter cannot catch every possible phrasing.
+  Only the separate operation and receipt can report actual outcomes.
 - When a mail sender is configured, a visitor can separately opt in to an
   acknowledgement and a studio notification for a project enquiry or an
   unreserved meeting request. Meeting messages identify the time as a preference,
@@ -88,8 +94,9 @@ owner authorization and email setup are needed to complete and verify the featur
 generator, free/busy checks, and a D1-backed reservation state machine. Atomic holds
 exclude overlapping bookings made by this app; an uncertain external write stays
 reserved and is reconciled without repeating the write. A confirmed event can later
-refresh a pending Meet link. The interface displays the visitor's time zone and UTC
-offset and stores the selected instant separately from its local representation.
+refresh a pending Meet link. The interface defaults to the visitor's device time zone,
+offers named regional choices and other zones, and shows the UTC offset alongside
+available slots. It stores the selected instant separately from its local representation.
 The API requires the visitor's explicit confirmation, session ownership and the
 same selected instant saved with the request. Calendar invitations are only marked
 as requested; that does not prove email delivery. Invitation text identifies the
@@ -198,6 +205,7 @@ Runtime setting names:
 | `OPENAI_API_KEY` | Optional server-only secret only when `AI_PROVIDER=openai` |
 | `OPENAI_MODEL` | Optional OpenAI model override; default `gpt-5.4-mini` |
 | `CHAT_DAILY_LIMIT` | Global daily ceiling; default 45 for OpenRouter and 250 for OpenAI, allowed 1–2,000 |
+| `ASSISTANT_LEAD_CAPTURE_ENABLED` | Exact `true` enables new project/meeting requests only after the owner has a verified way to review them; otherwise no contact details are accepted |
 | `ASSISTANT_OWNER_USER_ID` | Site-specific authenticated owner ID for the private inbox |
 | `ASSISTANT_CALENDAR_ENABLED` | Exact `true` opts in after the setup and hosted checks below; absent or other values leave booking off |
 | `ASSISTANT_GOOGLE_CLIENT_ID` | Studio Google OAuth client ID |

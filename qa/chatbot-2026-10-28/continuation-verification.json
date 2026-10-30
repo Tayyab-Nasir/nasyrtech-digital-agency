@@ -6,10 +6,10 @@
     "commit": "5830f1f3e1dd5df5e154e0e10dc357d66eec5074"
   },
   "tests": {
-    "passed": 130,
+    "passed": 132,
     "failed": 0,
-    "backend_line_coverage_percent": 99.44,
-    "backend_branch_coverage_percent": 90.05,
+    "backend_line_coverage_percent": 99.45,
+    "backend_branch_coverage_percent": 90.14,
     "backend_function_coverage_percent": 96.70,
     "lint": "not configured in package scripts"
   },
@@ -22,7 +22,7 @@
     "backup_key_status": "OpenRouter rejected the additional key with HTTP 401; disabled in local .env",
     "backup_retry": "synthetically verified, free-only and bounded; keys on the same account share quota",
     "real_fallback_exercise": "A synthetic enquiry received 401 from the rejected key and 200 from the working primary when temporarily used as the fallback",
-    "local_browser": "Vite Worker served a real AI reply and all three published website packages; privacy notice identifies OpenRouter, its model providers and Groq",
+    "local_browser": "Vite Worker served a real AI reply and all three published website packages; provider disclosure remains in the website footer privacy information",
     "hosted_ai_verified": false,
     "credential": "stored locally in ignored .env; rotate before production because it was shared in chat"
   },
@@ -60,6 +60,20 @@
     "private_inbox": "noindex and omitted from public sitemap"
   },
   "browser_checks": {
+    "timezone_and_chat_presentation": {
+      "privacy_popup_removed_from_chat": true,
+      "default_zone_label": "My device's time zone",
+      "regional_choices": "US, Canada, UK, Australia, Gulf and other time zones",
+      "synthetic_booking_zone": "America/New_York",
+      "synthetic_booking_preserved_selected_instant": true,
+      "daylight_saving_repeated_hour_disambiguated_by_offset": true,
+      "real_meetings_or_emails": 0
+    },
+    "intake_gate": {
+      "disabled_configuration": "local Worker shows that project and meeting requests are not connected and links to a brief kept by the visitor; no contact form is shown",
+      "enabled_configuration": "production-built Worker with synthetic calendar and explicit intake flag shows the first-name, last-name, email, and phone form",
+      "live_intake_configured": false
+    },
     "booking_resume": {
       "environment": "production-built local Worker, isolated D1, synthetic Google Calendar; all external traffic blocked",
       "pending_booking_survives_reload": true,

@@ -12,7 +12,7 @@ const policy={
   durationMinutes:30, intervalMinutes:30, minimumNoticeMinutes:0, maximumAdvanceDays:14,
 };
 const bindings={
-  AI_PROVIDER:'openai', OPENAI_API_KEY:'synthetic-provider-credential',
+  AI_PROVIDER:'openai', OPENAI_API_KEY:'synthetic-provider-credential', ASSISTANT_LEAD_CAPTURE_ENABLED:'true',
   ASSISTANT_OWNER_USER_ID:'site-owner-example',
   ASSISTANT_CALENDAR_ENABLED:'true',
   ASSISTANT_GOOGLE_CLIENT_ID:'synthetic-client',

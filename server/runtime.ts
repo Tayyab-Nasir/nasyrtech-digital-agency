@@ -16,6 +16,7 @@ import { catalog, catalogBySlug, specialistFor } from './catalog';
 export type AssistantEnv = ProviderEnv & {
   DB: D1Database; ASSETS: Fetcher;
   ASSISTANT_OWNER_USER_ID?: string;
+  ASSISTANT_LEAD_CAPTURE_ENABLED?: string;
   CHAT_DAILY_LIMIT?: string;
   GROQ_DAILY_LIMIT?: string;
 };
@@ -219,9 +220,10 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
         ctx.waitUntil(cleanup(env,now).catch(()=>undefined));
         if(notificationSettingsReady(notifications))ctx.waitUntil(recoverPendingNotifications(env.DB,notifications).catch(()=>undefined));
       }
-      const schedulingSpecialists=specialists.filter(specialist=>Boolean(scheduling?.specialists[specialist]));
+      const leadCapture=env.ASSISTANT_LEAD_CAPTURE_ENABLED==='true';
+      const schedulingSpecialists=leadCapture?specialists.filter(specialist=>Boolean(scheduling?.specialists[specialist])):[];
       const aiProvider=configuredProvider(env);
-      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(aiProvider),aiProvider,groqFallbackAvailable:groqFallbackReady(env),leadCapture:true,calendarConnected:schedulingSpecialists.length>0,emailConnected:notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
+      const config: AssistantConfig={csrf:session.csrf,aiAvailable:Boolean(aiProvider),aiProvider,groqFallbackAvailable:groqFallbackReady(env),leadCapture,calendarConnected:schedulingSpecialists.length>0,emailConnected:leadCapture&&notificationSettingsReady(notifications),schedulingSpecialists,sessionExpiresAt:session.expiresAt,offerings:catalog.map(({slug,title,family})=>({slug,title,specialist:specialistFor(family)}))};
       return json(config,200,setCookie?{'Set-Cookie':setCookie}:{});
     }
     if (path==='/api/assistant/admin/session' && request.method==='GET') {
@@ -283,9 +285,10 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       const {messages,page}=validateChat(await bodyJSON(request));
       await consume(env.DB,`chat-ip:${ip||`session:${session.hash}`}`,20,3600000,now);
       await consume(env.DB,`chat-session:${session.hash}`,40,sessionMs,now);
-      const capabilities={calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:notificationSettingsReady(notifications)};
+      const leadCapture=env.ASSISTANT_LEAD_CAPTURE_ENABLED==='true';
+      const capabilities={leadCapture,calendarConnected:leadCapture&&Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:leadCapture&&notificationSettingsReady(notifications)};
       const aiProvider=configuredProvider(env);
-      if (!aiProvider) return json(answerGuide(messages,page,capabilities.calendarConnected));
+      if (!aiProvider) return json(answerGuide(messages,page,capabilities.calendarConnected,leadCapture));
       const maximum = Math.max(1, Math.min(2000,Math.floor(Number(env.CHAT_DAILY_LIMIT)|| (aiProvider==='openrouter'?45:250))));
       if(aiProvider==='openai') {
         await consume(env.DB,`chat-global:${aiProvider}`,maximum,86400000,now);
@@ -308,7 +311,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
         // or returns an unusable reply. The response is explicitly labelled as a
         // guide; app rate limits and unexpected server errors still apply.
         if (error instanceof HttpError && (['ai_unavailable','ai_timeout','invalid_reply'].includes(error.code) || (aiProvider!=='openai'&&error.code==='rate_limit'))) {
-          return json(answerGuide(messages,page,capabilities.calendarConnected));
+          return json(answerGuide(messages,page,capabilities.calendarConnected,leadCapture));
         }
         throw error;
       }
@@ -316,10 +319,12 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
     }
     if (request.method==='POST' && path==='/api/assistant/leads') {
       const session=await requireSession(request,env,now);
+      if(env.ASSISTANT_LEAD_CAPTURE_ENABLED!=='true')throw new HttpError(503,'lead_capture_unavailable','Project and meeting requests are not connected yet. You can create a brief to keep on our contact page.');
       return await createLead(request,env,session,ip||`session:${session.hash}`,now,notifications,ctx);
     }
     if (request.method==='POST' && ['/api/assistant/slots','/api/assistant/book','/api/assistant/booking-status'].includes(path)) {
       const session=await requireSession(request,env,now);
+      if(path!=='/api/assistant/booking-status'&&env.ASSISTANT_LEAD_CAPTURE_ENABLED!=='true')throw new HttpError(503,'lead_capture_unavailable','Meeting requests are not connected yet.');
       if (!scheduling) throw new HttpError(503,'calendar_unavailable','Calendar booking is not connected yet. You can still request a meeting.');
       const body=await bodyJSON(request);
       if (!body || typeof body!=='object' || Array.isArray(body)) throw new HttpError(400,'invalid_input','Please check your meeting details.');

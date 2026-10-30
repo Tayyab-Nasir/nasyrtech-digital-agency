@@ -6,7 +6,7 @@ import { findSiteAnswer } from './knowledge';
 // It offers published catalog cards only when a visitor supplies a service hint.
 const meetingHint = /\b(meeting|appointment|consultation|book\s+a\s+call|schedule\s+a\s+call|speak\s+to|talk\s+to)\b/i;
 
-export function answerGuide(messages: ChatTurn[], page: string, calendarConnected = false): AssistantReply {
+export function answerGuide(messages: ChatTurn[], page: string, calendarConnected = false, leadCapture = true): AssistantReply {
   const latest = messages.at(-1)!.content;
   const history = messages.filter(message => message.role === 'user').slice(-5,-1).map(message => message.content);
   const base: AssistantReply = {
@@ -30,7 +30,9 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
         : /\bai\s+specialist\b/i.test(latest) ? 'ai' : undefined;
     return {
       ...base, offerings: selected, contextOffering:selected.length===1?selected[0].slug:'', specialist: explicit || (selected[0] ? specialistFor(selected[0].family) : 'consultant'),
-      reply: calendarConnected
+      reply: !leadCapture
+        ? 'Meeting requests are not connected yet. You can create a project brief to keep on the contact page; it is not sent to the studio.'
+        : calendarConnected
         ? 'You can use the form below to choose an available time if your specialist has a connected calendar. Nothing is booked until you confirm and the booking succeeds.'
         : 'You can request a conversation with a specialist using the form below. Your preferred time is a request; no meeting or invitation is confirmed yet.',
       suggestions: ['Explore website design', 'Compare packages'], nextStep: 'meeting',

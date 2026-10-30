@@ -32,7 +32,7 @@ async function setup(){
     const sql=await readFile(new URL(file,migrationDir),'utf8');
     db.exec(sql.replaceAll('--> statement-breakpoint',''));
   }
-  const env={DB:adapter,AI_PROVIDER:'openai',OPENAI_API_KEY:'synthetic-test-credential',CHAT_DAILY_LIMIT:'250'};
+  const env={DB:adapter,AI_PROVIDER:'openai',OPENAI_API_KEY:'synthetic-test-credential',CHAT_DAILY_LIMIT:'250',ASSISTANT_LEAD_CAPTURE_ENABLED:'true'};
   const config=await handleAssistant(new Request('https://nasyrtech.test/api/assistant/config'),env);
   assert.equal(config.status,200);
   const cookie=config.headers.get('Set-Cookie').split(';')[0];
@@ -94,6 +94,7 @@ test('general questions use the published FAQs instead of unrelated service card
     ['What is your design process?','process',faqs.find(item=>item.id==='process').answer],
     ['How do I start a project?','start',faqs.find(item=>item.id==='start').answer],
     ['Do you work with clients in Australia?','markets',pricingFaqs.find(item=>item.id==='markets').copy],
+    ['Do you work with clients in Canada?','markets',pricingFaqs.find(item=>item.id==='markets').copy],
     ['Which countries do you serve?','markets',pricingFaqs.find(item=>item.id==='markets').copy],
   ];
   for(const [question,id,expected] of cases){
@@ -337,6 +338,35 @@ test('provider timeouts, refusals and unavailable credentials produce clear erro
   await assert.rejects(answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},messages,'/',async()=>{throw new Error('network');}),/longer than expected/);
   await assert.rejects(answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},messages,'/',async()=>new Response('private provider detail',{status:401})),/cannot reply/);
   await assert.rejects(answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},messages,'/',async()=>Response.json({status:'incomplete',output:[]})),/could not finish/);
+});
+test('unconfigured lead capture refuses submitted contact details and advertises no live booking',async()=>{
+  const session=await setup();try {
+    const env={...session.env,ASSISTANT_LEAD_CAPTURE_ENABLED:undefined};
+    const config=await(await handleAssistant(new Request('https://nasyrtech.test/api/assistant/config',{headers:{Cookie:session.cookie}}),env)).json();
+    assert.equal(config.leadCapture,false);assert.equal(config.calendarConnected,false);
+    const response=await handleAssistant(api('leads',lead,session),env);
+    assert.equal(response.status,503);assert.equal((await response.json()).error,'lead_capture_unavailable');
+    assert.equal(session.db.prepare('SELECT COUNT(*) AS count FROM assistant_leads').get().count,0);
+    const guide=await handleAssistant(api('chat',{messages:[{role:'user',content:'I want a meeting with a developer'}]},session),{...env,OPENAI_API_KEY:undefined});
+    const reply=await guide.json();assert.equal(reply.mode,'guide');assert.match(reply.reply,/not connected|not available/i);assert.doesNotMatch(reply.reply,/using the form below/i);
+    const scheduling={specialists:{developer:{calendarId:'synthetic',ownerEmail:'owner@example.test',policy:{},gateway:{}}}};
+    const noSlots=await handleAssistant(api('slots',{specialist:'developer',timezone:'UTC'},session),env,undefined,undefined,scheduling);
+    assert.equal(noSlots.status,503);assert.equal((await noSlots.json()).error,'lead_capture_unavailable');
+    const ai=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I would like to meet a developer'}],'/',provider(modelResult({reply:'Use the form and I will arrange it.',offeringSlugs:[],nextStep:'meeting'})),{leadCapture:false,calendarConnected:false,emailConnected:false});
+    assert.match(ai.reply,/not connected/i);assert.match(ai.reply,/not sent to the studio/i);
+    const stray=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'What happens next?'}],'/',provider(modelResult({reply:'Please use the contact form to get started.',offeringSlugs:[],nextStep:'question'})),{leadCapture:false,calendarConnected:false,emailConnected:false});
+    assert.match(stray.reply,/not connected/i);
+  }finally{session.db.close();}
+});
+test('model text cannot claim chat has booked meetings or delivered invitations',async()=>{
+  const env={AI_PROVIDER:'openai',OPENAI_API_KEY:'test'};
+  for(const claim of ['Your meeting is confirmed for tomorrow and the invitation was sent.','I have booked your appointment.','Your meeting is all set.','I have secured a slot for you.','The confirmation email was delivered.','Your request has been submitted.','Open https://meet.google.com/abc-defg-hij for your call.']){
+    const result=await answerChat(env,[{role:'user',content:'I would like to meet a developer'}],'/',provider(modelResult({reply:claim,offeringSlugs:[],suggestions:['Your meeting is confirmed','Compare packages'],nextStep:'meeting'})));
+    assert(!result.reply.includes(claim));assert.match(result.reply,/not (?:confirmed|booked)|not connected/i);
+    assert(!result.suggestions.some(item=>/confirmed/i.test(item)));
+  }
+  const normal=await answerChat(env,[{role:'user',content:'I would like to meet a developer'}],'/',provider(modelResult({reply:'We can help you discuss your project with a developer.',offeringSlugs:[],suggestions:['Request a discussion'],nextStep:'meeting'})));
+  assert.match(normal.reply,/discuss your project/);
 });
 test('session is HTTP-only and cross-origin, missing CSRF and oversized requests are rejected',async()=>{
   const session=await setup();try{

@@ -25,7 +25,7 @@ export function findSiteAnswer(query:string):SiteAnswer|undefined {
     && /\b(how|where|what|can|project|nasyrtech|you)\b/.test(text)
     && !/\b(timeline|delivery|schedule|deadline|price|prices|pricing|cost|costs|package|packages|plans?|quote|billing|fees?)\b/.test(text);
   if(startQuestion)return siteAnswers.find(item=>item.id==='start');
-  const marketQuestion=(/\b(countr(?:y|ies)|markets?|regions?|locations?|abroad|overseas|international(?:ly)?|worldwide|global(?:ly)?|australia|australian|aus|gcc|usa|uk|united states|united kingdom|dubai|uae|saudi|qatar|bahrain|kuwait|oman)\b|\bthe us\b/i.test(query)||/\bUS\b/.test(query))
+  const marketQuestion=(/\b(countr(?:y|ies)|markets?|regions?|locations?|abroad|overseas|international(?:ly)?|worldwide|global(?:ly)?|australia|australian|aus|canada|canadian|gcc|usa|uk|united states|united kingdom|dubai|uae|saudi|qatar|bahrain|kuwait|oman)\b|\bthe us\b/i.test(query)||/\bUS\b/.test(query))
     && /\b(work|serve|available|clients?|customers?|business(?:es)?|people|countries|markets|regions|locations)\b/.test(text)
     && !/\b(design|redesign|develop|build|advertis\w*|campaign|seo|package|pricing|prices?|cost|quote)\b/.test(text);
   if(marketQuestion)return siteAnswers.find(item=>item.id==='markets');

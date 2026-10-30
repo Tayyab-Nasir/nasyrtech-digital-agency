@@ -21,7 +21,7 @@ export function configuredProvider(env:ProviderEnv):AIProvider|null {
   if (selected==='openai' && env.OPENAI_API_KEY) return 'openai';
   return null;
 }
-export type AssistantCapabilities = {calendarConnected:boolean;emailConnected:boolean};
+export type AssistantCapabilities = {calendarConnected:boolean;emailConnected:boolean;leadCapture?:boolean};
 type StructuredReply = {reply: string; offeringSlugs: string[]; suggestions: string[]; nextStep: AssistantReply['nextStep']; specialist: Specialist};
 const schema = {
   type: 'object', additionalProperties: false,
@@ -45,20 +45,30 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
   const history = messages.filter(item=>item.role==='user').slice(-5,-1).map(item=>item.content);
   const relevant = retrieveCatalog(latest, page, history);
   const context = {
-    brand: 'NasyrTech', markets: ['US','UK','Australia','GCC'], audiences: 'Individuals and companies of every size', currentPage:page,
+    brand: 'NasyrTech', markets: ['US','Canada','UK','Australia','GCC'], audiences: 'Individuals and companies of every size', currentPage:page,
     services: serviceOverview, offeringIndex: catalog.map(({slug,title})=>({slug,title})),
     matchingPackages: relevant, projects: projectOverview,
     relevantFAQ:findSiteAnswer(latest)??null,
-    business: {contact:'/contact/',portfolio:'/portfolio/',pricing:'/pricing/',about:'/about/',meeting:capabilities.calendarConnected?'available_times_for_connected_specialists':'request_only',email:capabilities.emailConnected?'notification_attempt_after_consented_request_or_confirmed_booking':'not_connected'},
+    business: {contact:'/contact/',portfolio:'/portfolio/',pricing:'/pricing/',about:'/about/',leadCapture:capabilities.leadCapture===false?'not_connected':'available',meeting:capabilities.calendarConnected?'available_times_for_connected_specialists':capabilities.leadCapture===false?'not_connected':'request_only',email:capabilities.emailConnected?'notification_attempt_after_consented_request_or_confirmed_booking':'not_connected'},
   };
-  const availability=capabilities.calendarConnected
+  const availability=capabilities.leadCapture===false
+    ? 'Scheduling and project request submissions are not connected.'
+    : capabilities.calendarConnected
     ? 'A visitor may choose an available time in the form for a connected specialist. The app must report a successful booking before it is confirmed.'
     : 'Scheduling is not connected. A preferred time is a request awaiting team confirmation.';
   const email=capabilities.emailConnected
     ? 'With separate consent, notifications can be attempted for a project enquiry, meeting request or confirmed booking; provider acceptance does not establish email delivery.'
     : 'Email notifications are not connected.';
-  return {instructions: `${policy}\n\n${availability} ${email}\n\nAUTHORITATIVE WEBSITE DATA:\n${JSON.stringify(context)}`, input: messages.map(item=>({role:item.role, content:item.content})), relevant};
+  const handoff=capabilities.leadCapture===false
+    ? 'Project and meeting requests are not connected. The contact page can create a brief for the visitor to keep; it does not send a request to the studio.'
+    : 'The request form can save an enquiry after visitor consent.';
+  return {instructions: `${policy}\n\n${availability} ${email} ${handoff}\n\nAUTHORITATIVE WEBSITE DATA:\n${JSON.stringify(context)}`, input: messages.map(item=>({role:item.role, content:item.content})), relevant};
 }
+
+// Chat has no authority to book, submit or send. Only the separate receipt and
+// booking endpoints can report those events after the corresponding operation.
+const unsupportedActionClaim=/\b(?:meeting|appointment|call|consultation|booking|slot)\b[\s\S]{0,60}\b(?:booked|scheduled|confirmed|reserved|arranged|all set)\b|\b(?:booked|scheduled|confirmed|reserved|arranged|secured)\b[\s\S]{0,60}\b(?:meeting|appointment|call|consultation|booking|slot)\b|\b(?:email|invitation|invite|confirmation)\b[\s\S]{0,60}\b(?:sent|delivered|emailed)\b|\b(?:sent|delivered|emailed)\b[\s\S]{0,60}\b(?:email|invitation|invite|confirmation)\b|\b(?:request|enquiry|inquiry|form|brief)\b[\s\S]{0,45}\b(?:submitted|received|saved|sent)\b|https?:\/\/meet\.google\.com\//i;
+const directsToHandoff=/\b(?:contact form|request form|book(?:ing)? form|send (?:us|your)|submit (?:your|a)|request (?:a|your)|book (?:a|your)|schedule (?:a|your))\b/i;
 
 export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: string, fetcher: typeof fetch = fetch, capabilities?:AssistantCapabilities): Promise<AssistantReply> {
   const selectedProvider=configuredProvider(env);
@@ -143,12 +153,17 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
   // conversation or a project handoff. The visitor still submits the form.
   const hasHandoff=parsed.nextStep==='meeting'||parsed.nextStep==='handoff';
   const nextStep=useCatalogText&&!hasHandoff?(selected.length?'packages':'question'):parsed.nextStep;
-  const reply=useCatalogText&&hasHandoff
+  let reply=useCatalogText&&hasHandoff
     ? `${catalogReply} ${nextStep==='meeting'?'You can also request a discussion with a specialist.':'You can also start a project request.'}`
     : catalogReply;
+  if(capabilities?.leadCapture===false && (hasHandoff||directsToHandoff.test(reply)||/\b(meet(?:ing)?|appointment|consultation|speak to|talk to|start a project)\b/i.test(latest))) {
+    reply=`${useCatalogText&&selected.length?`${catalogReply} `:''}Project and meeting requests are not connected yet. You can create a project brief to keep on the contact page; it is not sent to the studio.`;
+  } else if(unsupportedActionClaim.test(reply)) {
+    reply='A meeting or email is not confirmed by this chat. You can request a discussion with a specialist and check the result in the form.';
+  }
   return {reply, offerings:selected, nextStep, specialist:lacksFacts&&!selected.length?'consultant':parsed.specialist,
     contextOffering:selected.length>1?'':selected[0]?.slug||prompt.relevant[0]?.slug||'',mode:'ai',
-    suggestions:parsed.suggestions.filter(item=>typeof item==='string'&&item.length<=100&&!generatedPrice.test(item)).slice(0,3),
+    suggestions:parsed.suggestions.filter(item=>typeof item==='string'&&item.length<=100&&!generatedPrice.test(item)&&!unsupportedActionClaim.test(item)).slice(0,3),
     sources:selected.length ? selected.map(({title,href})=>({title,href})) : [{title:'NasyrTech services',href:'/services/'}],
   };
 }
