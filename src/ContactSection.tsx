@@ -15,6 +15,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   const [receipt, setReceipt] = useState('');
   const [pending, setPending] = useState(false);
   const [emailAvailable, setEmailAvailable] = useState(false);
+  const [configStatus, setConfigStatus] = useState<'checking'|'ready'|'unavailable'>('checking');
   const [formError, setFormError] = useState("");
   const attempt = useRef<{key:string; signature:string} | null>(null);
   const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
@@ -28,14 +29,14 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/assistant/config', {credentials:'same-origin', cache:'no-store', signal:controller.signal})
-      .then(response => response.ok ? response.json() as Promise<AssistantConfig> : null)
-      .then(config => { if (config) setEmailAvailable(config.emailConnected); })
-      .catch(() => {});
+      .then(response => { if (!response.ok) throw new Error('Configuration unavailable'); return response.json() as Promise<AssistantConfig>; })
+      .then(config => { setEmailAvailable(config.emailConnected); setConfigStatus('ready'); })
+      .catch(() => { if (!controller.signal.aborted) setConfigStatus('unavailable'); });
     return () => controller.abort();
   }, []);
   async function sendBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || receipt) return;
+    if (pending || receipt || configStatus !== 'ready') return;
     if (!selectedServices.length) {
       setFormError(
         "Choose at least one service so your brief has a clear starting point.",
@@ -210,15 +211,16 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                   />
                 </label>
                 <label className="contact-consent"><input type="checkbox" name="consent" required /> <span>I agree to send my details to NasyrTech for a project follow-up.</span></label>
-                {emailAvailable && <label className="contact-consent"><input type="checkbox" name="emailConsent" /> <span>Send email confirmations about this enquiry to me and the NasyrTech team.</span></label>}
+                {emailAvailable && <label className="contact-consent"><input type="checkbox" name="emailConsent" required /> <span>I agree to receive an email acknowledgement and have my enquiry details sent to the NasyrTech team by email.</span></label>}
+                {configStatus === 'unavailable' && <p className="form-error" role="status">We couldn’t connect the enquiry form. Please refresh the page or email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>.</p>}
                 {formError && (
                   <p className="form-error" role="alert">
                     {formError}
                   </p>
                 )}
                 <div className="form-submit">
-                  <PhysicsButton type="submit" className="pill-button dark" disabled={pending || Boolean(receipt)}>
-                    {pending ? "Sending…" : receipt ? "Enquiry received" : "Send my enquiry"}
+                  <PhysicsButton type="submit" className="pill-button dark" disabled={pending || Boolean(receipt) || configStatus !== 'ready'}>
+                    {pending ? "Sending…" : receipt ? "Enquiry received" : configStatus === 'checking' ? "Preparing form…" : "Send my enquiry"}
                     <ArrowUpRight size={19} />
                   </PhysicsButton>
                   <span>

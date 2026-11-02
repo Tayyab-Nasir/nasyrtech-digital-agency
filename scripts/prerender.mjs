@@ -9,6 +9,7 @@ const server = await createServer({ configFile:false, plugins:[react()], server:
 const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 try {
   const { render, services, specialties, offerings, offeringLink, plansFor, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
+  const { socialProfiles } = await server.ssrLoadModule("/src/social-links.ts");
   const template = await readFile("dist/client/index.html", "utf8");
   const artifacts = await readdir('dist/client/assets');
   const pageScripts = { home:artifacts.find(name=>/^HomePage-.*\.js$/.test(name)), inner:artifacts.find(name=>/^InnerPages-.*\.js$/.test(name)) };
@@ -17,7 +18,7 @@ try {
   if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
   const organization = {
     "@context": "https://schema.org", "@type": "Organization", "@id": `${origin}/#organization`,
-    name: "NasyrTech", url: `${origin}/`, logo: `${origin}/images/nasyrtech-logo.png`,
+    name: "NasyrTech", url: `${origin}/`, logo: `${origin}/images/nasyrtech-logo.png`, sameAs: socialProfiles.map(profile => profile.url),
     description: "Creative digital agency for branding, websites, apps, games, animation, marketing and custom AI automation.",
     hasOfferCatalog: { "@type": "OfferCatalog", name: "NasyrTech services", itemListElement: services.map(service => ({
       "@type": "OfferCatalog", name: service.title, url: `${origin}/services/${service.id}/`, itemListElement: service.items.map(name => ({
