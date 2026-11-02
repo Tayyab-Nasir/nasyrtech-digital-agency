@@ -212,6 +212,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 </label>
                 <label className="contact-consent"><input type="checkbox" name="consent" required /> <span>I agree to send my details to NasyrTech for a project follow-up.</span></label>
                 {emailAvailable && <label className="contact-consent"><input type="checkbox" name="emailConsent" required /> <span>I agree to receive an email acknowledgement and have my enquiry details sent to the NasyrTech team by email.</span></label>}
+                {configStatus === 'ready' && !emailAvailable && <p className="form-error" role="status">Email notifications are temporarily unavailable. Please also email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a> so our team receives your enquiry.</p>}
                 {configStatus === 'unavailable' && <p className="form-error" role="status">We couldn’t connect the enquiry form. Please refresh the page or email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>.</p>}
                 {formError && (
                   <p className="form-error" role="alert">

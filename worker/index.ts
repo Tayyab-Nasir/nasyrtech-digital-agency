@@ -5,6 +5,7 @@ import type { GoogleCalendarEnv } from '../server/google-calendar-integration';
 import { gmailNotifications } from '../server/gmail-integration';
 import type { GmailEnv } from '../server/gmail-integration';
 import { zohoMailNotifications } from '../server/zoho-mail-integration';
+import { zohoRelayTransport } from '../server/zoho-relay-transport';
 import type { ZohoMailEnv } from '../server/zoho-mail-integration';
 import { inboxHtml } from '../server/inbox-html';
 
@@ -18,7 +19,8 @@ export default {
       const site=request.headers.get('Sec-Fetch-Site');
       const userNavigation=request.headers.get('Sec-Fetch-Mode')==='navigate' && request.headers.get('Sec-Fetch-User')==='?1';
       if (!ownerIdentity(request,env).authorized || (site && site !== 'same-origin' && site !== 'none' && !userNavigation)) return new Response(null,{status:403,headers});
-      const settings=zohoMailNotifications({...env,ASSISTANT_ZOHO_ENABLED:'true'});
+      const relay=env.ASSISTANT_ZOHO_RELAY_ENABLED==='true' ? zohoRelayTransport(env) : fetch;
+      const settings=relay ? zohoMailNotifications({...env,ASSISTANT_ZOHO_ENABLED:'true'},relay) : undefined;
       if(!settings)return Response.json({ok:false},{headers});
       const ok=await settings.gateway.check();
       let mailStatus=0,mailCloudflareCode:string|undefined;
@@ -38,7 +40,8 @@ export default {
     if (path.startsWith('/api/assistant/')) {
       // An explicitly selected but incomplete Zoho setup stays disabled; it
       // must never silently fall back to another mailbox.
-      const notifications = env.ASSISTANT_ZOHO_ENABLED === 'true' ? zohoMailNotifications(env) : gmailNotifications(env);
+      const relay=env.ASSISTANT_ZOHO_RELAY_ENABLED==='true' ? zohoRelayTransport(env) : fetch;
+      const notifications = env.ASSISTANT_ZOHO_ENABLED === 'true' ? relay && zohoMailNotifications(env,relay) : gmailNotifications(env);
       return handleAssistant(request,env,ctx,fetch,googleCalendarScheduling(env),notifications);
     }
     if (path === '/assistant-inbox' || path.startsWith('/assistant-inbox/')) {

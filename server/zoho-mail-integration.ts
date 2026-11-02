@@ -11,6 +11,8 @@ export type ZohoMailEnv = {
   ASSISTANT_ZOHO_ACCOUNT_ID?:string;
   ASSISTANT_ZOHO_SENDER_ADDRESS?:string;
   ASSISTANT_ZOHO_OWNER_ADDRESS?:string;
+  ASSISTANT_ZOHO_RELAY_ENABLED?:string;
+  ASSISTANT_ZOHO_RELAY_KEY?:string;
 };
 
 // These are fixed provider origins, not URLs supplied by a request or secret.
