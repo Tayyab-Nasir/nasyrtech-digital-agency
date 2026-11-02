@@ -34,7 +34,7 @@ assert(!servicesIndex.includes('Find your') && !servicesIndex.includes('next dir
 assert.equal((servicesIndex.match(/data-service-family=/g) || []).length, 7, 'All seven service families must appear in the bento index.');
 assert.equal((servicesIndex.match(/<a\b[^>]*class="[^"]*\bservice-bento-link\b[^"]*"/g) || []).length, 85, 'All specific offerings must remain crawlable bento links.');
 const titles = new Set();
-const base = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
+const base = "https://www.nasyrtech.com";
 let checkedLinks = 0;
 for (const route of routes) {
   const document = pageHtml.get(route.path);

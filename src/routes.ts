@@ -4,7 +4,7 @@ import { expansionProjects } from './project-expansion';
 import { projects, services } from "./content";
 import { offerings } from './service-offerings';
 
-export const origin = "https://nasyrtech.tayyab-nasir007.chatgpt.site";
+export const origin = "https://www.nasyrtech.com";
 export const navigation = [
   { label: "The studio", href: "/about/" },
   { label: "Services", href: "/services/" },

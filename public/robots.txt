@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://nasyrtech.tayyab-nasir007.chatgpt.site/sitemap.xml
+Sitemap: https://www.nasyrtech.com/sitemap.xml
