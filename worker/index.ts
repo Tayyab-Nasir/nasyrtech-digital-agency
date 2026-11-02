@@ -4,12 +4,19 @@ import { googleCalendarScheduling } from '../server/google-calendar-integration'
 import type { GoogleCalendarEnv } from '../server/google-calendar-integration';
 import { gmailNotifications } from '../server/gmail-integration';
 import type { GmailEnv } from '../server/gmail-integration';
+import { zohoMailNotifications } from '../server/zoho-mail-integration';
+import type { ZohoMailEnv } from '../server/zoho-mail-integration';
 import { inboxHtml } from '../server/inbox-html';
 
 export default {
-  async fetch(request: Request, env: AssistantEnv & GoogleCalendarEnv & GmailEnv, ctx: ExecutionContext) {
+  async fetch(request: Request, env: AssistantEnv & GoogleCalendarEnv & GmailEnv & ZohoMailEnv, ctx: ExecutionContext) {
     const path = new URL(request.url).pathname;
-    if (path.startsWith('/api/assistant/')) return handleAssistant(request,env,ctx,fetch,googleCalendarScheduling(env),gmailNotifications(env));
+    if (path.startsWith('/api/assistant/')) {
+      // An explicitly selected but incomplete Zoho setup stays disabled; it
+      // must never silently fall back to another mailbox.
+      const notifications = env.ASSISTANT_ZOHO_ENABLED === 'true' ? zohoMailNotifications(env) : gmailNotifications(env);
+      return handleAssistant(request,env,ctx,fetch,googleCalendarScheduling(env),notifications);
+    }
     if (path === '/assistant-inbox' || path.startsWith('/assistant-inbox/')) {
       const isDocument = ['/assistant-inbox', '/assistant-inbox/', '/assistant-inbox/index.html'].includes(path);
       const response = isDocument ? null : await env.ASSETS.fetch(request);
