@@ -27,7 +27,13 @@ export default {
         mailStatus=response.status;
         if(mailStatus===530){const body=(await response.text()).slice(0,16000);mailCloudflareCode=body.match(/error(?:\s+code)?\s*[:#]?\s*(10\d{2})\b/i)?.[1]||body.match(/cf-error-code[^>]*>\s*(10\d{2})\b/i)?.[1];}
       }catch{}
-      return Response.json({ok,mailStatus,...(mailCloudflareCode?{mailCloudflareCode}:{})},{headers});
+      // Only fixed, public endpoints are probed. No credentials or enquiry data
+      // are sent, and only status codes are returned to the site owner.
+      const targets={cloudflare:'https://api.cloudflare.com/client/v4/',router:'https://openrouter.ai/api/v1/models',groq:'https://api.groq.com/openai/v1/models'};
+      const statuses=Object.fromEntries(await Promise.all(Object.entries(targets).map(async([name,url])=>{
+        try{const response=await fetch(url,{signal:AbortSignal.timeout(8_000),redirect:'manual'});return [name,response.status];}catch{return [name,0];}
+      })));
+      return Response.json({ok,mailStatus,...(mailCloudflareCode?{mailCloudflareCode}:{}),statuses},{headers});
     }
     if (path.startsWith('/api/assistant/')) {
       // An explicitly selected but incomplete Zoho setup stays disabled; it
