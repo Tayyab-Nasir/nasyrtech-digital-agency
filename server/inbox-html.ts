@@ -1,3 +1,4 @@
+export const inboxHtml = `
 <!doctype html>
 <html lang="en">
 <head>
@@ -31,3 +32,4 @@
   <footer><span>NASYRTECH / STUDIO TOOLS</span><a href="/">Ideas made extraordinary. ↗</a></footer>
 </body>
 </html>
+`;

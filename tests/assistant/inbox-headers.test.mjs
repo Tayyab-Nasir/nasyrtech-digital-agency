@@ -2,17 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../../worker/index.ts';
 
-test('private inbox responses retain content and carry protective headers',async()=>{
-  const env={ASSETS:{fetch:async()=>new Response('Inbox shell',{status:200,headers:{'Content-Type':'text/html','Cache-Control':'public, max-age=600'}})}};
+test('the private inbox document is served with protective headers',async()=>{
+  const env={ASSETS:{fetch:async()=>new Response('missing',{status:404})}};
   for(const path of ['/assistant-inbox','/assistant-inbox/','/assistant-inbox/index.html']){
     const response=await worker.fetch(new Request(`https://nasyrtech.test${path}`),env,{});
-    assert.equal(await response.text(),'Inbox shell');
+    if(path==='/assistant-inbox/'){assert.equal(response.status,200);assert.match(await response.text(),/Studio inbox \| NasyrTech/);}
+    else {assert.equal(response.status,308);assert.equal(response.headers.get('location'),'/assistant-inbox/');}
     assert.equal(response.headers.get('cache-control'),'private, no-store');
     assert.equal(response.headers.get('x-frame-options'),'DENY');
+    assert.equal(response.headers.get('content-security-policy'),"frame-ancestors 'none'");
     assert.equal(response.headers.get('x-content-type-options'),'nosniff');
     assert.equal(response.headers.get('referrer-policy'),'no-referrer');
     assert.equal(response.headers.get('x-robots-tag'),'noindex, nofollow, noarchive');
   }
+  const head=await worker.fetch(new Request('https://nasyrtech.test/assistant-inbox/',{method:'HEAD'}),env,{});
+  assert.equal(head.status,200);assert.equal(await head.text(),'');
+  const post=await worker.fetch(new Request('https://nasyrtech.test/assistant-inbox/',{method:'POST'}),env,{});
+  assert.equal(post.status,405);assert.equal(post.headers.get('allow'),'GET, HEAD');
 });
 
 test('public assets keep their existing cache behavior',async()=>{

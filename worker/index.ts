@@ -4,20 +4,35 @@ import { googleCalendarScheduling } from '../server/google-calendar-integration'
 import type { GoogleCalendarEnv } from '../server/google-calendar-integration';
 import { gmailNotifications } from '../server/gmail-integration';
 import type { GmailEnv } from '../server/gmail-integration';
+import { inboxHtml } from '../server/inbox-html';
 
 export default {
   async fetch(request: Request, env: AssistantEnv & GoogleCalendarEnv & GmailEnv, ctx: ExecutionContext) {
     const path = new URL(request.url).pathname;
     if (path.startsWith('/api/assistant/')) return handleAssistant(request,env,ctx,fetch,googleCalendarScheduling(env),gmailNotifications(env));
     if (path === '/assistant-inbox' || path.startsWith('/assistant-inbox/')) {
-      const response = await env.ASSETS.fetch(request);
-      const headers = new Headers(response.headers);
+      const isDocument = ['/assistant-inbox', '/assistant-inbox/', '/assistant-inbox/index.html'].includes(path);
+      const response = isDocument ? null : await env.ASSETS.fetch(request);
+      const headers = new Headers(response?.headers);
       headers.set('Cache-Control', 'private, no-store');
       headers.set('Referrer-Policy', 'no-referrer');
       headers.set('X-Content-Type-Options', 'nosniff');
       headers.set('X-Frame-Options', 'DENY');
       headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
-      return new Response(response.body, {status: response.status, statusText: response.statusText, headers});
+      if (isDocument) {
+        headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+        if (!['GET', 'HEAD'].includes(request.method)) {
+          headers.set('Allow', 'GET, HEAD');
+          return new Response(null, {status: 405, headers});
+        }
+        if (path !== '/assistant-inbox/') {
+          headers.set('Location', '/assistant-inbox/');
+          return new Response(null, {status: 308, headers});
+        }
+        headers.set('Content-Type', 'text/html; charset=utf-8');
+        return new Response(request.method === 'HEAD' ? null : inboxHtml, {status: 200, headers});
+      }
+      return new Response(response!.body, {status: response!.status, statusText: response!.statusText, headers});
     }
     return env.ASSETS.fetch(request);
   },

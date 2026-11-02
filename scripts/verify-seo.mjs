@@ -171,8 +171,9 @@ for(const [route,document] of pageHtml) {
  for(const match of document.matchAll(/<(?:img|video)\b[^>]*(?:src|poster)="(\/[^"?]+)"/g)) await access(`dist/client${match[1]}`).catch(()=>assert.fail(`${route}: missing media ${match[1]}`));
 }
 console.log('Catalog verified: 81 linked offerings, 85 specific service pages, 24 case studies, priced packages, four captured walkthroughs, six embedded client films and seven service slides. Removed attribution, external watch links and portfolio closing reel do not ship.');
-const inboxDocument=await readFile('dist/client/assistant-inbox/index.html','utf8');
+const inboxDocument=await readFile('server/inbox-html.ts','utf8');
 assert(/<meta name="robots" content="noindex, nofollow">/.test(inboxDocument),'The private inbox must request exclusion from search.');
+await assert.rejects(access('dist/client/assistant-inbox/index.html'),{code:'ENOENT'},'The inbox shell must be served by the Worker so its security headers apply.');
 assert(!sitemap.includes('/assistant-inbox/'),'The private inbox must not appear in the public sitemap.');
 await access('dist/client/assistant-inbox/inbox.js');
 await access('dist/client/assistant-inbox/inbox.css');
