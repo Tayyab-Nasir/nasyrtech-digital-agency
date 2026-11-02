@@ -1,17 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowUpRight, Asterisk, Plus, Check, DownloadSimple } from "@phosphor-icons/react";
+import { ArrowUpRight, Asterisk, Plus, Check } from "@phosphor-icons/react";
 import { services } from "./content";
 import { AnimatedWords } from "./MotionExperience";
 import { PhysicsButton } from "./PhysicsControl";
 import { offerings } from './service-offerings';
 import { planNames, requestedPlan, priceSummary } from './pricing-data';
 import type { Offering } from './service-offerings';
+import type { AssistantConfig, LeadInput } from '../shared/assistant';
+import { submitContactRequest } from './contact-request';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
   const Heading = standalone ? "h1" : "h2";
-  const [briefReady, setBriefReady] = useState(false);
+  const [receipt, setReceipt] = useState('');
+  const [pending, setPending] = useState(false);
+  const [emailAvailable, setEmailAvailable] = useState(false);
   const [formError, setFormError] = useState("");
+  const attempt = useRef<{key:string; signature:string} | null>(null);
   const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   useEffect(() => {
@@ -20,8 +25,17 @@ export default function ContactSection({ standalone = false, ready = true }: { s
     const selected = services.find(service => service.id === query.get('service'));
     setSelectedServices(selected ? [selected.title] : []);
   }, []);
-  function downloadBrief(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/assistant/config', {credentials:'same-origin', cache:'no-store', signal:controller.signal})
+      .then(response => response.ok ? response.json() as Promise<AssistantConfig> : null)
+      .then(config => { if (config) setEmailAvailable(config.emailConnected); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  async function sendBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || receipt) return;
     if (!selectedServices.length) {
       setFormError(
         "Choose at least one service so your brief has a clear starting point.",
@@ -29,18 +43,32 @@ export default function ContactSection({ standalone = false, ready = true }: { s
       return;
     }
     const form = new FormData(event.currentTarget);
-    const packageDetails=packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)?`\nSelected offering: ${packageRequest.item.title}${packageRequest.plan?`\nPackage: ${packageRequest.plan.name}\nListed price: ${priceSummary(packageRequest.plan)} (excluding applicable taxes)\nScope: ${packageRequest.plan.summary}\nDelivery: ${packageRequest.plan.delivery}\nReviews: ${packageRequest.plan.revisions}\nInclusions:\n${packageRequest.plan.features.map(feature=>`- ${feature}`).join('\n')}\nScope notes: ${packageRequest.plan.note}`:'\nPackage: Not selected'}`:'';
-    const text = `NASYRTECH — PROJECT BRIEF\n\nName: ${form.get("name")}\nEmail: ${form.get("email")}\nCompany: ${form.get("company") || "Not specified"}\nServices: ${selectedServices.join(", ")}${packageDetails}\nBudget: ${form.get("budget")}\n\nProject overview:\n${form.get("message")}\n\nThis brief was prepared locally. It has not been submitted to NasyrTech.`;
-    const url = URL.createObjectURL(
-      new Blob([text], { type: "text/plain;charset=utf-8" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "nasyrtech-project-brief.txt";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setFormError("");
-    setBriefReady(true);
+    const selectedPackage = packageRequest && selectedServices.includes(services[packageRequest.item.parent].title) ? packageRequest : null;
+    const values = {
+      firstName:String(form.get('firstName') || ''), lastName:String(form.get('lastName') || ''),
+      email:String(form.get('email') || ''), phone:String(form.get('phone') || ''),
+      company:String(form.get('company') || ''), website:'',
+      offering:selectedPackage?.item.slug || '', plan:selectedPackage?.plan?.name || '',
+      specialist:'consultant' as const,
+      brief:`Services: ${selectedServices.join(', ')}\nBudget: ${form.get('budget')}\n\n${form.get('message')}`,
+      timezone:'UTC', preferredTime:'', preferredInstant:null,
+      consent:form.get('consent') === 'on', calendarConsent:false,
+      emailConsent:emailAvailable && form.get('emailConsent') === 'on', websiteTrap:'',
+    };
+    const signature=JSON.stringify(values);
+    if (attempt.current && attempt.current.signature !== signature) {
+      setFormError('An earlier attempt may have been saved. Retry the same details, or start a new enquiry before changing them.');
+      return;
+    }
+    if (!attempt.current) attempt.current={key:crypto.randomUUID(),signature};
+    const lead:LeadInput={...values,idempotencyKey:attempt.current.key};
+    setPending(true);setFormError('');
+    try {
+      const result=await submitContactRequest(lead);
+      setReceipt(result.reference);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'We could not confirm whether your enquiry was saved. Please retry the same details.');
+    } finally { setPending(false); }
   }
 
  return (<section
@@ -70,29 +98,29 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                   <Asterisk size={120} weight="bold" />
                 </div>
                 <p className="form-notice">
-                  We’re getting ready to connect.
-                  <br />
-                  For now, create a project brief to keep.
-                  <br />
-                  Nothing is sent or stored.
+                  Share a few details and our team can review your enquiry.
+                  {emailAvailable && <><br /><a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a></>}
                 </p>
               </div>
-              <noscript><p>Enable JavaScript to prepare and download a project brief. The form works locally on your device.</p></noscript>
+              <noscript><p>Enable JavaScript to send your enquiry through this form.</p></noscript>
               <form id="project-brief"
-                onSubmit={downloadBrief}
-                onChange={() => setBriefReady(false)}
+                onSubmit={sendBrief}
               >
-                {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{packageRequest.item.title}</strong>{packageRequest.plan?<><p>{packageRequest.plan.name} / {priceSummary(packageRequest.plan)}</p><p>{packageRequest.plan.summary}</p><small>No payment is taken. This package will be included in your downloaded brief.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
+                {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{packageRequest.item.title}</strong>{packageRequest.plan?<><p>{packageRequest.plan.name} / {priceSummary(packageRequest.plan)}</p><p>{packageRequest.plan.summary}</p><small>No payment is taken. This package will be included in your enquiry.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
                 <div className="field-grid">
                   <label>
-                    Your name
+                    First name
                     <input
-                      name="name"
-                      autoComplete="name"
-                      placeholder="Alex Morgan"
+                      name="firstName"
+                      autoComplete="given-name"
+                      placeholder="Alex"
                       required
-                      maxLength={100}
+                      maxLength={80}
                     />
+                  </label>
+                  <label>
+                    Last name
+                    <input name="lastName" autoComplete="family-name" placeholder="Morgan" required maxLength={80} />
                   </label>
                   <label>
                     Email address
@@ -105,13 +133,17 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                       maxLength={254}
                     />
                   </label>
+                  <label>
+                    Phone number
+                    <input name="phone" type="tel" autoComplete="tel" placeholder="+1 555 123 4567" required minLength={7} maxLength={40} />
+                  </label>
                   <label className="full">
                     Company <span>(optional)</span>
                     <input
                       name="company"
                       autoComplete="organization"
                       placeholder="Your company or next big thing"
-                      maxLength={150}
+                      maxLength={140}
                     />
                   </label>
                 </div>
@@ -173,32 +205,32 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                     rows={3}
                     placeholder="The idea, the challenge, the dream. We’re all ears."
                     required
-                    minLength={10}
-                    maxLength={5000}
+                    minLength={12}
+                    maxLength={2000}
                   />
                 </label>
+                <label className="contact-consent"><input type="checkbox" name="consent" required /> <span>I agree to send my details to NasyrTech for a project follow-up.</span></label>
+                {emailAvailable && <label className="contact-consent"><input type="checkbox" name="emailConsent" /> <span>Send email confirmations about this enquiry to me and the NasyrTech team.</span></label>}
                 {formError && (
                   <p className="form-error" role="alert">
                     {formError}
                   </p>
                 )}
                 <div className="form-submit">
-                  <PhysicsButton type="submit" className="pill-button dark">
-                    {briefReady
-                      ? "Download brief again"
-                      : "Create my project brief"}
-                    <DownloadSimple size={19} />
+                  <PhysicsButton type="submit" className="pill-button dark" disabled={pending || Boolean(receipt)}>
+                    {pending ? "Sending…" : receipt ? "Enquiry received" : "Send my enquiry"}
+                    <ArrowUpRight size={19} />
                   </PhysicsButton>
                   <span>
-                    Saved to your device.
+                    Your details go to our team.
                     <br />
-                    No submission required.
+                    No payment is taken.
                   </span>
                 </div>
+                {formError && attempt.current && <button type="button" className="contact-restart" onClick={() => {attempt.current=null;setFormError('');}}>Start a new enquiry</button>}
+                {receipt && <button type="button" className="contact-restart" onClick={() => {attempt.current=null;setReceipt('');}}>Send another enquiry</button>}
                 <p className="form-status" role="status">
-                  {briefReady
-                    ? "Your project brief is ready. Download started; nothing has been sent."
-                    : ""}
+                  {receipt ? `Your enquiry was saved for the NasyrTech team. Reference: ${receipt}. Email delivery is not confirmed.` : ""}
                 </p>
               </form>
             </div>

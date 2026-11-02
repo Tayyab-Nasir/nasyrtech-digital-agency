@@ -30,7 +30,7 @@ export function answerGuide(messages: ChatTurn[], page: string, calendarConnecte
     return {
       ...base, offerings: selected, contextOffering:selected.length===1?selected[0].slug:'', specialist: explicit || (selected[0] ? specialistFor(selected[0].family) : 'consultant'),
       reply: !leadCapture
-        ? 'Meeting requests are not connected yet. You can create a project brief to keep on the contact page; it is not sent to the studio.'
+        ? 'Meeting requests are not connected yet. Please try again later.'
         : calendarConnected
         ? 'You can use the form below to choose an available time if your specialist has a connected calendar. Nothing is booked until you confirm and the booking succeeds.'
         : 'You can request a conversation with a specialist using the form below. Your preferred time is a request; no meeting or invitation is confirmed yet.',

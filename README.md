@@ -51,7 +51,7 @@ See [performance and regression QA](QA-PERFORMANCE-2026-10-13.md) and the raw co
 - The navigation menu icon is visible on desktop and mobile; its links roll on hover and keyboard focus.
 - Responsive navigation and native dialogs, explicit motion control and system reduced-motion support. A visitor's motion selection is remembered locally and overrides the system default consistently; reduced-motion CSS no longer suppresses explicitly enabled animation.
 - The hero uses the exact remote CloudFront video supplied in the user's RIVR reference: a surreal landscape with reflective water, chrome, pale upholstery and blue sculptural objects. Desktop centers the footage; smaller screens crop at 65%. Video pauses off-screen, in hidden tabs and with reduced motion. The new clip has no supplied poster, so a paused visit decodes its first frame without playing. The asset remains remotely hosted.
-- Contact validates a brief and downloads a text file locally. It sends no email, makes no submission request and stores no entries. A receiving address and delivery service must be supplied before live inquiries can be enabled.
+- The contact form submits consented enquiries to the same protected studio inbox as the assistant. Email notifications remain separate and require an authorized business mailbox; until connected, the team reviews requests in the inbox.
 
 Portfolio concepts are demonstrations, not claims about completed client work. Cybertruck 3D and CDRC are separately labeled completed projects, confirmed by the owner. No client metrics, testimonials or awards have been invented. Artwork prompts are in `.openai/asset-provenance.txt`.
 
@@ -71,7 +71,7 @@ Requested global skills installed: `taste-skill`, `impeccable`, and `img2threejs
 
 ## Launch configuration
 
-The Sites deployment is currently public (verified 2026-09-30); preserve that audience. When a custom domain is connected, update canonical URL, Open Graph URL/image, structured data, robots.txt and sitemap.xml together. Search-engine metadata is present; indexing requires a public audience. Connect a real contact destination and replace concept work with approved client material when available.
+The Sites deployment is public at `https://www.nasyrtech.com`; preserve that audience. Canonical URLs, Open Graph metadata, structured data, robots.txt and the generated sitemap use the custom domain. The contact form and assistant save consented requests to the protected studio inbox. A business email and calendar must be authorized and verified separately before email notifications or confirmed bookings can operate.
 
 The current generated-media sources, dimensions and prompts are documented in `MEDIA-SOURCES.md` and `assets/generation-manifest.json`. Earlier stock manifests are retained as historical source records; their images have been replaced in the active service gallery.
 

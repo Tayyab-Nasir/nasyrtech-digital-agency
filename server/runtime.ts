@@ -319,7 +319,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
     }
     if (request.method==='POST' && path==='/api/assistant/leads') {
       const session=await requireSession(request,env,now);
-      if(env.ASSISTANT_LEAD_CAPTURE_ENABLED!=='true')throw new HttpError(503,'lead_capture_unavailable','Project and meeting requests are not connected yet. You can create a brief to keep on our contact page.');
+      if(env.ASSISTANT_LEAD_CAPTURE_ENABLED!=='true')throw new HttpError(503,'lead_capture_unavailable','Project and meeting requests are not connected yet. Please try again later.');
       return await createLead(request,env,session,ip||`session:${session.hash}`,now,notifications,ctx);
     }
     if (request.method==='POST' && ['/api/assistant/slots','/api/assistant/book','/api/assistant/booking-status'].includes(path)) {

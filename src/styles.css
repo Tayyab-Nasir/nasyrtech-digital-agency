@@ -876,6 +876,30 @@ textarea {
   line-height: 1.6;
   color: var(--muted);
 }
+.contact-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  line-height: 1.55;
+}
+.contact-consent input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+.contact-restart {
+  margin-top: 16px;
+  padding: 4px 0;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  cursor: pointer;
+}
+.form-submit button:disabled { opacity: .65; cursor: default; }
 .form-status {
   font-size: 14px;
   line-height: 1.6;

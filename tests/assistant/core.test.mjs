@@ -480,7 +480,7 @@ test('an explicit request to meet survives a model that selects package comparis
   assert.match(result.reply,/request a discussion/);assert(!result.reply.includes('$1'));
   assert.deepEqual(result.offerings[0].plans,catalogModule.catalogBySlug.get('website-design').plans);
   const unavailable=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:question}],'/',response,{calendarConnected:false,emailConnected:false,leadCapture:false});
-  assert.match(unavailable.reply,/not connected yet/);assert.match(unavailable.reply,/not sent to the studio/);
+  assert.match(unavailable.reply,/not connected yet/);assert.match(unavailable.reply,/try again later/);
   assert.equal(answerGuide([{role:'user',content:question}],'/').specialist,'developer');
   const noMeeting=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I need a call center chatbot, not a meeting.'}],'/',response);
   assert.notEqual(noMeeting.nextStep,'meeting');
@@ -512,7 +512,7 @@ test('unconfigured lead capture refuses submitted contact details and advertises
     const noSlots=await handleAssistant(api('slots',{specialist:'developer',timezone:'UTC'},session),env,undefined,undefined,scheduling);
     assert.equal(noSlots.status,503);assert.equal((await noSlots.json()).error,'lead_capture_unavailable');
     const ai=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'I would like to meet a developer'}],'/',provider(modelResult({reply:'Use the form and I will arrange it.',offeringSlugs:[],nextStep:'meeting'})),{leadCapture:false,calendarConnected:false,emailConnected:false});
-    assert.match(ai.reply,/not connected/i);assert.match(ai.reply,/not sent to the studio/i);
+    assert.match(ai.reply,/not connected/i);assert.match(ai.reply,/try again later/i);
     const stray=await answerChat({AI_PROVIDER:'openai',OPENAI_API_KEY:'test'},[{role:'user',content:'What happens next?'}],'/',provider(modelResult({reply:'Please use the contact form to get started.',offeringSlugs:[],nextStep:'question'})),{leadCapture:false,calendarConnected:false,emailConnected:false});
     assert.match(stray.reply,/not connected/i);
   }finally{session.db.close();}

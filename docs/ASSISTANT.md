@@ -45,8 +45,12 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 - A visible contact form collects first/last name, email, country-code phone,
   optional company/website, service/package, specialist, project brief, time zone
   and optional meeting preference after the owner enables a verified intake path.
-  Consent is required before submission. Until then, the form does not collect or
-  submit details; it directs visitors to create a project brief to keep locally.
+  Consent is required before submission. If intake is unavailable, the form
+  reports that the request could not be submitted; it does not claim delivery.
+- The homepage and Contact page enquiry form uses the same protected intake and
+  owner inbox. It preserves a selected offering and package and requests separate
+  permission before optional email confirmations. Until business email is connected,
+  the team reviews enquiries in the private inbox.
 - AI chat has no authority to confirm a booking, delivery, or request submission.
   The server replaces common model claims that one of those actions occurred with
   a neutral explanation, though a text filter cannot catch every possible phrasing.
@@ -80,8 +84,9 @@ native dialogs. A minimized reply creates an unread badge and a dismissible popu
 
 ## Explicitly pending business configuration
 
-The owner has deferred business email details. Calendar / Google Meet and email
-notifications are not connected. A preferred time is stored as `meeting_requested`,
+The owner selected `contact@nasyrtech.com` and Google Workspace, but mailbox signup
+and authorization are still pending. Calendar / Google Meet and email notifications
+are not connected. A preferred time is stored as `meeting_requested`,
 not a confirmed appointment. Neither the UI nor its API claims delivery.
 Live AI acceptance requires a securely provisioned API key and
 available API credits. Eligible ChatGPT Pro or Business subscribers may be able to

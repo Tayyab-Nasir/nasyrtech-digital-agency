@@ -66,7 +66,7 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
     ? 'With separate consent, notifications can be attempted for a project enquiry, meeting request or confirmed booking; provider acceptance does not establish email delivery.'
     : 'Email notifications are not connected.';
   const handoff=capabilities.leadCapture===false
-    ? 'Project and meeting requests are not connected. The contact page can create a brief for the visitor to keep; it does not send a request to the studio.'
+    ? 'Project and meeting request submissions are not connected. Ask visitors to try again later.'
     : 'The request form can save an enquiry after visitor consent.';
   return {instructions: `${policy}\n\n${availability} ${email} ${handoff}\n\nAUTHORITATIVE WEBSITE DATA:\n${JSON.stringify(context)}`, input: messages.map(item=>({role:item.role, content:item.content})), relevant};
 }
@@ -188,7 +188,7 @@ export async function answerChat(env: ProviderEnv, messages: ChatTurn[], page: s
     ? `${catalogReply} ${nextStep==='meeting'?'You can also request a discussion with a specialist.':'You can also start a project request.'}`
     : catalogReply;
   if(capabilities?.leadCapture===false && (hasHandoff||directsToHandoff.test(reply)||/\b(meet(?:ing)?|appointment|consultation|speak to|talk to|start a project)\b/i.test(latest))) {
-    reply=`${useCatalogText&&selected.length?`${catalogReply} `:''}Project and meeting requests are not connected yet. You can create a project brief to keep on the contact page; it is not sent to the studio.`;
+    reply=`${useCatalogText&&selected.length?`${catalogReply} `:''}Project and meeting requests are not connected yet. Please try again later.`;
   } else if(unsupportedActionClaim.test(reply)) {
     reply='A meeting or email is not confirmed by this chat. You can request a discussion with a specialist and check the result in the form.';
   }

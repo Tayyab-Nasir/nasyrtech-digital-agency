@@ -4,6 +4,12 @@ import { maintainConversationStorage, maintainPendingBookingStorage, readPending
 import './assistant-launcher.css';
 
 const AssistantPanel = lazy(() => import('./AssistantPanel'));
+function contactFormVisible() {
+  const form=document.querySelector('#project-brief');
+  if(!form)return false;
+  const rect=form.getBoundingClientRect();
+  return rect.bottom>0 && rect.top<window.innerHeight;
+}
 export default function AssistantLauncher({ready}: {ready: boolean}) {
   const [mounted,setMounted]=useState(false);
   const [loaded,setLoaded]=useState(()=>Boolean(readPendingBooking()));
@@ -18,9 +24,17 @@ export default function AssistantLauncher({ready}: {ready: boolean}) {
     if (!ready || !mounted) return;
     let seen=false; try {seen=sessionStorage.getItem('nt-assistant-greeting')==='seen';} catch { /* optional preference */ }
     if (seen) return;
-    const timer=window.setTimeout(()=>{if(!document.querySelector('dialog[open]'))setTeaser(true);},18000);
+    const timer=window.setTimeout(()=>{if(!document.querySelector('dialog[open]')&&!contactFormVisible())setTeaser(true);},18000);
     return ()=>clearTimeout(timer);
   },[ready,mounted]);
+  useEffect(()=>{
+    if(!teaser || open)return;
+    const clearOverForm=()=>{if(contactFormVisible())setTeaser(false);};
+    window.addEventListener('scroll',clearOverForm,{passive:true});
+    document.addEventListener('focusin',clearOverForm);
+    clearOverForm();
+    return()=>{window.removeEventListener('scroll',clearOverForm);document.removeEventListener('focusin',clearOverForm);};
+  },[teaser,open]);
   const dismiss=()=>{setTeaser(false);try{sessionStorage.setItem('nt-assistant-greeting','seen');}catch{/* optional preference */}};
   const show=()=>{dismiss();setLoaded(true);setOpen(true);setUnread(false);};
   const minimize=()=>{setOpen(false);window.setTimeout(()=>button.current?.focus(),0);};
