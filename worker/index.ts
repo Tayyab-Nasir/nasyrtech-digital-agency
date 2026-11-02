@@ -16,9 +16,18 @@ export default {
       if (env.ASSISTANT_ZOHO_DIAGNOSTIC !== 'true') return new Response(null,{status:404,headers});
       if (request.method !== 'GET') return new Response(null,{status:405,headers});
       const site=request.headers.get('Sec-Fetch-Site');
-      if (!ownerIdentity(request,env).authorized || (site && site !== 'same-origin' && site !== 'none')) return new Response(null,{status:403,headers});
+      const userNavigation=request.headers.get('Sec-Fetch-Mode')==='navigate' && request.headers.get('Sec-Fetch-User')==='?1';
+      if (!ownerIdentity(request,env).authorized || (site && site !== 'same-origin' && site !== 'none' && !userNavigation)) return new Response(null,{status:403,headers});
       const settings=zohoMailNotifications({...env,ASSISTANT_ZOHO_ENABLED:'true'});
-      return Response.json({ok:settings?await settings.gateway.check():false},{headers});
+      if(!settings)return Response.json({ok:false},{headers});
+      const ok=await settings.gateway.check();
+      let mailStatus=0,mailCloudflareCode:string|undefined;
+      try{
+        const response=await fetch('https://mail.zoho.com/api/accounts',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10_000),redirect:'manual'});
+        mailStatus=response.status;
+        if(mailStatus===530){const body=(await response.text()).slice(0,16000);mailCloudflareCode=body.match(/error(?:\s+code)?\s*[:#]?\s*(10\d{2})\b/i)?.[1]||body.match(/cf-error-code[^>]*>\s*(10\d{2})\b/i)?.[1];}
+      }catch{}
+      return Response.json({ok,mailStatus,...(mailCloudflareCode?{mailCloudflareCode}:{})},{headers});
     }
     if (path.startsWith('/api/assistant/')) {
       // An explicitly selected but incomplete Zoho setup stays disabled; it

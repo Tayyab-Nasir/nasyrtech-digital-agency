@@ -24,6 +24,17 @@ test('Zoho diagnostic checks authorization without sending a message',async()=>{
   assert.equal(await zohoMailNotifications(env,failed).gateway.check(),false);
 });
 
+test('provider diagnostics keep response bodies and credentials out of logs',async()=>{
+  const messages=[],original=console.warn;console.warn=(...parts)=>messages.push(parts);
+  try{
+    const transport=async()=>new Response('<h1>Error 1016</h1>private-provider-detail',{status:530});
+    assert.equal(await zohoMailNotifications(env,transport).gateway.check(),false);
+    assert(messages.some(parts=>parts[1]?.cloudflareCode==='1016'));
+    const logged=JSON.stringify(messages);
+    assert(!logged.includes('private-provider-detail'));assert(!logged.includes('synthetic-secret'));assert(!logged.includes('synthetic-refresh'));
+  }finally{console.warn=original;}
+});
+
 test('Zoho sends a validated message with owner-authorized OAuth and reuses a completed token',async()=>{
   let tokens=0,sends=0;
   const fetcher=async(url,options)=>{

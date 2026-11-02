@@ -33,9 +33,9 @@ const tokens=new WeakMap<typeof fetch,TokenCache>();
 const providerErrors=new Set(['invalid_client','invalid_client_secret','invalid_code','invalid_scope','unauthorized_client','access_denied','server_error']);
 // Only fixed diagnostic codes and HTTP status are logged, never credentials,
 // provider bodies, recipient addresses, or enquiry contents.
-function failure(stage:string,status?:number,reason?:unknown) {
+function failure(stage:string,status?:number,reason?:unknown,cloudflareCode?:string) {
   const safeReason=typeof reason==='string'&&providerErrors.has(reason)?reason:undefined;
-  console.warn('zoho_mail_failure',{stage,...(status?{status}:{}),...(safeReason?{reason:safeReason}:{})});
+  console.warn('zoho_mail_failure',{stage,...(status?{status}:{}),...(safeReason?{reason:safeReason}:{}),...(cloudflareCode?{cloudflareCode}:{})});
 }
 
 function validMessage(message:NotificationMessage,sender:string):boolean {
@@ -67,7 +67,11 @@ export function zohoMailNotifications(env:ZohoMailEnv,transport:typeof fetch=fet
       let response:Response;
       try{response=await transport(`${region!.accounts}/oauth/v2/token`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString(),signal:AbortSignal.timeout(10_000),redirect:'manual'});}
       catch{failure('token_transport');throw new Error('Authorization unavailable');}
-      if(!response.ok){failure('token_http',response.status);throw new Error('Authorization unavailable');}
+      if(!response.ok){
+        let cloudflareCode:string|undefined;
+        if(response.status===530){try{const body=(await response.text()).slice(0,16000);cloudflareCode=body.match(/error(?:\s+code)?\s*[:#]?\s*(10\d{2})\b/i)?.[1]||body.match(/cf-error-code[^>]*>\s*(10\d{2})\b/i)?.[1];}catch{}}
+        failure('token_http',response.status,undefined,cloudflareCode);throw new Error('Authorization unavailable');
+      }
       let result:{access_token?:unknown;token_type?:unknown;expires_in?:unknown;error?:unknown}|null;
       try{result=await response.json() as typeof result;}catch{failure('token_json',response.status);throw new Error('Authorization unavailable');}
       if(!result||!credential(result.access_token)||typeof result.token_type!=='string'||result.token_type.toLowerCase()!=='bearer'

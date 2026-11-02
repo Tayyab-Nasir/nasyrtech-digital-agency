@@ -24,6 +24,7 @@ test('temporary Zoho diagnostic is disabled by default and restricted to the own
   assert.equal((await worker.fetch(new Request(url),{...env,ASSISTANT_ZOHO_DIAGNOSTIC:'false'},undefined)).status,404);
   assert.equal((await worker.fetch(new Request(url),env,undefined)).status,403);
   assert.equal((await worker.fetch(new Request(url,{headers:{...owner,'Sec-Fetch-Site':'cross-site'}}),env,undefined)).status,403);
+  assert.equal((await worker.fetch(new Request(url,{headers:{...owner,'Sec-Fetch-Site':'cross-site','Sec-Fetch-Mode':'navigate','Sec-Fetch-User':'?1'}}),env,undefined)).status,200);
   assert.equal((await worker.fetch(new Request(url,{method:'POST',headers:owner}),env,undefined)).status,405);
   const response=await worker.fetch(new Request(url,{headers:owner}),env,undefined);
   assert.equal(response.status,200);assert.deepEqual(await response.json(),{ok:false});
