@@ -99,7 +99,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 </div>
                 <p className="form-notice">
                   Share a few details and our team can review your enquiry.
-                  {emailAvailable && <><br /><a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a></>}
+                  <br /><a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>
                 </p>
               </div>
               <noscript><p>Enable JavaScript to send your enquiry through this form.</p></noscript>

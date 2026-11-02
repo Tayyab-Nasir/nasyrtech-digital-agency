@@ -98,7 +98,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
             <p>Contact details are saved for team follow-up when you review and submit the assistant or contact-page enquiry form with consent. A preferred meeting time is a request awaiting confirmation. Calendar invitations and email notifications will be enabled after the business accounts are connected. You can download your assistant request or remove it during the same chat session.</p>
             <p>Your motion preference stays in your browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. We do not use analytics on this site.</p>
             <p>The portfolio includes NasyrTech client projects, our studio identity and clearly labeled original concept studies. Project pages show relevant artwork and website previews.</p>
-            <p>Our project and brand imagery includes original AI-generated concept artwork. The hero and footer use optimized, locally served copies of the supplied films. Client films and live website views load their external providers only when requested. Business email details and the final business privacy policy will be added when the follow-up accounts are connected.</p>
+            <p>Our project and brand imagery includes original AI-generated concept artwork. The hero and footer use optimized, locally served copies of the supplied films. Client films and live website views load their external providers only when requested. For privacy questions, email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>. The final business privacy policy will be added when the follow-up accounts are connected.</p>
           </div>
         </div>
       </dialog>
