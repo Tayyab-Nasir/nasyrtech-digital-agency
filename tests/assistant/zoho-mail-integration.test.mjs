@@ -15,6 +15,15 @@ test('Zoho notifications require explicit opt-in and complete safe settings',()=
   assert.ok(zohoMailNotifications(env,fetcher));assert.equal(calls,0);
 });
 
+test('Zoho diagnostic checks authorization without sending a message',async()=>{
+  let requests=0;
+  const transport=async url=>{requests++;assert.equal(url,'https://accounts.zoho.com/oauth/v2/token');return token();};
+  assert.equal(await zohoMailNotifications(env,transport).gateway.check(),true);
+  assert.equal(requests,1);
+  const failed=async()=>Response.json({error:'invalid_client'});
+  assert.equal(await zohoMailNotifications(env,failed).gateway.check(),false);
+});
+
 test('Zoho sends a validated message with owner-authorized OAuth and reuses a completed token',async()=>{
   let tokens=0,sends=0;
   const fetcher=async(url,options)=>{

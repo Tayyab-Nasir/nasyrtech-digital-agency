@@ -16,6 +16,18 @@ const worker=(await import('../../worker/index.ts')).default;
 const {pages}=await import('../../src/routes.ts');
 const now=Date.now();
 const lead={firstName:'Test',lastName:'Visitor',email:'visitor@example.test',phone:'+1 202 555 0100',company:'Synthetic QA',website:'https://example.test',offering:'website-design',plan:'Focused',specialist:'developer',brief:'A five-page website redesign for a test business.',timezone:'America/New_York',preferredTime:'',consent:true,idempotencyKey:'9b1addd4-1c4d-4033-afbd-222222222222',websiteTrap:''};
+
+test('temporary Zoho diagnostic is disabled by default and restricted to the owner',async()=>{
+  const url='https://nasyrtech.test/api/assistant/admin/zoho-diagnostic';
+  const env={ASSISTANT_OWNER_USER_ID:'site-owner-example',ASSISTANT_ZOHO_DIAGNOSTIC:'true'};
+  const owner={'oai-authenticated-user-id':'site-owner-example','oai-authenticated-user-email':'owner@example.test'};
+  assert.equal((await worker.fetch(new Request(url),{...env,ASSISTANT_ZOHO_DIAGNOSTIC:'false'},undefined)).status,404);
+  assert.equal((await worker.fetch(new Request(url),env,undefined)).status,403);
+  assert.equal((await worker.fetch(new Request(url,{headers:{...owner,'Sec-Fetch-Site':'cross-site'}}),env,undefined)).status,403);
+  assert.equal((await worker.fetch(new Request(url,{method:'POST',headers:owner}),env,undefined)).status,405);
+  const response=await worker.fetch(new Request(url,{headers:owner}),env,undefined);
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),{ok:false});
+});
 function database(){
   const db=new DatabaseSync(':memory:');
   const wrap=(sql,values=[])=>({

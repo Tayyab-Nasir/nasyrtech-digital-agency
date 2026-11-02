@@ -1,4 +1,4 @@
-import { handleAssistant } from '../server/runtime';
+import { handleAssistant, ownerIdentity } from '../server/runtime';
 import type { AssistantEnv } from '../server/runtime';
 import { googleCalendarScheduling } from '../server/google-calendar-integration';
 import type { GoogleCalendarEnv } from '../server/google-calendar-integration';
@@ -11,6 +11,15 @@ import { inboxHtml } from '../server/inbox-html';
 export default {
   async fetch(request: Request, env: AssistantEnv & GoogleCalendarEnv & GmailEnv & ZohoMailEnv, ctx: ExecutionContext) {
     const path = new URL(request.url).pathname;
+    if (path === '/api/assistant/admin/zoho-diagnostic') {
+      const headers = {'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'};
+      if (env.ASSISTANT_ZOHO_DIAGNOSTIC !== 'true') return new Response(null,{status:404,headers});
+      if (request.method !== 'GET') return new Response(null,{status:405,headers});
+      const site=request.headers.get('Sec-Fetch-Site');
+      if (!ownerIdentity(request,env).authorized || (site && site !== 'same-origin' && site !== 'none')) return new Response(null,{status:403,headers});
+      const settings=zohoMailNotifications({...env,ASSISTANT_ZOHO_ENABLED:'true'});
+      return Response.json({ok:settings?await settings.gateway.check():false},{headers});
+    }
     if (path.startsWith('/api/assistant/')) {
       // An explicitly selected but incomplete Zoho setup stays disabled; it
       // must never silently fall back to another mailbox.

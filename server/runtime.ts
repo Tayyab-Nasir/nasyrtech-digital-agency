@@ -128,7 +128,7 @@ async function maybeDispatchNotifications(db:D1Database,bookingId:string,setting
   const task=dispatchMeetingNotifications(db,bookingId,settings).catch(()=>undefined);
   if(ctx)ctx.waitUntil(task);else await task;
 }
-function ownerIdentity(request: Request, env: AssistantEnv) {
+export function ownerIdentity(request: Request, env: AssistantEnv) {
   // These identity headers are set by Sites dispatch after ChatGPT sign-in.
   // Hosted QA must verify dispatch strips any client-supplied copies.
   const id=request.headers.get('oai-authenticated-user-id')?.trim()||'';
