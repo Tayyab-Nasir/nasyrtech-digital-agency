@@ -1735,3 +1735,29 @@ dialog::backdrop {
     height: 60%;
   }
 }
+.preload-recovery {
+  position: fixed;
+  z-index: 10000;
+  left: 1rem;
+  bottom: 1rem;
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  border: 1px solid #cfd7ff;
+  border-radius: .8rem;
+  background: #fff;
+  color: #11162b;
+  box-shadow: 0 12px 36px #0a12302b;
+  font-size: .9rem;
+}
+
+.preload-recovery p { margin: 0 0 .65rem; line-height: 1.45; }
+.preload-recovery button {
+  padding: .5rem .8rem;
+  border: 0;
+  border-radius: 2rem;
+  background: #2447ff;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.preload-recovery button:focus-visible { outline: 2px solid #11162b; outline-offset: 3px; }

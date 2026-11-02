@@ -10,6 +10,10 @@ import "./wave-faq.css";
 import "./service-catalog.css";
 import "./inner-pages.css";
 import App from "./App";
+import { installPreloadRecovery } from './preload-recovery';
+
+installPreloadRecovery();
+
 async function start() {
   // Download only the page family being visited; the existing HTML stays readable.
   const { default: content } = window.location.pathname === '/' ? await import('./HomePage') : await import('./InnerPages');
