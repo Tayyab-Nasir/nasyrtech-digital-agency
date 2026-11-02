@@ -3,7 +3,6 @@ import type {NotificationMessage,NotificationResult,NotificationSettings} from '
 /** Zoho Mail is optional and remains disabled until the owner authorizes it. */
 export type ZohoMailEnv = {
   ASSISTANT_ZOHO_ENABLED?:string;
-  ASSISTANT_ZOHO_DIAGNOSTIC?:string;
   ASSISTANT_ZOHO_REGION?:string;
   ASSISTANT_ZOHO_CLIENT_ID?:string;
   ASSISTANT_ZOHO_CLIENT_SECRET?:string;
