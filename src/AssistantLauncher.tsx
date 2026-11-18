@@ -1,9 +1,22 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ChatCircleDots, ArrowUpRight, X } from '@phosphor-icons/react';
 import { maintainConversationStorage, maintainPendingBookingStorage, readPendingBooking } from './assistant-storage';
 import './assistant-launcher.css';
 
 const AssistantPanel = lazy(() => import('./AssistantPanel'));
+class AssistantBoundary extends Component<{children: ReactNode; open: boolean}, {failed: boolean}> {
+  state = {failed: false};
+  static getDerivedStateFromError() { return {failed: true}; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return this.props.open ? <section id="nt-assistant-panel" className="nt-panel nt-panel-loading" role="alert">
+      <p>The assistant could not load. Your page and enquiry form are still available.</p>
+      <p>Copy any unsent details before reloading, or email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>.</p>
+      <button type="button" onClick={() => window.location.reload()}>Reload page</button>
+    </section> : null;
+  }
+}
 function contactFormVisible() {
   const form=document.querySelector('#project-brief');
   if(!form)return false;
@@ -46,9 +59,9 @@ export default function AssistantLauncher({ready}: {ready: boolean}) {
       <button className="nt-greeting-action" onClick={show}>{unread?<>You have an update.<br/>Let's pick up your idea.</>:<>Have an idea?<br/>Let's find your next step.</>} <ArrowUpRight size={20}/></button>
       <p>{unread?'Open the assistant to continue your conversation.':'Services, packages, or a chat with the team.'}</p>
     </aside>}
-    {loaded&&<Suspense fallback={open?<section className="nt-panel nt-panel-loading" role="status">Opening your studio assistant…</section>:null}>
+    {loaded&&<AssistantBoundary open={open}><Suspense fallback={open?<section className="nt-panel nt-panel-loading" role="status">Opening your studio assistant…</section>:null}>
       <AssistantPanel open={open} onMinimize={minimize} onUnread={()=>{setUnread(true);setTeaser(true);}}/>
-    </Suspense>}
+    </Suspense></AssistantBoundary>}
     <button ref={button} className="nt-launcher" onClick={open?minimize:show} aria-label={open?'Minimize NasyrTech assistant':`Open NasyrTech assistant${unread?', new update':''}`} aria-expanded={open} aria-controls={loaded?'nt-assistant-panel':undefined}>
       <span className="nt-launcher-icon">{open?<X size={24}/>:<ChatCircleDots size={27} weight="regular"/>}</span>
       <span className="nt-launcher-label">Ask NasyrTech <span>Ideas start here.</span></span>

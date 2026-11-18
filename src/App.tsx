@@ -1,3 +1,4 @@
+import { decodeFragment } from './navigation-state';
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from 'react';
 import { ArrowUpRight, List, X } from "@phosphor-icons/react";
@@ -48,7 +49,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
   useEffect(() => {
     if (intro) return;
     // Restore deep links after the intro releases the inert page and scroll lock.
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    const id = decodeFragment(window.location.hash);
     if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "instant" }));
   }, [intro]);
 
@@ -94,7 +95,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
           <PhysicsButton autoFocus className="dialog-close icon-button" onClick={() => dialog.current?.close()} aria-label="Close details"><X size={23} /></PhysicsButton>
           <h2 id="privacy-title">Your privacy</h2><span className="dialog-tag">Website information</span>
           <div className="dialog-body">
-            <p>When AI replies are enabled, the studio assistant may send your messages to OpenRouter and its model providers, Groq when configured as a fallback, or OpenAI if selected, to explain NasyrTech services and packages. Avoid sending passwords, payment details or sensitive information. An essential chat-session cookie protects requests. When available, a hash of the connection address is temporarily stored to limit abuse. A short conversation and, when needed, a pending booking reference and time may be kept in this tab's session storage; you can clear them with New conversation.</p>
+            <p>When AI replies are enabled, the studio assistant may send your messages to OpenRouter and its model providers, Groq when configured as a fallback, or OpenAI if selected, to explain NasyrTech services and packages. Avoid sending passwords, payment details or sensitive information. An essential chat-session cookie protects requests. When available, a hash of the connection address is temporarily stored to limit abuse. A short conversation and, when needed, a pending booking reference and time may be kept in this tab's session storage; New conversation clears the chat history. An unresolved booking marker is retained to help prevent duplicate bookings until it is resolved, expires, or you remove the request.</p>
             <p>Contact details are saved for team follow-up when you review and submit the assistant or contact-page enquiry form with consent. With your agreement, your enquiry details and an acknowledgement may be sent by email through Zoho Mail, using Supabase to securely connect the website to Zoho. A preferred meeting time is a request awaiting confirmation; calendar invitations require a connected business calendar. You can download your assistant request or remove it during the same chat session.</p>
             <p>Your motion preference stays in your browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. We do not use analytics on this site.</p>
             <p>The portfolio includes NasyrTech client projects, our studio identity and clearly labeled original concept studies. Project pages show relevant artwork and website previews.</p>

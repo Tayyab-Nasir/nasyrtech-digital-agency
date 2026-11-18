@@ -37,3 +37,20 @@ test('contact enquiry does not submit when intake is unavailable and does not ac
     ? Response.json({csrf:'csrf-test',leadCapture:true,emailConnected:false})
     : Response.json({status:'received'}, {status:201})),/could not confirm/);
 });
+
+test('contact configuration propagates cancellation and rejects disabled or malformed intake', async()=>{
+  const {loadContactConfig}=await import('../../src/contact-request.ts');
+  const controller=new AbortController(); controller.abort();
+  await assert.rejects(loadContactConfig(async(_url,{signal})=>{
+    assert(signal.aborted); signal.throwIfAborted();
+  },controller.signal));
+  for(const config of [null,{}, {leadCapture:false,csrf:'token'}, {leadCapture:true,csrf:''}]) {
+    await assert.rejects(loadContactConfig(async()=>Response.json(config)),/temporarily unavailable/);
+  }
+  await assert.rejects(loadContactConfig(async()=>new Response('',{status:503})),/could not connect/);
+  const config=await loadContactConfig(async(_url,options)=>{
+    assert(options.signal instanceof AbortSignal); assert(!options.signal.aborted);
+    return Response.json({leadCapture:true,csrf:'token',emailConnected:false});
+  });
+  assert.equal(config.emailConnected,false);
+});

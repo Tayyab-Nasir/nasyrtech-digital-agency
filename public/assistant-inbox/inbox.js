@@ -25,7 +25,7 @@ function link(text, href, className) {
   return node;
 }
 async function read(path) {
-  const response = await fetch(path,{credentials:'same-origin',cache:'no-store'});
+  const response = await fetch(path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
   let body;
   try { body = await response.json(); } catch { throw new Error('The inbox could not be reached. Please try again.'); }
   if (!response.ok) throw new Error(body.message || 'The inbox could not be reached. Please try again.');
@@ -104,7 +104,7 @@ async function checkBooking(reference,button,message) {
   button.disabled=true;message.textContent='Checking the calendar…';
   try {
     const config=await read('/api/assistant/config');
-    const response=await fetch('/api/assistant/admin/reconcile',{method:'POST',credentials:'same-origin',cache:'no-store',
+    const response=await fetch('/api/assistant/admin/reconcile',{method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(35000),
       headers:{'Content-Type':'application/json','X-Assistant-CSRF':config.csrf},body:JSON.stringify({reference})});
     let result;try{result=await response.json();}catch{throw new Error('The calendar could not be checked.');}
     if(!response.ok)throw new Error(result.message||'The calendar could not be checked.');
@@ -137,7 +137,7 @@ async function sendPendingNotice(item,button,message) {
   button.disabled=true;message.textContent='Sending the pending notification…';
   try {
     const config=await read('/api/assistant/config');
-    const response=await fetch('/api/assistant/admin/send-pending-notification',{method:'POST',credentials:'same-origin',cache:'no-store',
+    const response=await fetch('/api/assistant/admin/send-pending-notification',{method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(35000),
       headers:{'Content-Type':'application/json','X-Assistant-CSRF':config.csrf},body:JSON.stringify({reference:item.reference,recipientRole:item.recipientRole})});
     let result;try{result=await response.json();}catch{throw new Error('The send result could not be confirmed. Refresh before taking further action.');}
     if(!response.ok)throw new Error(result.message||'The send result could not be confirmed. Refresh before taking further action.');

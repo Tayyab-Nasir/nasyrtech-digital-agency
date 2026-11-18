@@ -1,18 +1,25 @@
 import type { AssistantConfig, LeadInput, LeadReceipt } from '../shared/assistant';
 
+/** Bounded, cancellable configuration read; never label a disabled intake ready. */
+export async function loadContactConfig(fetcher: typeof fetch = fetch, signal?: AbortSignal): Promise<AssistantConfig> {
+  const timeout = AbortSignal.timeout(15000);
+  const response = await fetcher('/api/assistant/config', {
+    credentials: 'same-origin', cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+  if (!response.ok) throw new Error('We could not connect to the enquiry form. Please try again.');
+  const config = await response.json() as AssistantConfig;
+  if (!config || !config.leadCapture || typeof config.csrf !== 'string' || !config.csrf) {
+    throw new Error('Enquiries are temporarily unavailable. Please try again shortly.');
+  }
+  return config;
+}
+
 /** Send a contact-page enquiry through the same protected intake as the assistant. */
 export async function submitContactRequest(
   lead: LeadInput,
   fetcher: typeof fetch = fetch,
 ): Promise<LeadReceipt> {
-  const configResponse = await fetcher('/api/assistant/config', {
-    credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000),
-  });
-  if (!configResponse.ok) throw new Error('We could not connect to the enquiry form. Please try again.');
-  const config = await configResponse.json() as AssistantConfig;
-  if (!config.leadCapture || typeof config.csrf !== 'string' || !config.csrf) {
-    throw new Error('Enquiries are temporarily unavailable. Please try again shortly.');
-  }
+  const config = await loadContactConfig(fetcher);
   // An email option seen while the form was open cannot grant consent if the
   // sender was not connected at submission time.
   const payload = {...lead, emailConsent: config.emailConnected && lead.emailConsent};

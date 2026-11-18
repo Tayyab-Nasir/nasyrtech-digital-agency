@@ -7,8 +7,8 @@ import { PhysicsButton } from "./PhysicsControl";
 import { offerings } from './service-offerings';
 import { planNames, requestedPlan, priceSummary } from './pricing-data';
 import type { Offering } from './service-offerings';
-import type { AssistantConfig, LeadInput } from '../shared/assistant';
-import { submitContactRequest } from './contact-request';
+import type { LeadInput } from '../shared/assistant';
+import { loadContactConfig, submitContactRequest } from './contact-request';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
   const Heading = standalone ? "h1" : "h2";
@@ -16,6 +16,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   const [pending, setPending] = useState(false);
   const [emailAvailable, setEmailAvailable] = useState(false);
   const [configStatus, setConfigStatus] = useState<'checking'|'ready'|'unavailable'>('checking');
+  const [configAttempt, setConfigAttempt] = useState(0);
   const [formError, setFormError] = useState("");
   const attempt = useRef<{key:string; signature:string} | null>(null);
   const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
@@ -28,12 +29,12 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/assistant/config', {credentials:'same-origin', cache:'no-store', signal:controller.signal})
-      .then(response => { if (!response.ok) throw new Error('Configuration unavailable'); return response.json() as Promise<AssistantConfig>; })
-      .then(config => { setEmailAvailable(config.emailConnected); setConfigStatus('ready'); })
+    setConfigStatus('checking');
+    loadContactConfig(fetch, controller.signal)
+      .then(config => { if (!controller.signal.aborted) {setEmailAvailable(config.emailConnected); setConfigStatus('ready');} })
       .catch(() => { if (!controller.signal.aborted) setConfigStatus('unavailable'); });
     return () => controller.abort();
-  }, []);
+  }, [configAttempt]);
   async function sendBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || receipt || configStatus !== 'ready') return;
@@ -106,6 +107,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
               <noscript><p>Enable JavaScript to send your enquiry through this form.</p></noscript>
               <form id="project-brief"
                 onSubmit={sendBrief}
+                aria-busy={pending || configStatus === 'checking'}
               >
                 {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{packageRequest.item.title}</strong>{packageRequest.plan?<><p>{packageRequest.plan.name} / {priceSummary(packageRequest.plan)}</p><p>{packageRequest.plan.summary}</p><small>No payment is taken. This package will be included in your enquiry.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
                 <div className="field-grid">
@@ -213,7 +215,8 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 <label className="contact-consent"><input type="checkbox" name="consent" required /> <span>I agree to send my details to NasyrTech for a project follow-up.</span></label>
                 {emailAvailable && <label className="contact-consent"><input type="checkbox" name="emailConsent" required /> <span>I agree to receive an email acknowledgement and have my enquiry details sent to the NasyrTech team by email.</span></label>}
                 {configStatus === 'ready' && !emailAvailable && <p className="form-error" role="status">Email notifications are temporarily unavailable. Please also email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a> so our team receives your enquiry.</p>}
-                {configStatus === 'unavailable' && <p className="form-error" role="status">We couldn’t connect the enquiry form. Please refresh the page or email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>.</p>}
+                {configStatus === 'unavailable' && <p className="form-error" role="status">We couldn’t connect the enquiry form. Please retry or email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>.</p>}
+                {configStatus === 'unavailable' && <button type="button" className="contact-restart" onClick={() => setConfigAttempt(value => value + 1)}>Retry connection</button>}
                 {formError && (
                   <p className="form-error" role="alert">
                     {formError}

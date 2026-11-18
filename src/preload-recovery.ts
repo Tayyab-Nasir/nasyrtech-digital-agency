@@ -56,4 +56,5 @@ export function installPreloadRecovery() {
     }
     showNotice();
   });
+  return showNotice;
 }

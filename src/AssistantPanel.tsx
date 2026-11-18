@@ -79,7 +79,7 @@ function saveFile(name:string, value:unknown) {
   const a=document.createElement('a');a.href=url;a.download=name;a.click();window.setTimeout(()=>URL.revokeObjectURL(url),500);
 }
 
-function PackageCard({item,onChoose,selectedPlan}:{item:AssistantOffering;onChoose:(item:AssistantOffering,plan:string)=>void;selectedPlan?:string}) {
+function PackageCard({item,onChoose,selectedPlan,pending}:{item:AssistantOffering;onChoose:(item:AssistantOffering,plan:string)=>void;selectedPlan?:string;pending:boolean}) {
   const [active,setActive]=useState(()=>Math.max(0,item.plans.findIndex(plan=>plan.name===selectedPlan)));
   const comparison=useRef<HTMLDetailsElement>(null);
   const packageTabs=useRef<(HTMLButtonElement|null)[]>([]);
@@ -113,7 +113,7 @@ function PackageCard({item,onChoose,selectedPlan}:{item:AssistantOffering;onChoo
       </details>
       <ul>{plan.features.map(feature=><li key={feature}><Check size={13}/><span>{feature}</span></li>)}</ul>
       <details><summary>Timing, revisions & exclusions</summary><p>{plan.delivery}. {plan.revisions}</p><p>{plan.note}</p></details>
-      <div className="nt-package-actions"><button onClick={()=>onChoose(item,plan.name)}>Discuss {plan.name}<ArrowUpRight size={15}/></button><a href={item.pricingHref}>Full comparison</a></div>
+      <div className="nt-package-actions"><button disabled={pending} onClick={()=>onChoose(item,plan.name)}>Discuss {plan.name}<ArrowUpRight size={15}/></button><a href={item.pricingHref}>Full comparison</a></div>
     </div>
   </section>;
 }
@@ -157,6 +157,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const unreadRef=useRef(onUnread);
   unreadRef.current=onUnread;
   const formTitle=useRef<HTMLHeadingElement>(null);
+  const receiptTitle=useRef<HTMLHeadingElement>(null);
   const formKey=useRef(crypto.randomUUID());
   const busy=useRef(false);
   const mounted=useRef(true);
@@ -164,7 +165,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   useEffect(()=>{
     openRef.current=open;
     if(!open)return;
-    const timer=window.setTimeout(()=>mode==='chat'?composer.current?.focus({preventScroll:true}):formTitle.current?.focus(),80);
+    const timer=window.setTimeout(()=>mode==='chat'?composer.current?.focus({preventScroll:true}):mode==='form'?formTitle.current?.focus():receiptTitle.current?.focus(),80);
     return()=>clearTimeout(timer);
   },[open,mode]);
   useEffect(()=>{
@@ -207,7 +208,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     return()=>cancelAnimationFrame(frame);
   },[error,mode,requestChanged,priorBooking]);
   async function connect() {
-    const response=await fetch('/api/assistant/config',{credentials:'same-origin',cache:'no-store'});
+    const response=await fetch('/api/assistant/config',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
     const data=await response.json();
     if(!response.ok)throw new Error(data.message||'The assistant could not connect. Please try again.');
     setConfig(data);return data as AssistantConfig;
@@ -223,7 +224,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     return data;
   }
   useEffect(()=>{
-    if(mode!=='receipt'||!receipt||!bookingChoice||!booking||!needsBookingCheck(booking))return;
+    if(deleted||mode!=='receipt'||!receipt||!bookingChoice||!booking||!needsBookingCheck(booking))return;
     const key=`${receipt.reference}:${bookingChoice.start}:${bookingChoice.specialist}`;
     if(automaticChecks.current.key!==key)automaticChecks.current={key,count:0};
     if(automaticChecks.current.count>=2)return;
@@ -246,7 +247,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     };
     schedule();
     return()=>{active=false;if(timer!==undefined)window.clearTimeout(timer);};
-  },[mode,receipt?.reference,bookingChoice?.start,bookingChoice?.specialist,booking?.state,booking?.conference,config?.csrf]);
+  },[deleted,mode,receipt?.reference,bookingChoice?.start,bookingChoice?.specialist,booking?.state,booking?.conference,config?.csrf]);
   useEffect(()=>{
     if(!open||!booking||!receipt)return;
     if((booking.state==='confirmed'&&booking.conference==='ready'&&safeMeetUrl(booking.meetUrl))
@@ -270,6 +271,8 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
     finally{busy.current=false;if(mounted.current)setPending(false);}
   }
   const handoff=(wantMeeting:boolean,item?:AssistantOffering,plan='')=>{
+    // Do not let an in-flight chat reply change a request the visitor is reviewing.
+    if(busy.current)return;
     setError('');setRequestChanged(false);setPriorBooking(null);setRetryReference('');setMeeting(wantMeeting);setMode('form');formKey.current=crypto.randomUUID();
     setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);setBooking(null);setBookingChoice(null);
     if(item)setSelection({offering:item.slug,plan,specialist:config?.offerings.find(offering=>offering.slug===item.slug)?.specialist||'consultant'});
@@ -342,15 +345,15 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
   const usingGuide=Boolean(config&&(!config.aiAvailable||latestReply?.mode==='guide'));
   const meetUrl=safeMeetUrl(booking?.meetUrl);
   return <section id="nt-assistant-panel" className="nt-panel" role="dialog" aria-label="NasyrTech studio assistant" hidden={!open} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();onMinimize();}}}>
-    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?usingGuide?'Studio guide':'AI studio assistant':'Studio assistant'}</p></div><button onClick={()=>{if(!pending){clearPendingBooking();setWasResumed(false);setMessages([]);setMode('chat');setError('');setRequestChanged(false);setRetryReference('');setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
+    <header className="nt-panel-header"><span className="nt-panel-mark"><BrandLogo symbolOnly tone="white"/></span><div><strong>NasyrTech</strong><p><span/> {config?usingGuide?'Studio guide':'AI studio assistant':'Studio assistant'}</p></div><button onClick={()=>{if(!pending){setWasResumed(false);setMessages([]);setMode('chat');setError('');setRequestChanged(false);setRetryReference('');setInput('');setSelection({offering:'',plan:'',specialist:'consultant'});setReceipt(null);setSubmitted(null);setDeleted(false);setMeeting(false);setBooking(null);setBookingChoice(null);setSlots([]);setSlotStart('');setSlotState('idle');setSlotError('');setManualTime(false);formKey.current=crypto.randomUUID();}}} disabled={pending} aria-label="New conversation" title="New conversation"><ArrowCounterClockwise size={19}/></button><button onClick={onMinimize} aria-label="Minimize assistant"><Minus size={21}/></button></header>
     <div className="nt-panel-nav"><span>{mode==='chat'?'YOUR IDEA. OUR NEXT CONVERSATION.':mode==='form'?'A LITTLE CONTEXT GOES A LONG WAY.':'YOUR NEXT STEP.'}</span></div>
     <div className="nt-panel-scroll" ref={scroll} data-native-scroll>
       {mode==='chat'&&usingGuide&&<div className="nt-setup-notice" role="status">{config?.aiAvailable?'AI replies are temporarily unavailable. Our guided service and package finder can still help.':config?.leadCapture?'AI replies are being connected. For now, use our guided service and package finder or send a project request.':'AI replies and project requests are being connected. Our guided service and package finder can still help.'}</div>}
       {mode==='chat'?<>
         {!messages.length&&<div className="nt-welcome"><span className="nt-eyebrow">CREATIVE THINKING. CLEAR DIRECTION.</span><h2>Good questions.<br/><span>Better next steps.</span></h2><p>I'm NasyrTech's {config&&!usingGuide?'AI assistant':'studio guide'}. Tell me what you're working on. I'll help you explore services and compare packages{config?.leadCapture?', or reach the right specialist':''}.</p><div className="nt-starters">{starterPrompts.map(text=><button disabled={pending} key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={17}/></button>)}</div><span className="nt-welcome-foot"><Sparkle size={14}/> Branding, digital, motion & AI. Connected.</span></div>}
-        <div className="nt-messages" aria-label="Conversation">{messages.map(message=><article className={`nt-message nt-message-${message.role}`} key={message.id}><span className="nt-message-author">{message.role==='user'?'YOU':message.result?.mode==='guide'?'NASYRTECH · GUIDE':'NASYRTECH · AI'}</span><p>{message.text}</p>{message.result?.offerings.map(item=><PackageCard key={item.slug} item={item} selectedPlan={selection.offering===item.slug?selection.plan:undefined} onChoose={(offering,plan)=>handoff(false,offering,plan)}/>)}{message.result?.sources&&<div className="nt-sources">{message.result.sources.map(source=><a key={source.href} href={source.href}>{source.title}<ArrowUpRight size={12}/></a>)}</div>}</article>)}</div>
+        <div className="nt-messages" aria-label="Conversation">{messages.map(message=><article className={`nt-message nt-message-${message.role}`} key={message.id}><span className="nt-message-author">{message.role==='user'?'YOU':message.result?.mode==='guide'?'NASYRTECH · GUIDE':'NASYRTECH · AI'}</span><p>{message.text}</p>{message.result?.offerings.map(item=><PackageCard key={item.slug} item={item} pending={pending} selectedPlan={selection.offering===item.slug?selection.plan:undefined} onChoose={(offering,plan)=>handoff(false,offering,plan)}/>)}{message.result?.sources&&<div className="nt-sources">{message.result.sources.map(source=><a key={source.href} href={source.href}>{source.title}<ArrowUpRight size={12}/></a>)}</div>}</article>)}</div>
         {pending&&<div className="nt-thinking" role="status"><i/><i/><i/><span>Finding the right direction…</span></div>}
-        {last?.result&&!pending&&<div className="nt-followups">{last.result.suggestions.map(text=><button key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={13}/></button>)}{['meeting','handoff'].includes(last.result.nextStep)&&<button className="nt-followup-primary" onClick={()=>handoff(last.result?.nextStep==='meeting')}><CalendarBlank size={16}/>{last.result.nextStep==='meeting'?'Request a discussion':'Start a project'}</button>}</div>}
+        {last?.result&&!pending&&<div className="nt-followups">{last.result.suggestions.map(text=><button key={text} onClick={()=>send(text)}>{text}<ArrowUpRight size={13}/></button>)}{['meeting','handoff'].includes(last.result.nextStep)&&<button className="nt-followup-primary" disabled={pending} onClick={()=>handoff(last.result?.nextStep==='meeting')}><CalendarBlank size={16}/>{last.result.nextStep==='meeting'?'Request a discussion':'Start a project'}</button>}</div>}
         {error&&<div className="nt-error" role="alert"><p>{error}</p>{last?.role==='user'?<button disabled={pending} onClick={()=>send(last.text,true)}>Retry message</button>:<button onClick={()=>{setError('');connect().catch(reason=>setError(reason.message));}}>Reconnect</button>}<a href="/contact/">Open contact page<ArrowUpRight size={13}/></a></div>}
       </>:mode==='form'?<>
         <button className="nt-back" disabled={pending} onClick={()=>{setMode(retryReference?'receipt':'chat');setRetryReference('');setError('');}}><ArrowLeft size={16}/>{retryReference?'Back to saved request':'Back to conversation'}</button>
@@ -389,7 +392,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
         </form>}
       </>:<div className="nt-receipt">
         <span className="nt-receipt-icon">{!deleted&&booking?.state==='cancelled'?<WarningCircle size={40} weight="light"/>:<CheckCircle size={40} weight="light"/>}</span><span className="nt-eyebrow">{deleted?'REQUEST REMOVED':booking?.state==='cancelled'?'MEETING UPDATE':'REQUEST SAVED'}</span>
-        <h2>{deleted?'You’re in control.':booking?.state==='cancelled'?'Let’s take another look.':'A good start.'}</h2>
+        <h2 tabIndex={-1} ref={receiptTitle}>{deleted?'You’re in control.':booking?.state==='cancelled'?'Let’s take another look.':'A good start.'}</h2>
         {wasResumed&&!deleted&&<p>We restored a recent booking check in this tab. Check its status before requesting another time.</p>}
         <p>{deleted?'Your submitted request was removed from our enquiry records.':booking?bookingMessage(booking):receipt?.message}</p>
         {!deleted&&config&&!config.emailConnected&&<p>Email notifications are temporarily unavailable. Please also email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a> so our team receives your request.</p>}
@@ -399,12 +402,12 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
           {bookingChoice&&booking&&['rejected','unavailable','expired','cancelled','slot_unavailable'].includes(booking.state)&&<button className="nt-retry-action" disabled={pending} onClick={chooseAnotherTime}>Choose another time<ArrowUpRight size={15}/></button>}
           <code>{receipt?.reference}</code><button className="nt-primary" onClick={()=>saveFile('nasyrtech-project-request.json',{receipt,request:submitted,booking})}><DownloadSimple size={17}/>{submitted?'Download your request':'Download booking status'}</button>
           {(bookingChoice||submitted?.emailConsent)&&<p className="nt-removal-note">{bookingChoice?<>Removing enquiry details stops a booking still waiting to be submitted. It does not cancel a calendar event that may have been created{config?.emailConnected?' or recall a notification already being sent':''}.</>:'Removing enquiry details cancels pending notifications, but cannot recall an email already being sent.'}</p>}
-          <button className="nt-delete" disabled={pending} onClick={async()=>{setPending(true);setError('');try{await request(`leads/${receipt!.reference}`,undefined,'DELETE');clearPendingBooking(receipt!.reference);setWasResumed(false);setDeleted(true);setSubmitted(null);}catch(reason){setError(reason instanceof Error?reason.message:'Could not remove this request.');}finally{setPending(false);}}}><Trash size={14}/>Remove this request</button>
+          <button className="nt-delete" disabled={pending} onClick={async()=>{if(busy.current||!receipt)return;busy.current=true;setPending(true);setError('');try{await request(`leads/${receipt.reference}`,undefined,'DELETE');clearPendingBooking(receipt.reference);setWasResumed(false);setDeleted(true);setSubmitted(null);receiptTitle.current?.focus();}catch(reason){setError(reason instanceof Error?reason.message:'Could not remove this request.');}finally{busy.current=false;if(mounted.current)setPending(false);}}}><Trash size={14}/>Remove this request</button>
         </>}
         {error&&<p className="nt-error" role="alert">{error}</p>}<button className="nt-back" onClick={()=>{setMode('chat');setError('');}}>Back to conversation<ArrowUpRight size={15}/></button>
       </div>}
     </div>
-    {mode==='chat'&&<><div className="nt-handoff-bar"><button onClick={()=>handoff(false)}>Start a project<ArrowUpRight size={13}/></button><button onClick={()=>handoff(true)}><CalendarBlank size={14}/>Request a meeting</button></div><form className="nt-composer" onSubmit={event=>{event.preventDefault();send(input);}}><label className="nt-sr-only" htmlFor="nt-chat-message">Message NasyrTech assistant</label><textarea ref={composer} id="nt-chat-message" placeholder="What's on your mind?" value={input} onChange={event=>setInput(event.target.value)} maxLength={1600} rows={2} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();send(input);}}}/><button type="submit" disabled={pending||!input.trim()} aria-label="Send message"><ArrowUp size={21}/></button></form></>}
+    {mode==='chat'&&<><div className="nt-handoff-bar"><button disabled={pending} onClick={()=>handoff(false)}>Start a project<ArrowUpRight size={13}/></button><button disabled={pending} onClick={()=>handoff(true)}><CalendarBlank size={14}/>Request a meeting</button></div><form className="nt-composer" onSubmit={event=>{event.preventDefault();send(input);}}><label className="nt-sr-only" htmlFor="nt-chat-message">Message NasyrTech assistant</label><textarea ref={composer} id="nt-chat-message" placeholder="What's on your mind?" value={input} onChange={event=>setInput(event.target.value)} maxLength={1600} rows={2} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing){event.preventDefault();send(input);}}}/><button type="submit" disabled={pending||!input.trim()} aria-label="Send message"><ArrowUp size={21}/></button></form></>}
     <footer className="nt-panel-foot"><span>{config&&!usingGuide?'AI guidance. Human expertise.':'Clear direction. Human expertise.'}</span></footer>
     <div className="nt-sr-only" role="status" aria-live="polite">{!open?'':pending?'Working on your request.':mode==='receipt'?deleted?'Request removed.':booking?bookingMessage(booking):receipt?.message||'Request saved.':last?.role==='assistant'?last.text:''}</div>
   </section>;

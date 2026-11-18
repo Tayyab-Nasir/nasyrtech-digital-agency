@@ -12,7 +12,7 @@ import "./inner-pages.css";
 import App from "./App";
 import { installPreloadRecovery } from './preload-recovery';
 
-installPreloadRecovery();
+const showInitializationFailure = installPreloadRecovery();
 
 async function start() {
   // Download only the page family being visited; the existing HTML stays readable.
@@ -22,7 +22,10 @@ async function start() {
   if (root.hasChildNodes()) ReactDOM.hydrateRoot(root, app);
   else ReactDOM.createRoot(root).render(app);
 }
-void start().catch(error => console.error('NasyrTech could not initialize its page interactions.', error));
+void start().catch(error => {
+  console.error('NasyrTech could not initialize its page interactions.', error);
+  showInitializationFailure();
+});
 
 import "./showcase.css";
 
