@@ -201,3 +201,19 @@ const robots = await readFile('dist/client/robots.txt', 'utf8');
 assert(robots.includes(`Sitemap: ${base}/sitemap.xml`));
 assert(robots.includes('Disallow: /api/') && robots.includes('Disallow: /assistant-inbox'));
 console.log('SEO identity, website entity, breadcrumb hierarchy and crawl directives verified.');
+
+// Buyer-focused answers must be visible and match FAQ JSON-LD on the real route.
+const buyerRoutes=['website-design','landing-page-design','shopify-development','workflow-automation','custom-ai-solutions','ai-chatbots','ai-voice-agents','whatsapp-automation'];
+for(const slug of buyerRoutes){
+  const document=pageHtml.get(`/services/${slug}/`);
+  assert(document,`${slug}: buyer route exists`);
+  const schemas=[...document.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match=>JSON.parse(match[1]));
+  const questions=schemas.filter(item=>item['@type']==='FAQPage').flatMap(item=>item.mainEntity);
+  assert(questions.length>=6,`${slug}: specific buyer questions rendered`);
+  for(const question of questions){
+    const escaped=question.acceptedAnswer.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+    assert(document.includes(escaped),`${slug}: structured answer also visible`);
+  }
+  assert(document.includes(`offering=${slug}`),`${slug}: enquiry preserves the selected offering`);
+}
+console.log('Eight high-intent buyer pages verified: visible answers, matching FAQ schema and offering-preserving enquiry links.');

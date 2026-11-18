@@ -1,3 +1,4 @@
+import { buyerQuestions } from './buyer-questions';
 import { useEffect, useRef, useState } from 'react';
 import { motion as m, useInView, useMotionValue, useScroll, useSpring } from 'framer-motion';
 import { ArrowUpRight, ArrowRight, Play, Pause, Plus, Minus, Check, PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry, Lightbulb, PencilRuler, RocketLaunch, TrendUp } from '@phosphor-icons/react';
@@ -7,7 +8,7 @@ import { projects, services, projectAttribution, projectOrder } from './content'
 import { projectPath, contactPath } from './routes';
 import { categoriesForProject, portfolioCategories, serviceStories, specialties, specialtyPath } from './showcase-content';
 import type { ServiceStory } from './showcase-content';
-import { offerings, pricingPath } from './service-offerings';
+import { offerings, offeringContact, pricingPath } from './service-offerings';
 import { plansFor, priceSummary } from './pricing-data';
 import { PixelReveal } from './PixelReveal';
 import { ArtImage, projectArt, artSrc } from './VisualMedia';
@@ -100,7 +101,7 @@ const readableService = (value:string) => value.toLowerCase().replace(/\b(ai|ui\
 export function ServiceFaq({index,slug}:{index:number;slug?:string}) {
   const story=serviceStories[index], specialty=specialties.find(s=>s.slug===slug);
   const offering=offerings.find(item=>item.slug===slug);
-  const items=specialty?[{title:`What is included in ${readableService(specialty.title)}?`,copy:specialty.detail},...(offering?[{title:'What are the package prices?',copy:`${plansFor(offering).map(plan=>`${plan.name}: ${priceSummary(plan)}`).join('; ')}. Each package has defined deliverables and review rounds. Compare the complete inclusions on our pricing page. ${plansFor(offering)[0].note}`}]:[]),...story.faqs]:story.faqs;
+  const items=specialty?[{title:`What is included in ${readableService(specialty.title)}?`,copy:specialty.detail},...(offering?[{title:'What are the package prices?',copy:`${plansFor(offering).map(plan=>`${plan.name}: ${priceSummary(plan)}`).join('; ')}. Each package has defined deliverables and review rounds. Compare the complete inclusions on our pricing page. ${plansFor(offering)[0].note}`}]:[]),...(buyerQuestions[slug ?? ''] ?? []),...story.faqs]:story.faqs;
   const [open,setOpen]=useState<number|null>(0);
   return <section className="section specific-faq"><div><h2><AnimatedWords text="A few useful"/><br/><span className="soft-word"><AnimatedWords text="answers."/></span></h2><p>About {readableService(specialty?.title||services[index].title)}, the scope and where to start.</p></div><div>{items.map((item,i)=><article key={item.title}><h3><button aria-expanded={open===i} aria-controls={`specific-answer-${i}`} onClick={()=>setOpen(open===i?null:i)}>{item.title}{open===i?<Minus size={21}/>:<Plus size={21}/>}</button></h3><div id={`specific-answer-${i}`} className="specific-answer" hidden={open!==i}><p>{item.copy}</p></div></article>)}</div><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'FAQPage',mainEntity:items.map(i=>({'@type':'Question',name:i.title,acceptedAnswer:{'@type':'Answer',text:i.copy}}))}).replace(/</g,'\\u003c')}}/></section>;
 }
@@ -121,7 +122,9 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
 
 export function SpecialtyPage({index,ready}:{index:number;ready:boolean}) {
   const item=specialties[index],parent=services[item.parent];
-  return <><section className="section specialty-hero"><nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/services/">Services</a><span>/</span><a href={`/services/${parent.id}/`}>{parent.title}</a><span>/</span><span aria-current="page">{item.title}</span></nav><h1><AnimatedWords text={item.title} play={ready}/><span className="blue-word">.</span></h1><div className="service-hero-grid"><p className="inner-lede">{item.intro}</p><PhysicsLink href={contactPath(parent.id)} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div><div className="specialty-cover">{item.slug==='motion-graphics'?<MotionFilm compact/>:item.slug==='3d-product-animation'?<MotionFilm compact film="product"/>:<ProjectImage index={item.project} eager wide/>}</div></section>
+  const offering=offerings.find(entry=>entry.slug===item.slug);
+  const enquiry=offering?offeringContact(offering):contactPath(parent.id);
+  return <><section className="section specialty-hero"><nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/services/">Services</a><span>/</span><a href={`/services/${parent.id}/`}>{parent.title}</a><span>/</span><span aria-current="page">{item.title}</span></nav><h1><AnimatedWords text={item.title} play={ready}/><span className="blue-word">.</span></h1><div className="service-hero-grid"><p className="inner-lede">{item.intro}</p><PhysicsLink href={enquiry} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div><div className="specialty-cover">{item.slug==='motion-graphics'?<MotionFilm compact/>:item.slug==='3d-product-animation'?<MotionFilm compact film="product"/>:<ProjectImage index={item.project} eager wide/>}</div></section>
     <section className="section specialty-focus"><div><h2><AnimatedWords text={item.first}/><br/><span className="soft-word"><AnimatedWords text={item.second}/></span></h2><p>{item.detail}</p></div><ul>{item.focus.map(t=><li key={t}><Check size={20}/><span>{t}</span></li>)}</ul></section>
-    <ServiceExperience index={item.parent} slug={item.slug}/><section className="section page-invitation"><h2><AnimatedWords text="Ready to begin?"/><br/><span className="soft-word"><AnimatedWords text="Let’s shape the idea."/></span></h2><PhysicsLink className="pill-button dark" href={contactPath(parent.id)}>Create your project brief <ArrowUpRight size={20}/></PhysicsLink></section></>;
+    <ServiceExperience index={item.parent} slug={item.slug}/><section className="section page-invitation"><h2><AnimatedWords text="Ready to begin?"/><br/><span className="soft-word"><AnimatedWords text="Let’s shape the idea."/></span></h2><PhysicsLink className="pill-button dark" href={enquiry}>Create your project brief <ArrowUpRight size={20}/></PhysicsLink></section></>;
 }
