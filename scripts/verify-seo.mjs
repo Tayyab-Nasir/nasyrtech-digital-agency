@@ -178,3 +178,26 @@ assert(!sitemap.includes('/assistant-inbox/'),'The private inbox must not appear
 await access('dist/client/assistant-inbox/inbox.js');
 await access('dist/client/assistant-inbox/inbox.css');
 console.log('Private inbox excluded from the sitemap and marked noindex.');
+
+// SEO identity and hierarchy regression coverage, November 2026.
+for (const [path, document] of pageHtml) {
+  const schemas = [...document.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  const org = schemas.find(item => item['@type'] === 'Organization');
+  assert.equal(org.email, 'contact@nasyrtech.com', `${path}: contact identity`);
+  assert.equal(org.contactPoint.url, `${base}/contact/`);
+  if (path === '/') {
+    assert(schemas.some(item => item['@type'] === 'WebSite' && item['@id'] === `${base}/#website`));
+  } else {
+    const crumbs = schemas.find(item => item['@type'] === 'BreadcrumbList');
+    assert(crumbs && crumbs.itemListElement.length >= 2, `${path}: route hierarchy`);
+    crumbs.itemListElement.forEach((crumb, index) => {
+      assert.equal(crumb.position, index + 1);
+      assert(pageHtml.has(new URL(crumb.item).pathname), `${path}: existing breadcrumb route`);
+    });
+    assert.equal(crumbs.itemListElement.at(-1).item, base + path);
+  }
+}
+const robots = await readFile('dist/client/robots.txt', 'utf8');
+assert(robots.includes(`Sitemap: ${base}/sitemap.xml`));
+assert(robots.includes('Disallow: /api/') && robots.includes('Disallow: /assistant-inbox'));
+console.log('SEO identity, website entity, breadcrumb hierarchy and crawl directives verified.');

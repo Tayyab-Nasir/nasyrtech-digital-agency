@@ -18,7 +18,7 @@ try {
   if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
   const organization = {
     "@context": "https://schema.org", "@type": "Organization", "@id": `${origin}/#organization`,
-    name: "NasyrTech", url: `${origin}/`, logo: `${origin}/images/nasyrtech-logo.png`, sameAs: socialProfiles.map(profile => profile.url),
+    name: "NasyrTech", url: `${origin}/`, email: "contact@nasyrtech.com", contactPoint: { "@type": "ContactPoint", contactType: "sales", email: "contact@nasyrtech.com", url: `${origin}/contact/` }, logo: `${origin}/images/nasyrtech-logo.png`, sameAs: socialProfiles.map(profile => profile.url),
     description: "Creative digital agency for branding, websites, apps, games, animation, marketing and custom AI automation.",
     hasOfferCatalog: { "@type": "OfferCatalog", name: "NasyrTech services", itemListElement: services.map(service => ({
       "@type": "OfferCatalog", name: service.title, url: `${origin}/services/${service.id}/`, itemListElement: service.items.map(name => ({
@@ -59,6 +59,18 @@ try {
       result = result.replace(new RegExp(`<meta\\s+property="og:${key}"\\s+content="[^"]*"\\s*\\/>`), () => `<meta property="og:${key}" content="${escape(value)}" />`);
     }
     if (page.kind === "not-found") result = result.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
+    // Describe the same real route hierarchy used by navigation; no synthetic locations.
+    const website = { "@context": "https://schema.org", "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: "NasyrTech", publisher: { "@id": `${origin}/#organization` } };
+    const { hasOfferCatalog, ...organizationIdentity } = organization;
+    const additional = page.kind === "home" ? [website] : page.kind === "not-found" ? [] : [organizationIdentity];
+    if (page.kind !== "home" && page.kind !== "not-found") {
+      const crumbs = [{name: "Home", path: "/"}];
+      if (page.path.startsWith("/services/") && page.path !== "/services/") crumbs.push({name: "Services", path: "/services/"});
+      if (page.kind === "case") crumbs.push({name: "Case studies", path: "/case-studies/"});
+      crumbs.push({name: page.title.split(" | ")[0], path: page.path});
+      additional.push({"@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((crumb, index) => ({"@type": "ListItem", position: index + 1, name: crumb.name, item: origin + crumb.path}))});
+    }
+    result = result.replace('</head>', additional.map(item => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g,"\\u003c")}</script>`).join('') + '</head>');
     // Style server-rendered media immediately, including before JavaScript arrives.
     const routeAssets = `${page.kind==='home'?'':innerStyles.map(name=>`<link rel="stylesheet" href="/assets/${name}" />`).join('')}<link rel="modulepreload" href="/assets/${page.kind==='home'?pageScripts.home:pageScripts.inner}" />${latinFont?`<link rel="preload" as="font" href="/assets/${latinFont}" type="font/woff2" crossorigin />`:''}`;
     result=result.replace('</head>',`${routeAssets}</head>`);
