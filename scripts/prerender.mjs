@@ -58,6 +58,7 @@ try {
     for (const [key,value] of Object.entries({ title:page.title, description:page.description, url:origin+page.path, image:origin+(page.image || "/images/vora-audio.webp"), "image:alt":page.imageAlt || "NasyrTech VORA audio concept: black headphones and blue packaging" })) {
       result = result.replace(new RegExp(`<meta\\s+property="og:${key}"\\s+content="[^"]*"\\s*\\/>`), () => `<meta property="og:${key}" content="${escape(value)}" />`);
     }
+    if (page.kind === "home") result = result.replace("</head>", '<meta name="google-site-verification" content="yXYPdtVMEP1OOKLcjRN1HWGfbQjhjI6qth5n3OWbWe0" /><meta name="msvalidate.01" content="5F44C510B44D218C215EE646F305CBE6" /></head>');
     if (page.kind === "not-found") result = result.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
     // Describe the same real route hierarchy used by navigation; no synthetic locations.
     const website = { "@context": "https://schema.org", "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: "NasyrTech", publisher: { "@id": `${origin}/#organization` } };
