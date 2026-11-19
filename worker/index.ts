@@ -11,7 +11,11 @@ import { inboxHtml } from '../server/inbox-html';
 
 export default {
   async fetch(request: Request, env: AssistantEnv & GoogleCalendarEnv & GmailEnv & ZohoMailEnv, ctx: ExecutionContext) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (path === '/services/explainer-videos-toronto' || path === '/services/explainer-videos-toronto/') {
+      return new Response(null, {status: 308, headers: {Location: `/service-areas/toronto/${url.search}#animation`}});
+    }
     if (path.startsWith('/api/assistant/')) {
       // An explicitly selected but incomplete Zoho setup stays disabled; it
       // must never silently fall back to another mailbox.

@@ -28,3 +28,17 @@ test('public assets keep their existing cache behavior',async()=>{
   assert.equal(response.headers.get('cache-control'),'public, max-age=600');
   assert.equal(response.headers.get('x-frame-options'),null);
 });
+
+test('the former Toronto explainer URL permanently redirects to its city animation brief', async () => {
+  const env = {ASSETS: {fetch: async () => new Response(null, {status: 404})}};
+  const base = 'https://nasyrtech.test/services/explainer-videos-toronto';
+  for (const path of ['', '/']) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = await worker.fetch(new Request(base + path + '?utm_source=portfolio&ref=a%2Fb', {method}), env, {});
+      assert.equal(response.status, 308);
+      assert.equal(response.headers.get('location'), '/service-areas/toronto/?utm_source=portfolio&ref=a%2Fb#animation');
+    }
+  }
+  const unknown = await worker.fetch(new Request(base + '-unknown/'), env, {});
+  assert.equal(unknown.status, 404);
+});

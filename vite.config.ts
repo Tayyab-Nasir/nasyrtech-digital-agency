@@ -6,7 +6,10 @@ export default defineConfig({
   plugins: [react(), sites({mockAuth:false}), cloudflare({
     viteEnvironment:{name:'server'}, inspectorPort:false,
     config:{name:'nasyrtech', main:'./worker/index.ts', compatibility_date:'2026-05-15', compatibility_flags:['nodejs_compat'],
-      assets:{binding:'ASSETS', run_worker_first:['/api/assistant/*','/assistant-inbox','/assistant-inbox/*'], not_found_handling:'404-page'},
+      assets:{binding:'ASSETS', run_worker_first:[
+        '/api/assistant/*','/assistant-inbox','/assistant-inbox/*',
+        '/services/explainer-videos-toronto','/services/explainer-videos-toronto/',
+      ], not_found_handling:'404-page'},
       d1_databases:[{binding:'DB',database_name:'nasyrtech-assistant',database_id:'00000000-0000-4000-8000-000000000000',migrations_dir:'drizzle'}],
     },
   })],

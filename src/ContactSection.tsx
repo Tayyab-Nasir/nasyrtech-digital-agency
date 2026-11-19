@@ -9,6 +9,7 @@ import { planNames, requestedPlan, priceSummary } from './pricing-data';
 import type { Offering } from './service-offerings';
 import type { LeadInput } from '../shared/assistant';
 import { studioContact } from '../shared/studio-locations';
+import { requestedMarket, type Market } from './market-index';
 import { loadContactConfig, submitContactRequest } from './contact-request';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
@@ -22,8 +23,10 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   const attempt = useRef<{key:string; signature:string} | null>(null);
   const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [market, setMarket] = useState<Market>();
   useEffect(() => {
     const query = new URLSearchParams(window.location.search), item = offerings.find(o => o.slug === query.get('offering'));
+    setMarket(requestedMarket(query));
     if (item) { const name = query.get('package'); setPackageRequest({item,plan:planNames.some(plan=>plan===name)?requestedPlan(item,name):undefined}); }
     const selected = services.find(service => service.id === query.get('service'));
     setSelectedServices(selected ? [selected.title] : []);
@@ -53,7 +56,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
       company:String(form.get('company') || ''), website:'',
       offering:selectedPackage?.item.slug || '', plan:selectedPackage?.plan?.name || '',
       specialist:'consultant' as const,
-      brief:`Services: ${selectedServices.join(', ')}\nBudget: ${form.get('budget')}\n\n${form.get('message')}`,
+      brief:`${market ? 'Project market: ' + market.city + ', ' + market.country + '\n' : ''}Services: ${selectedServices.join(', ')}\nBudget: ${form.get('budget')}\n\n${form.get('message')}`,
       timezone:'UTC', preferredTime:'', preferredInstant:null,
       consent:form.get('consent') === 'on', calendarConsent:false,
       emailConsent:emailAvailable && form.get('emailConsent') === 'on', websiteTrap:'',
@@ -110,6 +113,10 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 onSubmit={sendBrief}
                 aria-busy={pending || configStatus === 'checking'}
               >
+                {market && <div className="brief-market">
+                  <span>Project market <strong>{market.city}, {market.country}</strong></span>
+                  <button type="button" onClick={() => setMarket(undefined)} aria-label="Remove project market">Remove</button>
+                </div>}
                 {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{packageRequest.item.title}</strong>{packageRequest.plan?<><p>{packageRequest.plan.name} / {priceSummary(packageRequest.plan)}</p><p>{packageRequest.plan.summary}</p><small>No payment is taken. This package will be included in your enquiry.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
                 <div className="field-grid">
                   <label>

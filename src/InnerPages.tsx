@@ -23,6 +23,9 @@ import type { Page } from "./routes";
 import PricingPage, { OfferingDirectory, OfferingPage } from './CatalogPages';
 import { offeringLink } from './service-offerings';
 import LocationsPage, { ContactLocations } from './LocationsPage';
+import ServiceAreasPage from './ServiceAreasPage';
+import { MarketPage } from './MarketPage';
+import { markets } from './market-index';
 import { cityNames } from '../shared/studio-locations';
 import InteractiveBrand from './InteractiveBrand';
 
@@ -65,7 +68,7 @@ function ServicesPage({ ready }: { ready: boolean }) {
   return <>
     <PageHeading first="Big picture." second="Every little detail." body="Branding, development, marketing and AI. Seven connected disciplines, shaped around the things your business needs next." ready={ready}/>
     <ServicesGallery heading={false}/>
-    <OfferingDirectory/><p className="section service-locations-note">Working with NasyrTech from {cityNames}? <a className="location-inline" href="/locations/">Find the address and contact details for your city</a>.</p><FAQSection/><ProjectInvitation/>
+    <OfferingDirectory/><p className="section service-locations-note">Working with NasyrTech from your city? <a className="location-inline" href="/service-areas/">Browse service areas</a> for local project examples and packages, or <a className="location-inline" href="/locations/">find a studio address</a>.</p><FAQSection/><ProjectInvitation/>
   </>;
 }
 
@@ -132,6 +135,8 @@ function AboutPage({ ready }: { ready:boolean }) {
 
 export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
   if(page.kind==='locations')return <LocationsPage/>;
+  if(page.kind==='service-areas')return <ServiceAreasPage/>;
+  if(page.kind==='market')return <MarketPage market={markets[page.index!]}/>;
   if(page.kind==='pricing')return <PricingPage ready={ready}/>;
   if(page.kind==='offering')return <OfferingPage index={page.index!} ready={ready}/>;
   if(page.kind==="services")return <ServicesPage ready={ready}/>;

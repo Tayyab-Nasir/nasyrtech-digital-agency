@@ -1,0 +1,101 @@
+.service-area-page .market-intro.section { padding-block: clamp(1rem, 2vw, 2rem) clamp(2.5rem, 4.75vw, 5rem); }
+.service-area-page .market-intro .breadcrumbs { margin-bottom: clamp(1.3rem, 2.4vw, 2.5rem); }
+.service-area-page .market-hero { display: grid; grid-template-columns: minmax(0, .89fr) minmax(0, 1.15fr); align-items: center; gap: clamp(2rem, 5vw, 5.75rem); }
+.service-area-page .market-heading h1 { margin: 0; font-size: clamp(3.25rem, 5.7vw, 6.35rem); font-weight: 500; line-height: 1.01; letter-spacing: -.055em; text-wrap: balance; }
+.service-area-page .market-heading h1 strong { display: block; color: var(--accent); font-weight: inherit; }
+@media (min-width: 761px) {
+  .service-area-page .city-intro .market-heading h1 { font-size: clamp(2.75rem, 4.6vw, 5.1rem); }
+}
+.service-area-page .market-heading > p { max-width: 40ch; margin: clamp(1rem, 1.7vw, 1.8rem) 0; color: var(--muted); font-size: clamp(1.0625rem, 1.32vw, 1.4rem); line-height: 1.55; }
+.service-area-page .market-hero-photo { display: block; width: 100%; height: auto; aspect-ratio: 8/5; object-fit: cover; border-radius: .6rem; }
+.service-area-page .market-figure, .service-area-page .market-work { min-width: 0; margin: 0; }
+.service-area-page .market-figure figcaption { margin-top: .45rem; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
+.service-area-page .market-figure figcaption a, .service-area-page .market-source, .service-area-page .market-offering-link, .service-area-page .market-service-actions a, #project-brief .brief-market button { text-decoration: underline; text-underline-offset: .2em; }
+.service-area-page .market-actions, .service-area-page .market-service-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem 1.35rem; }
+.service-area-page .market-actions > a, .service-area-page .market-button { display: inline-flex; align-items: center; min-height: 2.85rem; }
+.service-area-page .market-button { width: fit-content; justify-content: center; padding: .8rem 1.4rem; background: var(--accent); color: white; border-radius: 2rem; font-weight: 550; line-height: 1.25; white-space: nowrap; }
+.service-area-page .market-button:hover, .service-area-page .market-button:focus-visible { background: var(--royal-dark, #1532d8); color: white; }
+.service-area-page .market-intro a:focus-visible, .service-area-page .city-directory :is(a, button, input):focus-visible, .service-area-page .market-services a:focus-visible, .service-area-page .market-work a:focus-visible, .service-area-page .market-planning a:focus-visible, .service-area-page .market-delivery a:focus-visible, #project-brief .brief-market button:focus-visible { outline: 3px solid var(--royal-dark, #1532d8); outline-offset: 3px; }
+.service-area-page .city-directory.section, .service-area-page .market-services.section, .service-area-page .market-example.section, .service-area-page .market-planning.section, .service-area-page .market-delivery.section {
+  padding-block: clamp(2.75rem, 5.5vw, 5.75rem); border-top: 1px solid var(--line);
+}
+.service-area-page .city-directory, .service-area-page .market-example, .service-area-page .market-planning { display: grid; gap: clamp(2rem, 6vw, 7rem); }
+.service-area-page .city-directory { grid-template-columns: minmax(13rem, .68fr) minmax(0, 1.62fr); align-items: start; }
+.service-area-page .city-directory h2 span { color: var(--accent); }
+.service-area-page .directory-sidebar { position: sticky; top: 1.75rem; align-self: start; }
+.service-area-page .directory-filter { margin: 1.6rem 0 .95rem; max-width: 22rem; }
+.service-area-page .directory-filter label { display: inline-block; margin-bottom: .5rem; font-weight: 550; }
+.service-area-page .directory-filter > div { display: flex; align-items: center; gap: .55rem; border: 1px solid #888a91; border-radius: .45rem; background: var(--paper); padding-inline: .75rem; }
+.service-area-page .directory-filter > div:focus-within { outline: 2px solid var(--royal-dark, #1532d8); outline-offset: 1px; }
+.service-area-page .directory-filter input { min-width: 0; width: 100%; min-height: 2.9rem; background: transparent; border: 0; font: inherit; color: var(--ink); }
+.service-area-page .directory-filter input::placeholder { color: var(--muted); opacity: 1; }
+.service-area-page .city-directory .directory-filter input:focus-visible { outline: 0; }
+.service-area-page .directory-country-nav { display: flex; flex-direction: column; align-items: start; }
+.service-area-page .directory-country-nav a, .service-area-page .directory-empty button { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--royal-dark, #1532d8); }
+.service-area-page .directory-country-nav a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.service-area-page .directory-count { margin-top: .9rem; color: var(--muted); font-size: .9375rem; line-height: 1.4; }
+.service-area-page .directory-country + .directory-country { margin-top: clamp(2rem, 3.8vw, 3.8rem); }
+.service-area-page .directory-country h3, .service-area-page .directory-empty h3 { font-size: clamp(1.6rem, 2.35vw, 2.6rem); font-weight: 500; letter-spacing: -.035em; line-height: 1.15; }
+.service-area-page .directory-country ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.8rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.service-area-page .directory-country li { min-width: 0; border-top: 1px solid var(--line); }
+.service-area-page .directory-country li a { display: grid; align-content: center; gap: .23rem; min-height: 4.75rem; padding: .7rem .2rem; }
+.service-area-page .directory-country li strong { color: var(--royal-dark, #1532d8); font-size: 1.25rem; font-weight: 550; letter-spacing: -.025em; }
+.service-area-page .directory-country li span { color: var(--muted); font-size: .9375rem; line-height: 1.4; }
+.service-area-page .directory-country li a:hover strong, .service-area-page .directory-country li a:focus-visible strong { text-decoration: underline; text-underline-offset: .2em; }
+.service-area-page .directory-empty button, #project-brief .brief-market button { font: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.service-area-page .directory-empty p { margin: .65rem 0; line-height: 1.55; }
+.service-area-page .market-section-copy, .service-area-page .market-example-copy > p:not(.market-label), .service-area-page .market-planning p, .service-area-page .market-delivery p { max-width: 62ch; color: var(--muted); font-size: 1.0625rem; line-height: 1.65; margin: 1rem 0; }
+.service-area-page .market-example { grid-template-columns: 1.12fr .88fr; align-items: center; }
+.service-area-page .market-example h2, .service-area-page .market-services h2, .service-area-page .market-planning h2, .service-area-page .city-directory h2 { font-size: clamp(2.5rem, 4.1vw, 4.8rem); line-height: 1.04; }
+.service-area-page .market-label { color: var(--royal-dark, #1532d8); font-weight: 550; margin: 0 0 .8rem; }
+.service-area-page .market-work a { display: block; }
+.service-area-page .market-work img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: .55rem; }
+.service-area-page .market-work span { display: block; margin-top: .65rem; font-size: 1.45rem; font-weight: 550; letter-spacing: -.025em; }
+.service-area-page .market-work small { display: block; margin-top: .2rem; font-size: .922rem; font-weight: 400; color: var(--muted); letter-spacing: normal; }
+.service-area-page .market-work a:hover span, .service-area-page .market-work a:focus-visible span { color: var(--royal-dark, #1532d8); }
+.service-area-page .market-source { color: var(--royal-dark, #1532d8); line-height: 1.5; }
+.service-area-page .market-service-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1.7rem, 5vw, 5rem); margin-top: 1.9rem; }
+.service-area-page .market-service { display: flex; flex-direction: column; align-items: flex-start; padding-block: 1.5rem; border-top: 1px solid var(--line); }
+.service-area-page .market-service svg { color: var(--accent); margin-bottom: .9rem; }
+.service-area-page .market-service h3, .service-area-page .market-planning h3 { font-size: clamp(1.45rem, 2.1vw, 2.25rem); line-height: 1.17; font-weight: 550; letter-spacing: -.035em; }
+.service-area-page .market-service > p { color: var(--muted); font-size: 1.0625rem; line-height: 1.6; max-width: 58ch; margin: .7rem 0; }
+.service-area-page .market-offering-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--royal-dark, #1532d8); font-weight: 550; }
+.service-area-page .market-service-actions { justify-content: space-between; width: 100%; margin-top: auto; }
+.service-area-page .market-service-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .9375rem; }
+.service-area-page .market-service-actions a:hover, .service-area-page .market-figure figcaption a:hover { color: var(--royal-dark, #1532d8); }
+.service-area-page .market-planning { grid-template-columns: 1.15fr .85fr; align-items: start; }
+.service-area-page .market-planning h2 + h3 { margin-top: 1.55rem; max-width: 34ch; }
+.service-area-page .market-checklist { border-left: .2rem solid var(--accent); padding-left: clamp(1.35rem, 2.5vw, 2.7rem); }
+.service-area-page .market-checklist ul { margin: .9rem 0 1.3rem; padding-left: 1.2rem; line-height: 1.6; }
+.service-area-page .market-checklist li + li { margin-top: .4rem; }
+.service-area-page .market-delivery { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; }
+.service-area-page .market-delivery h2 { font-size: clamp(1.7rem, 2.7vw, 3rem); }
+.service-area-page .market-delivery address { margin: .7rem 0; font-style: normal; line-height: 1.55; }
+.service-area-page .market-delivery address span, #project-brief .brief-market strong { display: block; }
+#project-brief .brief-market { display: flex; gap: 1.5rem; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; border-left: 3px solid var(--accent); padding: .5rem 1rem; }
+#project-brief .brief-market span { color: var(--muted); line-height: 1.55; }
+#project-brief .brief-market strong { color: var(--ink); font-weight: 550; }
+#project-brief .brief-market button { min-height: 2.75rem; color: var(--royal-dark, #1532d8); }
+@media (max-width: 760px) {
+  .service-area-page .market-hero, .service-area-page .city-directory, .service-area-page .market-example, .service-area-page .market-services .market-service-grid, .service-area-page .market-planning { grid-template-columns: 1fr; }
+  .service-area-page .market-hero { gap: 1.5rem; }
+  .service-area-page .market-heading h1 { font-size: clamp(2.8rem, 9.3vw, 4.4rem); line-height: 1.04; }
+  .service-area-page .market-heading h1 strong { display: inline; }
+  .service-area-page .market-heading > p { max-width: 48ch; }
+  .service-area-page .directory-sidebar { position: static; }
+  .service-area-page .directory-filter { max-width: none; }
+  .service-area-page .directory-country-nav { flex-direction: row; flex-wrap: wrap; column-gap: 1.05rem; }
+  .service-area-page .directory-country-nav a { text-decoration: underline; text-underline-offset: .2rem; }
+  .service-area-page .market-delivery { align-items: start; flex-direction: column; }
+  .service-area-page .market-checklist { padding-block: .2rem; }
+}
+@media (max-width: 420px) {
+  .service-area-page .directory-country ul { column-gap: 1rem; }
+  .service-area-page .directory-country li a { min-height: 5.1rem; }
+  .service-area-page .directory-country li strong { font-size: 1.13rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .service-area-page .market-button, .service-area-page .directory-country a strong { transition: color .16s ease, background-color .16s ease; }
+}
+.service-area-page .location-inline, .service-area-page .directory-empty :is(a, button) { color: var(--royal-dark, #1532d8); text-decoration: underline; text-underline-offset: .24em; }
+.service-area-page .directory-country h3 { scroll-margin-top: 2rem; }

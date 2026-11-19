@@ -11,6 +11,7 @@ try {
   const { render, services, specialties, offerings, offeringLink, plansFor, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
   const { socialProfiles } = await server.ssrLoadModule("/src/social-links.ts");
   const { studioContact, studioLocations, serviceMarkets, mapUrl } = await server.ssrLoadModule('/shared/studio-locations.ts');
+  const { markets, marketPath } = await server.ssrLoadModule('/src/market-index.ts');
   const places = studioLocations.map(location => ({
     '@type': 'Place', '@id': `${origin}/locations/#${location.id}`, name: `NasyrTech – ${location.city}`,
     url: `${origin}/locations/#${location.id}`, hasMap: mapUrl(location),
@@ -21,6 +22,13 @@ try {
     },
   }));
   const areaServed = serviceMarkets.map(name => ({'@type':'Country', name}));
+  const marketList = {
+    '@type': 'ItemList', name: 'Digital services by city', numberOfItems: markets.length,
+    itemListElement: markets.map((market, index) => ({
+      '@type': 'ListItem', position: index + 1,
+      item: {'@type': 'WebPage', '@id': origin + marketPath(market.slug), url: origin + marketPath(market.slug), name: market.city},
+    })),
+  };
   const template = await readFile("dist/client/index.html", "utf8");
   const artifacts = await readdir('dist/client/assets');
   const pageScripts = { home:artifacts.find(name=>/^HomePage-.*\.js$/.test(name)), inner:artifacts.find(name=>/^InnerPages-.*\.js$/.test(name)) };
@@ -50,12 +58,21 @@ try {
     const html = render(page.path);
     if (!html.includes("<h1") || /^<div[^>]*inert=/.test(html)) throw new Error(`Unreadable route: ${page.path}`);
     const specificOffering=offerings.find(item=>page.path===`/services/${item.slug}/`);
+    const market = page.kind === 'market' ? markets[page.index] : undefined;
     const schema = page.kind === "home" ? organization : {
       "@context": "https://schema.org",
-      "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services","pricing","locations"].includes(page.kind) ? "CollectionPage" : "WebPage",
+      "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services","pricing","locations","service-areas"].includes(page.kind) ? "CollectionPage" : "WebPage",
       "@id": origin + page.path, url: origin + page.path, name: page.title, description: page.description,
       isPartOf: { "@type": "WebSite", "@id": `${origin}/#website`, name: "NasyrTech", url: `${origin}/` },
       ...(page.kind === 'locations' ? {mainEntity: {'@type':'ItemList', name:'NasyrTech studio addresses', numberOfItems:places.length, itemListElement:places.map((item, index) => ({'@type':'ListItem', position:index+1, item}))}} : {}),
+      ...(page.kind === 'service-areas' ? {mainEntity: marketList} : {}),
+      ...(market ? {mainEntity: {
+        '@type': 'Service', name: `Digital agency services for ${market.city}`,
+        description: page.description, url: origin + page.path,
+        serviceType: ['Web design and development', 'Workflow automation', 'Digital marketing', 'Animation and video'],
+        provider: {'@id': `${origin}/#organization`},
+        areaServed: {'@type': 'City', name: market.city, containedInPlace: {'@type': 'Country', name: market.country}},
+      }} : {}),
       ...(page.kind === 'contact' || page.kind === 'about' ? {about:{'@id':`${origin}/#organization`}} : {}),
       ...(page.kind === 'pricing' ? {mainEntity:{'@type':'OfferCatalog',name:'NasyrTech USD service packages',itemListElement:offerings.map(item=>({'@type':'OfferCatalog',name:item.title,url:`${origin}/services/${item.slug}/`,itemListElement:packageOffers(item)}))}} : {}),
       ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
@@ -74,7 +91,7 @@ try {
     for (const [key,value] of Object.entries({ title:page.title, description:page.description, url:origin+page.path, image:origin+(page.image || "/images/vora-audio.webp"), "image:alt":page.imageAlt || "NasyrTech VORA audio concept: black headphones and blue packaging" })) {
       result = result.replace(new RegExp(`<meta\\s+property="og:${key}"\\s+content="[^"]*"\\s*\\/>`), () => `<meta property="og:${key}" content="${escape(value)}" />`);
     }
-    if (page.kind === 'locations' || page.kind === 'contact') {
+    if (['locations', 'service-areas', 'market', 'contact'].includes(page.kind)) {
       const preview = {'twitter:title':page.title, 'twitter:description':page.description, 'twitter:image':origin+page.image, 'twitter:image:alt':page.imageAlt};
       result = result.replace('</head>', Object.entries(preview).map(([name,content]) => `<meta name="${name}" content="${escape(content)}" />`).join('') + '</head>');
     }
@@ -88,13 +105,22 @@ try {
       const crumbs = [{name: "Home", path: "/"}];
       if (page.path.startsWith("/services/") && page.path !== "/services/") crumbs.push({name: "Services", path: "/services/"});
       if (page.kind === "case") crumbs.push({name: "Case studies", path: "/case-studies/"});
-      crumbs.push({name: page.kind === "locations" ? "Locations" : page.title.split(" | ")[0], path: page.path});
+      if (market) crumbs.push({name: 'Service areas', path: '/service-areas/'});
+      const directoryNames = {locations: "Locations", "service-areas": "Service areas"};
+      const name = market?.city ?? directoryNames[page.kind] ?? page.title.split(" | ")[0];
+      crumbs.push({name, path: page.path});
       additional.push({"@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((crumb, index) => ({"@type": "ListItem", position: index + 1, name: crumb.name, item: origin + crumb.path}))});
     }
     result = result.replace('</head>', additional.map(item => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g,"\\u003c")}</script>`).join('') + '</head>');
     // Style server-rendered media immediately, including before JavaScript arrives.
     const routeAssets = `${page.kind==='home'?'':innerStyles.map(name=>`<link rel="stylesheet" href="/assets/${name}" />`).join('')}<link rel="modulepreload" href="/assets/${page.kind==='home'?pageScripts.home:pageScripts.inner}" />${latinFont?`<link rel="preload" as="font" href="/assets/${latinFont}" type="font/woff2" crossorigin />`:''}`;
     result=result.replace('</head>',`${routeAssets}</head>`);
+    if (market || page.kind === 'service-areas') {
+      // React emits the responsive hero preload with its rendered body. Let the
+      // browser discover the same resource before the application bundles.
+      const heroPreload = result.match(/<link rel="preload" as="image" [^>]*fetchPriority="high"[^>]*>/i)?.[0];
+      if (heroPreload) result = result.replace(heroPreload, '').replace('<head>', '<head>' + heroPreload);
+    }
     const out = page.kind === "not-found" ? "dist/client/404.html" : page.path === "/" ? "dist/client/index.html" : `dist/client${page.path}index.html`;
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, result);

@@ -91,7 +91,7 @@ export default function LocationsPage() {
     <CityMarquee/>
     <section className="section locations-services" aria-labelledby="locations-services-heading"><div>
       <h2 id="locations-services-heading"><AnimatedWords text="Working with"/><br/><span><AnimatedWords text="NasyrTech."/></span></h2>
-      <p>Our team works remotely with clients across Canada, the United States, the UK, Australia and the Gulf. Choose a service to see what’s included, or send us a brief with your goals and preferred time zone.</p>
+      <p>Our team works remotely with clients across Canada, the United States, the UK, Australia and the Gulf. <a className="location-inline" href="/service-areas/">Browse our service areas</a> for project examples and pricing in your city.</p>
       <PhysicsLink className="text-link" href="/contact/#project-brief">Start a project <ArrowUpRight size={18} aria-hidden="true"/></PhysicsLink>
     </div><div className="locations-catalog">
       <h3>Which services can I request from my city?</h3>

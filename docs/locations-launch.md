@@ -1,0 +1,62 @@
+# Service areas launch
+
+A buyer planning a project can use a city guide to choose what to build first, what to bring and who should handle the enquiry. Each guide connects one example to website development, automation, marketing and animation. The project brief carries the selected market to the studio. The official Locations page lists NasyrTech’s four published studio addresses. [Service areas](https://www.nasyrtech.com/service-areas/) · [Studio locations](https://www.nasyrtech.com/locations/)
+
+## Market selection
+
+Pixel Studios lists 14 named cities plus California and the UK for animation. Our 18 guides cover those 14 cities, use Los Angeles and San Francisco for California, and start UK coverage with London. Sheridan has an existing studio address. Vancouver and Sydney extend the studio’s published Canadian and Australian service coverage with specific production and conference briefs. These choices reflect service fit and available local evidence. Search demand still needs measuring. [Pixel Studios directory](https://www.pixelstudiosinc.com/location)
+
+WebFX pairs an office address with directions and a services link. Thrive lists city contacts and links to local marketing pages. NasyrTech keeps its four published addresses easy to find and gives remote buyers something they can use immediately. A Dallas lighting supplier, for example, gets a sample-request workflow and three inputs to prepare before asking for an estimate. [WebFX locations](https://www.webfx.com/locations/) · [Thrive locations](https://thriveagency.com/locations/)
+
+## Postlaunch drafts (unpublished)
+
+**Day 2 · Company LinkedIn**
+
+```text
+A vessel operator with a repair window in Seattle needs to know if the shop services that pump and can look at it before the next sailing. A “tell us about your project” box leaves the service desk to chase both answers.
+
+Our Seattle guide starts with a nameplate photo, the dates in port and the person who reviews the request. It shows where a better website form, a routing rule or a small illustrated guide could help. Which detail does your team always have to ask for twice?
+
+https://www.nasyrtech.com/service-areas/seattle/
+```
+
+**Day 5 · X**
+
+```text
+Quoting freight in Houston? A machine and its shipping crate have different dimensions. Ask for packed size, units and gross weight, then give the estimator a way to flag a provisional figure.
+
+https://www.nasyrtech.com/service-areas/houston/
+```
+
+**Day 9 · Community discussion**
+
+```text
+How do wholesale buyers find the exact fixture they saw in your showroom?
+
+A QR code beside each light could open the exact finish and size on display. Put the spec sheet on that page. Give a buyer who needs a sample a way to send the fixture reference directly to their rep.
+
+I helped write up this example for NasyrTech. If you sell to the trade, what do buyers most often come back for after market week?
+
+https://www.nasyrtech.com/service-areas/dallas/
+```
+
+## First 28 days
+
+On 20 November 2026 (Karachi time), Google Search Console was still preparing its 28-day Performance report, and Bing Webmaster Tools was also preparing its data. The prior URL inspections covered the **studio address page** at `/locations/`. Both showed an earlier indexing request. Google reported the URL as unknown and Bing reported it as not discovered. The new `/service-areas/` directory and its 18 guides have their first observation period after release.
+
+Both engines had already retrieved the canonical sitemap on 19 November 2026, with success and 123 discovered URLs. Bing showed zero sitemap errors and warnings. Those counts describe the earlier sitemap. Numeric clicks and impressions were unavailable. [NasyrTech sitemap](https://www.nasyrtech.com/sitemap.xml)
+
+Use the verified release date in the report’s time zone. Compare the 28 complete days before release with the 28 complete days after it. Exclude the release date from both windows. Use the pre-release window for the existing studio address page and sitewide Web search if the figures become available.
+
+| When | Action and evidence |
+| --- | --- |
+| At release | Record the verified release time, the reporting date and the sitemap URL. Save the available pre-release Web search totals for the site and the exact studio address URL `https://www.nasyrtech.com/locations/`. Label missing values unavailable. |
+| Days 1–7 | Use URL Inspection on `/service-areas/` and its Toronto, Dallas and Dubai guides. Record the indexed status and Google-selected canonical. Check when the expanded sitemap was last read. Investigate a wrong canonical or blocked URL before changing copy. |
+| Days 8–21 | In **Search Console → Performance → Search results**, select **Web**. Use **Page → Exact URL** for `https://www.nasyrtech.com/service-areas/`. For the 18 guides, use **Page → Custom (regex) → Matches regex** with `^https://www\.nasyrtech\.com/service-areas/[^/?#]+/$`. Export clicks, impressions, CTR, average position and the Pages and Queries tables for complete days. Inspect individual city URLs for relevant questions. Note branded queries separately. |
+| Day 28 review | Once all days are available, record first-period directory and city clicks, impressions, the number of guides with impressions, and qualified enquiries by market. Compare sitewide performance and the studio address page with their own preceding windows. Select the next edit from a specific gap, such as a guide receiving relevant impressions whose title fails to answer the buyer’s query. [Google Search Console reporting](https://support.google.com/webmasters/answer/7576553?hl=en) |
+
+**Qualified enquiry.** Count a received submission with a receipt reference, a reachable reply channel and a concrete need that matches a service. Deduplicate the same project across follow-ups. Group by the submitted `Project market` line. Keep missing market as unknown, and exclude tests and spam. Use aggregate counts in reports.
+
+**Acquisition.** A market line identifies the buyer’s project context. A person can reach the same guide through Google, social, a forwarded link or a bookmark. The site currently has no visitor analytics. Keep Google clicks, available platform link clicks, and received briefs as separate totals. If a buyer volunteers their source, record it as self-reported. Leave organic lead count unverified when the source is unknown.
+
+**Answer visibility.** On days 7 and 28, repeat two unbranded prompts in fresh sessions on the same answer engine and locale. Try “How should a Toronto fintech team brief an explainer for a reconciliation product?” and “What should a Dallas lighting showroom put on a fixture page for trade buyers?” Log the date, prompt, engine, cited URL and whether the answer accurately describes the service. These are observations from two prompts. Where Search Console exposes its generative AI performance report, also record city-page impressions for the same window. [Google’s generative AI report](https://support.google.com/webmasters/answer/16984139?hl=en)
