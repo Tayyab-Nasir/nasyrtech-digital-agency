@@ -1,5 +1,6 @@
 import type { AssistantConfig, LeadInput, LeadReceipt, Specialist } from '../shared/assistant';
 import { answerChat, configuredProvider, groqFallbackReady } from './provider';
+import { findStudioContactAnswer } from './knowledge';
 import { answerGuide } from './guide';
 import { bookMeeting, calendarKey, findMeetingSlots, reconcileMeeting } from './booking';
 import { followUpPendingMeeting } from './booking-followup';
@@ -288,7 +289,7 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       const leadCapture=env.ASSISTANT_LEAD_CAPTURE_ENABLED==='true';
       const capabilities={leadCapture,calendarConnected:leadCapture&&Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:leadCapture&&notificationSettingsReady(notifications)};
       const aiProvider=configuredProvider(env);
-      if (!aiProvider) return json(answerGuide(messages,page,capabilities.calendarConnected,leadCapture));
+      if (!aiProvider || findStudioContactAnswer(messages[messages.length - 1].content)) return json(answerGuide(messages,page,capabilities.calendarConnected,leadCapture));
       const maximum = Math.max(1, Math.min(2000,Math.floor(Number(env.CHAT_DAILY_LIMIT)|| (aiProvider==='openrouter'?45:250))));
       if(aiProvider==='openai') {
         await consume(env.DB,`chat-global:${aiProvider}`,maximum,86400000,now);

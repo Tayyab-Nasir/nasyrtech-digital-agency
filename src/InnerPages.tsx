@@ -22,6 +22,8 @@ import { contactPath, projectPath, servicePath } from "./routes";
 import type { Page } from "./routes";
 import PricingPage, { OfferingDirectory, OfferingPage } from './CatalogPages';
 import { offeringLink } from './service-offerings';
+import LocationsPage, { ContactLocations } from './LocationsPage';
+import { cityNames } from '../shared/studio-locations';
 import InteractiveBrand from './InteractiveBrand';
 import TorontoAnimationPage from './TorontoAnimationPage';
 
@@ -64,7 +66,7 @@ function ServicesPage({ ready }: { ready: boolean }) {
   return <>
     <PageHeading first="Big picture." second="Every little detail." body="Branding, development, marketing and AI. Seven connected disciplines, shaped around the things your business needs next." ready={ready}/>
     <ServicesGallery heading={false}/>
-    <OfferingDirectory/><FAQSection/><ProjectInvitation/>
+    <OfferingDirectory/><p className="section service-locations-note">Working with NasyrTech from {cityNames}? <a className="location-inline" href="/locations/">Find the address and contact details for your city</a>.</p><FAQSection/><ProjectInvitation/>
   </>;
 }
 
@@ -121,7 +123,7 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
 function AboutPage({ ready }: { ready:boolean }) {
   return <>
     <PageHeading first="Independent minds." second="Shared ambition." body="We’re NasyrTech. A creative and technology studio bringing thoughtful design and technical craft to the same table." ready={ready}/>
-    <section className="section studio-visual"><ScrollArtwork name="nasyrtech-studio"/><p className="visual-caption">NasyrTech, imagined in space. A brand-environment concept.</p></section><section className="section studio-introduction"><ScrollArtwork name="nasyrtech-stationery" className="studio-brand-art"/><div><h2><AnimatedWords text="One studio."/><br/><span className="soft-word"><AnimatedWords text="Connected thinking."/></span></h2><p>A brand is more than what it looks like. It’s the way a website works, the story a film tells, the conversation a campaign starts and the time a better workflow gives back.</p><p>Our services bring those pieces together. Start with one challenge, or connect design, development, marketing and AI around a bigger idea.</p><PhysicsLink href="/services/" className="text-link">Explore what we do <ArrowUpRight size={20}/></PhysicsLink></div></section>
+    <section className="section studio-visual"><ScrollArtwork name="nasyrtech-studio"/><p className="visual-caption">NasyrTech, imagined in space. A brand-environment concept.</p></section><section className="section studio-introduction"><ScrollArtwork name="nasyrtech-stationery" className="studio-brand-art"/><div><h2><AnimatedWords text="One studio."/><br/><span className="soft-word"><AnimatedWords text="Connected thinking."/></span></h2><p>A brand is more than what it looks like. It’s the way a website works, the story a film tells, the conversation a campaign starts and the time a better workflow gives back.</p><p>Our services bring those pieces together. Find our <a className="location-inline" href="/locations/">studio addresses in {cityNames}</a>, or work with us remotely.</p><PhysicsLink href="/services/" className="text-link">Explore what we do <ArrowUpRight size={20}/></PhysicsLink></div></section>
     <section className="section brand-world" aria-labelledby="brand-world-title"><div className="section-intro"><h2 id="brand-world-title"><AnimatedWords text="Our identity."/><br/><span className="soft-word"><AnimatedWords text="In every detail."/></span></h2><p>A circuit-inspired mark. A confident blue.<br/>One unmistakable NasyrTech.</p></div><div className="brand-world-grid"><figure><ScrollArtwork name="nasyrtech-merch"/><figcaption><h3><AnimatedWords text="A little studio spirit."/></h3><p>Our identity takes shape in everyday objects: tactile cotton, embroidered details and a signature worth carrying.</p></figcaption></figure><figure><ScrollArtwork name="nasyrtech-packaging"/><figcaption><h3><AnimatedWords text="The first impression."/></h3><p>From the first reveal to the smallest finish, packaging and print share the same attention to material, proportion and clarity.</p></figcaption></figure></div><div className="brand-signature"><InteractiveBrand/><p>Ideas. Identity. Impact.</p><a className="text-link" href="/case-studies/nasyrtech/">Explore our identity study <ArrowUpRight size={20}/></a></div><p className="visual-caption">Original NasyrTech brand-application concepts, created with our supplied logo.</p></section>
     <AboutSection standalone/>
     <ProcessSection/>
@@ -130,6 +132,7 @@ function AboutPage({ ready }: { ready:boolean }) {
 }
 
 export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
+  if(page.kind==='locations')return <LocationsPage/>;
   if(page.kind==='pricing')return <PricingPage ready={ready}/>;
   if(page.kind==='offering')return <OfferingPage index={page.index!} ready={ready}/>;
   if(page.kind==="services")return <ServicesPage ready={ready}/>;
@@ -140,7 +143,7 @@ export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
   if(page.kind==="cases")return <CasesPage ready={ready}/>;
   if(page.kind==="case")return <CasePage index={page.index!} ready={ready}/>;
   if(page.kind==="about")return <AboutPage ready={ready}/>;
-  if(page.kind==="contact")return <><ContactSection standalone ready={ready}/><section className="section contact-art"><ScrollArtwork name="studio"/></section><section className="section contact-next"><h2><AnimatedWords text="A clear place to start."/></h2><div><p>Choose the services you need, describe your idea and send your enquiry. Our team can review your details and help you decide what comes next.</p><p>Looking for a conversation? The studio assistant can also collect a meeting request for our team.</p><a className="text-link" href="/services/">Not sure where to begin? Explore our services <ArrowUpRight size={20}/></a></div></section><FAQSection/></>;
+  if(page.kind==="contact")return <><ContactSection standalone ready={ready}/><ContactLocations/><section className="section contact-art"><ScrollArtwork name="studio"/></section><section className="section contact-next"><h2><AnimatedWords text="A clear place to start."/></h2><div><p>Choose the services you need, describe your idea and send your enquiry. Our team can review your details and help you decide what comes next.</p><p>Looking for a conversation? The studio assistant can also collect a meeting request for our team.</p><a className="text-link" href="/services/">Not sure where to begin? Explore our services <ArrowUpRight size={20}/></a></div></section><FAQSection/></>;
   return <><PageHeading first="A different direction." second="This page isn’t here." body="The page may have moved, or the address may be incomplete. The studio, services and portfolio are ready to explore." ready={ready}/><div className="section not-found-actions"><PhysicsLink href="/" className="pill-button dark"><ArrowLeft size={19}/>Back to the homepage</PhysicsLink><PhysicsLink href="/services/" className="pill-button">Explore services <ArrowUpRight size={19}/></PhysicsLink></div></>;
 }
 

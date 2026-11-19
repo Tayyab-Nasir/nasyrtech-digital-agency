@@ -8,6 +8,7 @@ import { offerings } from './service-offerings';
 import { planNames, requestedPlan, priceSummary } from './pricing-data';
 import type { Offering } from './service-offerings';
 import type { LeadInput } from '../shared/assistant';
+import { studioContact } from '../shared/studio-locations';
 import { loadContactConfig, submitContactRequest } from './contact-request';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
@@ -101,7 +102,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 </div>
                 <p className="form-notice">
                   Share a few details and our team can review your enquiry.
-                  <br /><a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>
+                  <span className="brief-contact-links"><a href={`mailto:${studioContact.email}`}>{studioContact.email}</a><a href={`tel:${studioContact.telephone}`}>{studioContact.phone}</a><a href="/locations/">Find our locations</a></span>
                 </p>
               </div>
               <noscript><p>Enable JavaScript to send your enquiry through this form.</p></noscript>

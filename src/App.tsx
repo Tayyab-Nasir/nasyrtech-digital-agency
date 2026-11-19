@@ -105,7 +105,7 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
       </dialog>
       <dialog id="site-menu" className="menu-dialog" ref={menu} aria-label="Navigation">
         <div className="menu-header"><a className="wordmark" href="/" aria-label="NasyrTech home"><BrandLogo tone="blue" animated /></a><PhysicsButton className="icon-button" autoFocus onClick={() => menu.current?.close()} aria-label="Close navigation"><X size={28} /></PhysicsButton></div>
-        <nav aria-label="All pages">{[{label:"Home",href:"/"},...navigation,{label:"Contact us",href:"/contact/"}].map(item => <RollingLink key={item.href} href={item.href} aria-current={page.path === item.href ? "page" : undefined} onClick={() => menu.current?.close()}>{item.label}</RollingLink>)}</nav>
+        <nav aria-label="All pages">{[{label:"Home",href:"/"},...navigation,{label:"Locations",href:"/locations/"},{label:"Contact us",href:"/contact/"}].map(item => <RollingLink key={item.href} href={item.href} aria-current={page.path === item.href ? "page" : undefined} onClick={() => menu.current?.close()}>{item.label}</RollingLink>)}</nav>
         <p>Ideas made extraordinary.</p>
       </dialog>
     </div>

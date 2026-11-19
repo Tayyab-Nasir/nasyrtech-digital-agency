@@ -10,6 +10,17 @@ const escape = value => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").rep
 try {
   const { render, services, specialties, offerings, offeringLink, plansFor, pages, resolvePage, origin } = await server.ssrLoadModule("/src/entry-server.tsx");
   const { socialProfiles } = await server.ssrLoadModule("/src/social-links.ts");
+  const { studioContact, studioLocations, serviceMarkets, mapUrl } = await server.ssrLoadModule('/shared/studio-locations.ts');
+  const places = studioLocations.map(location => ({
+    '@type': 'Place', '@id': `${origin}/locations/#${location.id}`, name: `NasyrTech – ${location.city}`,
+    url: `${origin}/locations/#${location.id}`, hasMap: mapUrl(location),
+    address: {
+      '@type': 'PostalAddress', streetAddress: location.street.join(', '), addressLocality: location.city,
+      addressRegion: location.regionCode, addressCountry: location.countryCode,
+      ...(location.postalCode ? {postalCode: location.postalCode} : {}),
+    },
+  }));
+  const areaServed = serviceMarkets.map(name => ({'@type':'Country', name}));
   const template = await readFile("dist/client/index.html", "utf8");
   const artifacts = await readdir('dist/client/assets');
   const pageScripts = { home:artifacts.find(name=>/^HomePage-.*\.js$/.test(name)), inner:artifacts.find(name=>/^InnerPages-.*\.js$/.test(name)) };
@@ -18,7 +29,9 @@ try {
   if (!template.includes('<div id="root"></div>')) throw new Error("Expected clean Vite output before prerendering.");
   const organization = {
     "@context": "https://schema.org", "@type": "Organization", "@id": `${origin}/#organization`,
-    name: "NasyrTech", url: `${origin}/`, email: "contact@nasyrtech.com", contactPoint: { "@type": "ContactPoint", contactType: "sales", email: "contact@nasyrtech.com", url: `${origin}/contact/` }, logo: `${origin}/images/nasyrtech-logo.png`, sameAs: socialProfiles.map(profile => profile.url),
+    name: "NasyrTech", url: `${origin}/`, email: studioContact.email, telephone: studioContact.telephone,
+    address: places.map(place => place.address), location: places.map(place => ({'@id':place['@id']})), areaServed,
+    contactPoint: { "@type": "ContactPoint", contactType: "sales", email: studioContact.email, telephone: studioContact.telephone, url: `${origin}/contact/` }, logo: `${origin}/images/nasyrtech-logo.png`, sameAs: socialProfiles.map(profile => profile.url),
     description: "Creative digital agency for branding, websites, apps, games, animation, marketing and custom AI automation.",
     hasOfferCatalog: { "@type": "OfferCatalog", name: "NasyrTech services", itemListElement: services.map(service => ({
       "@type": "OfferCatalog", name: service.title, url: `${origin}/services/${service.id}/`, itemListElement: service.items.map(name => ({
@@ -39,16 +52,19 @@ try {
     const specificOffering=offerings.find(item=>page.path===`/services/${item.slug}/`);
     const schema = page.kind === "home" ? organization : {
       "@context": "https://schema.org",
-      "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services","pricing"].includes(page.kind) ? "CollectionPage" : "WebPage",
+      "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services","pricing","locations"].includes(page.kind) ? "CollectionPage" : "WebPage",
       "@id": origin + page.path, url: origin + page.path, name: page.title, description: page.description,
       isPartOf: { "@type": "WebSite", "@id": `${origin}/#website`, name: "NasyrTech", url: `${origin}/` },
+      ...(page.kind === 'locations' ? {mainEntity: {'@type':'ItemList', name:'NasyrTech studio addresses', numberOfItems:places.length, itemListElement:places.map((item, index) => ({'@type':'ListItem', position:index+1, item}))}} : {}),
+      ...(page.kind === 'contact' || page.kind === 'about' ? {about:{'@id':`${origin}/#organization`}} : {}),
       ...(page.kind === 'pricing' ? {mainEntity:{'@type':'OfferCatalog',name:'NasyrTech USD service packages',itemListElement:offerings.map(item=>({'@type':'OfferCatalog',name:item.title,url:`${origin}/services/${item.slug}/`,itemListElement:packageOffers(item)}))}} : {}),
       ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
       ...(page.kind === "market" ? { mainEntity: { "@type": "Service", name: "Explainer video production", description: page.description, provider: { "@id": `${origin}/#organization` }, areaServed: { "@type": "City", name: "Toronto" } } } : {}),
       ...(page.kind === "specialty" ? { mainEntity: { "@type":"Service", name:specialties[page.index].title, description:specialties[page.index].intro, serviceType:specialties[page.index].focus, provider:{"@id":`${origin}/#organization`} } } : {}),
-      ...(page.kind === 'offering' ? {mainEntity:{'@type':'Service',name:offerings[page.index].title,description:offerings[page.index].intro,serviceType:offerings[page.index].scope,provider:{'@id':`${origin}/#organization`},areaServed:['United States','United Kingdom','Australia','GCC']}} : {}),
+      ...(page.kind === 'offering' ? {mainEntity:{'@type':'Service',name:offerings[page.index].title,description:offerings[page.index].intro,serviceType:offerings[page.index].scope,provider:{'@id':`${origin}/#organization`},areaServed}} : {}),
       ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: page.projectStatus || "Concept study", ...(page.liveUrl?{url:page.liveUrl}: {}) } } : {}),
     };
+    if (schema.mainEntity?.['@type'] === 'Service' && !schema.mainEntity.areaServed) schema.mainEntity.areaServed = areaServed;
     if(specificOffering&&schema.mainEntity) schema.mainEntity.offers=packageOffers(specificOffering);
     let result = template
       .replace('<div id="root"></div>', () => `<div id="root">${html}</div>`)
@@ -58,6 +74,10 @@ try {
       .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => `<script type="application/ld+json">${JSON.stringify(schema).replace(/</g,"\\u003c")}</script>`);
     for (const [key,value] of Object.entries({ title:page.title, description:page.description, url:origin+page.path, image:origin+(page.image || "/images/vora-audio.webp"), "image:alt":page.imageAlt || "NasyrTech VORA audio concept: black headphones and blue packaging" })) {
       result = result.replace(new RegExp(`<meta\\s+property="og:${key}"\\s+content="[^"]*"\\s*\\/>`), () => `<meta property="og:${key}" content="${escape(value)}" />`);
+    }
+    if (page.kind === 'locations' || page.kind === 'contact') {
+      const preview = {'twitter:title':page.title, 'twitter:description':page.description, 'twitter:image':origin+page.image, 'twitter:image:alt':page.imageAlt};
+      result = result.replace('</head>', Object.entries(preview).map(([name,content]) => `<meta name="${name}" content="${escape(content)}" />`).join('') + '</head>');
     }
     if (page.kind === "home") result = result.replace("</head>", '<meta name="google-site-verification" content="yXYPdtVMEP1OOKLcjRN1HWGfbQjhjI6qth5n3OWbWe0" /><meta name="msvalidate.01" content="5F44C510B44D218C215EE646F305CBE6" /></head>');
     if (page.kind === "not-found") result = result.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
@@ -69,7 +89,7 @@ try {
       const crumbs = [{name: "Home", path: "/"}];
       if (page.path.startsWith("/services/") && page.path !== "/services/") crumbs.push({name: "Services", path: "/services/"});
       if (page.kind === "case") crumbs.push({name: "Case studies", path: "/case-studies/"});
-      crumbs.push({name: page.title.split(" | ")[0], path: page.path});
+      crumbs.push({name: page.kind === "locations" ? "Locations" : page.title.split(" | ")[0], path: page.path});
       additional.push({"@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((crumb, index) => ({"@type": "ListItem", position: index + 1, name: crumb.name, item: origin + crumb.path}))});
     }
     result = result.replace('</head>', additional.map(item => `<script type="application/ld+json">${JSON.stringify(item).replace(/</g,"\\u003c")}</script>`).join('') + '</head>');

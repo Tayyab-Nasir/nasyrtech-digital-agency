@@ -17,6 +17,20 @@ const {pages}=await import('../../src/routes.ts');
 const now=Date.now();
 const lead={firstName:'Test',lastName:'Visitor',email:'visitor@example.test',phone:'+1 202 555 0100',company:'Synthetic QA',website:'https://example.test',offering:'website-design',plan:'Focused',specialist:'developer',brief:'A five-page website redesign for a test business.',timezone:'America/New_York',preferredTime:'',consent:true,idempotencyKey:'9b1addd4-1c4d-4033-afbd-222222222222',websiteTrap:''};
 
+test('the guide returns published city addresses and the shared business number', () => {
+  for (const [city, expected] of [['Toronto','1235 Bay St.'], ['Sheridan','Ste R'], ['Brooklyn','12th Floor'], ['Dubai','Office 512']]) {
+    const reply = answerGuide([{role:'user',content:`What is your ${city} address?`}], '/');
+    assert(reply.reply.includes(expected), city);
+    assert.equal(reply.sources[0].href, `/locations/#${city.toLowerCase()}`);
+  }
+  const both = findSiteAnswer('What are your US addresses?');
+  assert(both.answer.includes('Sheridan') && both.answer.includes('Brooklyn'));
+  assert.equal(both.href,'/locations/');
+  assert(findSiteAnswer('What is your phone number?').answer.includes('+1 (307) 337-9229'));
+  assert.equal(findSiteAnswer('What is your email address?').href, '/contact/');
+  assert.equal(findSiteAnswer('Can you redesign a website for my Toronto office?'), undefined);
+});
+
 function database(){
   const db=new DatabaseSync(':memory:');
   const wrap=(sql,values=[])=>({

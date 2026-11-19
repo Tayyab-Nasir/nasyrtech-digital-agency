@@ -1,7 +1,8 @@
+import { addressText, cityNames, studioContact, studioLocations } from '../shared/studio-locations';
 import { faqs } from '../src/faq-data';
 import { pricingFaqs } from '../src/pricing-faq-data';
 
-export type SiteAnswer = {id:'process'|'start'|'markets';question:string;answer:string;href:string;sourceTitle:string};
+export type SiteAnswer = {id:'process'|'start'|'markets'|'locations'|'contact';question:string;answer:string;href:string;sourceTitle:string};
 
 // Share the published copy with the assistant so an edit to the site's FAQ is
 // reflected in the answers rather than creating a second business policy.
@@ -14,8 +15,30 @@ export const siteAnswers:SiteAnswer[]=[
   {id:'markets',question:markets.title,answer:markets.copy,href:'/pricing/',sourceTitle:'Markets and pricing'},
 ];
 
+export function findStudioContactAnswer(query: string): SiteAnswer | undefined {
+  const text = query.trim().toLowerCase();
+  const serviceQuery = /\b(?:design|redesign|build|develop|marketing|advertising|campaigns?|automate|automation|pricing|packages?)\b/.test(text);
+  if (!serviceQuery && (/\b(?:(?:your|nasyrtech(?:['’]s)?|studio|business|office|contact)\s+(?:phone(?:\s+number)?|telephone|number|email(?:\s+address)?|contact details)|(?:phone|telephone|contact) number|how (?:can|do) i (?:reach|contact|call|email) you)\b/.test(text)
+    || /^(?:phone|email)(?: address| number)?[?.! ]*$/.test(text))) {
+    return {id:'contact', question:'How can I reach NasyrTech?', answer:`Call NasyrTech at ${studioContact.phone} or email ${studioContact.email} about your project.`, href:'/contact/', sourceTitle:'Contact NasyrTech'};
+  }
+  const asksLocation = /\b(?:where (?:are you|is nasyrtech|can i find (?:you|nasyrtech))|where(?:['’]s| is| are) (?:your|the) (?:studio|offices?|addresses?|locations?)|your (?:mailing |street |office |studio |business )?(?:address(?:es)?|locations?|offices?)|(?:office|studio|street|mailing) address|(?:do you have|is there) an? (?:office|location))\b/.test(text);
+  const matches = studioLocations.filter(location => text.includes(location.city.toLowerCase()) || text.includes(location.region.toLowerCase()) || (location.id === 'brooklyn' && /\bnyc\b/.test(text)) || (location.countryCode === 'US'
+    ? /\b(?:usa|united states|american)\b/i.test(query) || /\bUS\b/.test(query) : text.includes(location.country.toLowerCase()) || (location.countryCode === 'AE' && /\buae\b/.test(text))));
+  const cityQuery = matches.length > 0 && !serviceQuery && (/\b(?:address(?:es)?|locations?|office|directions)\b/.test(text) || matches.some(location => text === location.city.toLowerCase()));
+  if (!asksLocation && !cityQuery && !/^(?:locations?|address(?:es)?)[?.! ]*$/.test(text)) return undefined;
+  const selected = matches.length === 1 ? matches[0] : undefined;
+  return {
+    id:'locations', question:'Where is NasyrTech located?',
+    answer: matches.length ? matches.map(location => `${addressText(location)}.`).join(' ') : `NasyrTech has addresses in ${cityNames}. Our locations page includes the street address and map for each city.`,
+    href: selected ? `/locations/#${selected.id}` : '/locations/', sourceTitle: selected ? `${selected.city} address` : 'NasyrTech locations',
+  };
+}
+
 /** Recognize narrow general questions without taking over a service request. */
 export function findSiteAnswer(query:string):SiteAnswer|undefined {
+  const studioAnswer = findStudioContactAnswer(query);
+  if (studioAnswer) return studioAnswer;
   const text=query.toLowerCase();
   const processQuestion=/\b(process|approach|stages|phases|steps)\b/.test(text)
     && /\b(your|you|nasyrtech|project|design|development|build|work|how)\b/.test(text)

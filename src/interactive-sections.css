@@ -93,6 +93,10 @@
 .footer-navigation-card{background:#f0f1f5;border-radius:28px;padding:40px;position:relative;display:flex;flex-direction:column}
 .footer-link-columns{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-right:60px}
 .footer-link-columns nav{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.footer-locations{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-top:1.2rem;padding-block:.45rem;border-block:1px solid #d2d5de}
+.footer-locations a,.brief-contact-links a{display:inline-flex;align-items:center;min-height:2.75rem;color:var(--royal-dark,#1532d8);font-size:1rem}
+.footer-locations a:hover,.brief-contact-links a:hover{text-decoration:underline;text-underline-offset:.2em}
+.brief-contact-links{display:grid;justify-items:start;margin-top:.4rem}
 .footer-link-columns h3{font-size:27px;color:#646974;margin:0 0 13px;transform:rotate(-3deg);white-space:nowrap}
 .footer-link-columns a,.footer-link-columns button{font-size:14px;min-height:33px;display:inline-flex;align-items:center;gap:8px;padding:0;color:#303642;text-align:left}
 .footer-link-columns a:hover,.footer-link-columns button:hover{color:var(--accent)}

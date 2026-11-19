@@ -27,7 +27,7 @@ for (const image of ["branding-design", "websites-ecommerce", "apps-products", "
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 81 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
 const routes = JSON.parse(await readFile("dist/client/route-manifest.json", "utf8"));
-assert.equal(routes.length, 124, "Existing site pages and the Toronto pilot must ship.");
+assert.equal(routes.length, 125, "The locations directory, Toronto service page and existing routes must ship.");
 const torontoPath = '/services/explainer-videos-toronto/';
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/client/index.html" : `dist/client${route.path}index.html`, "utf8")])));
 const toronto = pageHtml.get(torontoPath);
@@ -37,7 +37,7 @@ assert(pageHtml.get('/services/animated-explainer-videos/').includes(`href="${to
 const torontoSchema = [...toronto.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
 const marketService = torontoSchema.find(item => item.mainEntity?.['@type'] === 'Service').mainEntity;
 assert.deepEqual(marketService.areaServed, { '@type': 'City', name: 'Toronto' });
-assert(!/LocalBusiness|GeoCoordinates|1235 Bay St/.test(toronto), 'A remote market page must not imply a storefront.');
+assert(!/LocalBusiness|GeoCoordinates/.test(toronto), 'The Toronto service must not imply a customer-facing storefront.');
 const servicesIndex = pageHtml.get('/services/');
 assert(!servicesIndex.includes('Find your') && !servicesIndex.includes('next direction.'), 'Removed services directory must not return.');
 assert.equal((servicesIndex.match(/data-service-family=/g) || []).length, 7, 'All seven service families must appear in the bento index.');
@@ -206,6 +206,41 @@ for (const [path, document] of pageHtml) {
     assert.equal(crumbs.itemListElement.at(-1).item, base + path);
   }
 }
+const placeNodes = studioPage => [...studioPage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+const locationPage = pageHtml.get('/locations/');
+const contactPage = pageHtml.get('/contact/');
+const addresses = placeNodes(locationPage).find(item => item['@type'] === 'CollectionPage').mainEntity.itemListElement.map(entry => entry.item);
+assert.deepEqual(addresses.map(place => place.address.addressLocality), ['Toronto','Sheridan','Brooklyn','Dubai']);
+const streetChecks = ['1235 Bay St.', '30 N Gould St Ste R', '195 Cadman Plz W, 12th Floor', '99 Street 1, Office 512'];
+for (const [index,place] of addresses.entries()) {
+  const fragment = new URL(place.url).hash.slice(1);
+  assert(locationPage.includes(`id="${fragment}"`));
+  assert(place.address.streetAddress.includes(streetChecks[index]));
+  const map = new URL(place.hasMap);
+  assert.equal(map.hostname, 'www.google.com');
+  assert(map.searchParams.get('query').includes(place.address.streetAddress));
+  for (const document of [contactPage, locationPage]) {
+    const visible = document.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+    assert(visible.includes(streetChecks[index]));
+    assert(visible.includes(place.hasMap.replaceAll('&','&amp;')));
+  }
+}
+for (const [path, document] of pageHtml) {
+  const org = placeNodes(document).find(item => item['@type'] === 'Organization');
+  assert.equal(org.telephone, '+13073379229', path);
+  assert.equal(org.contactPoint.telephone, org.telephone, path);
+  assert.deepEqual(org.address, addresses.map(place => place.address), path);
+  assert(document.includes('href="tel:+13073379229"'), path);
+  if (['offering','specialty','service'].includes(routes.find(route => route.path === path).kind)) {
+    const service = placeNodes(document).find(item => item.mainEntity?.['@type'] === 'Service').mainEntity;
+    for (const market of ['Canada','United States','United Arab Emirates']) assert(service.areaServed.some(item => item.name === market), path);
+  }
+}
+await access('dist/client/images/locations-atlas.svg');
+await access('dist/client/images/nasyrtech-locations.png');
+assert.equal(sitemap.split('<loc>'+base+'/locations/</loc>').length, 2);
+assert(locationPage.includes('property="og:image" content="'+base+'/images/nasyrtech-locations.png"'));
+console.log('Locations verified across the directory, Contact, all public footers, service markets, sitemap and structured addresses.');
 const robots = await readFile('dist/client/robots.txt', 'utf8');
 assert(robots.includes(`Sitemap: ${base}/sitemap.xml`));
 assert(robots.includes('Disallow: /api/') && robots.includes('Disallow: /assistant-inbox'));
