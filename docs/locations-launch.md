@@ -44,6 +44,10 @@ https://www.nasyrtech.com/service-areas/dallas/
 
 ## First 28 days
 
+The main sitemap covers all public pages. Service catalogue pages also appear in their own sitemap, and the guide sitemap covers the directory and cities. For an approved release, `npm run indexnow -- /services/ /service-areas/` verifies the live HTML and submits the listed canonical paths. Use `--dry-run` for a read-only check. Reserve `--all` for a sitewide launch or redesign. The IndexNow key file is public proof of control for the canonical host. [Service catalogue sitemap](https://www.nasyrtech.com/services-sitemap.xml) · [IndexNow guidance](https://www.indexnow.org/faq)
+
+The tracker also groups the 93 service URLs by their catalog family. A qualified project is counted once in its city and once in each selected service family. Multi-service projects can appear in several family totals. The city-and-service table shows the intersection, using the same original receipt date.
+
 On 20 November 2026 (Karachi time), Google Search Console was still preparing its 28-day Performance report, and Bing Webmaster Tools was also preparing its data. The prior URL inspections covered the **studio address page** at `/locations/`. Both showed an earlier indexing request. Google reported the URL as unknown and Bing reported it as not discovered. The new `/service-areas/` directory and its 18 guides have their first observation period after release.
 
 Both engines had already retrieved the canonical sitemap on 19 November 2026, with success and 123 discovered URLs. Bing showed zero sitemap errors and warnings. Those counts describe the earlier sitemap. Numeric clicks and impressions were unavailable. [NasyrTech sitemap](https://www.nasyrtech.com/sitemap.xml)

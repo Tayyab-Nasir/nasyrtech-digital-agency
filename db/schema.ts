@@ -44,6 +44,8 @@ export const assistantLeadReviews = sqliteTable('assistant_lead_reviews', {
   marketSlug: text('market_slug').notNull(),
   receivedAt: integer('received_at').notNull(),
   qualification: text('qualification', { enum: ['unreviewed', 'qualified', 'excluded'] }).notNull(),
+  serviceFamilies: text('service_families', { mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
+  offeringSlug: text('offering_slug'),
 }, table => [
   index('assistant_lead_reviews_received').on(table.receivedAt, table.marketSlug),
   check('assistant_lead_reviews_outcome', sql`${table.qualification} IN ('unreviewed', 'qualified', 'excluded')`),

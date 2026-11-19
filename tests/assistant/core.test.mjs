@@ -41,10 +41,10 @@ function database(){
   });
   return {db,adapter:{prepare:sql=>wrap(sql),batch:async statements=>{db.exec('BEGIN');try{const result=[];for(const stmt of statements)result.push(await stmt.run());db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}}};
 }
-async function setup(){
+async function setup(throughMigration = Infinity){
   const {db,adapter}=database();
   const migrationDir=new URL('../../drizzle/',import.meta.url);
-  for(const file of (await readdir(migrationDir)).filter(item=>item.endsWith('.sql')).sort()){
+  for(const file of (await readdir(migrationDir)).filter(item=>item.endsWith('.sql') && Number.parseInt(item,10) <= throughMigration).sort()){
     const sql=await readFile(new URL(file,migrationDir),'utf8');
     db.exec(sql.replaceAll('--> statement-breakpoint',''));
   }
@@ -1129,15 +1129,15 @@ test('missing IP addresses do not force unrelated visitors to share a chat quota
     assert.equal((await handleAssistant(api('chat',{messages:[{role:'user',content:'hello'}]},session),session.env,undefined,provider())).status,429);
   }finally{session.db.close();}
 });
-async function qualificationFixture(t) {
-  const visitor = await setup();
+async function qualificationFixture(t, throughMigration) {
+  const visitor = await setup(throughMigration);
   t.after(() => visitor.db.close());
   const env = {...visitor.env, ASSISTANT_OWNER_USER_ID: 'qualification-owner'};
   const owner = {'oai-authenticated-user-id': env.ASSISTANT_OWNER_USER_ID, 'oai-authenticated-user-email': 'owner@example.test'};
   const config = await handleAssistant(new Request('https://nasyrtech.test/api/assistant/config'), env);
   const reviewer = {cookie: config.headers.get('set-cookie').split(';')[0], csrf: (await config.json()).csrf};
-  async function submit(brief = lead.brief) {
-    const input = {...lead, brief, idempotencyKey: crypto.randomUUID()};
+  async function submit(brief = lead.brief, offering = lead.offering) {
+    const input = {...lead, brief, offering, plan: '', idempotencyKey: crypto.randomUUID()};
     const response = await handleAssistant(api('leads', input, visitor), env);
     assert.equal(response.status, 201);
     return (await response.json()).reference;
@@ -1168,7 +1168,7 @@ test('owner review preserves one minimal row and the original city and receipt d
     assert.equal(response.headers.get('cache-control'), 'private, no-store');
     assert.deepEqual(await response.json(), {qualification: 'qualified'});
   }
-  const recorded = {lead_id: id, market_slug: 'toronto', received_at: receivedAt, qualification: 'qualified'};
+  const recorded = {lead_id: id, market_slug: 'toronto', received_at: receivedAt, qualification: 'qualified', service_families: '["websites-ecommerce"]', offering_slug: 'website-design'};
   assert.deepEqual(rows(), [recorded]);
   for (const outcome of ['excluded', 'unreviewed', 'qualified']) {
     assert.equal((await save(reference, outcome)).status, 200);
@@ -1178,6 +1178,66 @@ test('owner review preserves one minimal row and the original city and receipt d
   assert.throws(() => visitor.db.prepare('UPDATE assistant_lead_reviews SET qualification=?').run('unknown'), /CHECK constraint failed/);
   assert.equal(rows()[0].qualification, 'qualified');
   assert.equal(visitor.db.prepare('SELECT COUNT(*) AS count FROM assistant_notifications').get().count, 0);
+});
+
+test('each reviewed project counts once per checked family, including its selected offering', async t => {
+  const {visitor, submit, save, rows} = await qualificationFixture(t);
+  const fromPackage = await submit('Project market: Toronto, Canada\r\nServices: AI & automation, Websites & e-commerce, Digital marketing, AI & automation\r\nBudget: undecided\r\n\r\nA synthetic project.', 'website-design');
+  const fromContact = await submit('Services: Digital marketing, Animation & video\nBudget: undecided\n\nPricing for our launch.', '');
+  for (const reference of [fromPackage, fromContact]) {
+    assert.equal((await save(reference, 'qualified')).status, 200);
+    assert.equal((await save(reference, 'qualified')).status, 200);
+  }
+  const recorded = rows();
+  const first = recorded.find(row => row.lead_id === fromPackage.slice(3));
+  assert.equal(first.market_slug, 'toronto');
+  assert.equal(first.offering_slug, 'website-design');
+  assert.deepEqual(JSON.parse(first.service_families), ['ai-automation','marketing-growth','websites-ecommerce']);
+  const second = recorded.find(row => row.lead_id === fromContact.slice(3));
+  assert.equal(second.market_slug, 'unattributed');
+  assert.equal(second.offering_slug, null);
+  assert.deepEqual(JSON.parse(second.service_families), ['animation-video','marketing-growth']);
+  const counts = visitor.db.prepare('SELECT f.value AS family, COUNT(DISTINCT r.lead_id) AS leads FROM assistant_lead_reviews r, json_each(r.service_families) f GROUP BY f.value').all();
+  assert.deepEqual(Object.fromEntries(counts.map(({family, leads}) => [family, leads])), {
+    'ai-automation': 1, 'animation-video': 1, 'marketing-growth': 2, 'websites-ecommerce': 1,
+  });
+  assert.equal(recorded.length, 2);
+});
+
+test('review uses declared categories and canonical offers without inferring services from notes, unchecked packages or specialist', async t => {
+  const {visitor, submit, env, request, rows} = await qualificationFixture(t);
+  const cases = [
+    ['A visitor asks about Animation & video in the notes.', 'logo-design', ['branding-design'], 'logo-design'],
+    ['Services: Web & mobile apps, Games & experiences\nBudget: undecided\n\nWe unchecked the website package.', '', ['apps-products','games-experiences'], null],
+    ['Services: Unknown family, Digital marketing course\nBudget: undecided\n\nAI & automation', '', [], null],
+    ['A user described the project.\nServices: Digital marketing\nBudget: undecided', '', [], null],
+    ['Services: Animation & video\nProject notes mention Budget: undecided', '', [], null],
+  ];
+  for (const [brief, offering, families, expectedOffer] of cases) {
+    const reference = await submit(brief, offering);
+    // Older data may contain a retired offering that today's intake rejects.
+    if (!offering) visitor.db.prepare('UPDATE assistant_leads SET offering=? WHERE id=?').run('retired-synthetic-offer', reference.slice(3));
+    const response = await handleAssistant(request({reference, qualification:'qualified', service_families:['ai-automation'], offering_slug:'website-design'}), env);
+    assert.equal(response.status, 200);
+    const row = rows().find(item => item.lead_id === reference.slice(3));
+    assert.deepEqual(JSON.parse(row.service_families), families);
+    assert.equal(row.offering_slug, expectedOffer);
+  }
+});
+
+test('0008 keeps 0007 reviews readable and a subsequent review fills their services without rewriting the original market or date', async t => {
+  const {visitor, submit, save, rows, inbox} = await qualificationFixture(t, 7);
+  const reference = await submit('Services: Digital marketing\nBudget: undecided\n\nA synthetic request.', 'email-marketing');
+  const id = reference.slice(3);
+  visitor.db.prepare('INSERT INTO assistant_lead_reviews (lead_id,market_slug,received_at,qualification) VALUES (?,?,?,?)').run(id, 'unattributed', 12345, 'excluded');
+  const [before] = rows();
+  assert.equal((await inbox())[0].qualification, 'excluded');
+  const migration = await readFile(new URL('../../drizzle/0008_lead_service_attribution.sql', import.meta.url), 'utf8');
+  visitor.db.exec(migration.replaceAll('--> statement-breakpoint', ''));
+  assert.deepEqual(rows(), [{...before, service_families:'[]', offering_slug:null}]);
+  assert.equal((await inbox())[0].qualification, 'excluded');
+  assert.equal((await save(reference, 'qualified')).status, 200);
+  assert.deepEqual(rows(), [{...before, qualification:'qualified', service_families:'["marketing-growth"]', offering_slug:'email-marketing'}]);
 });
 
 test('only a canonical declared project market is attributed, including a legacy enquiry with no city', async t => {

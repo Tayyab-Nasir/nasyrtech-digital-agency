@@ -8,6 +8,7 @@
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build && node scripts/prerender.mjs && node scripts/verify-release-secrets.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "verify:seo": "node scripts/verify-seo.mjs",
+    "indexnow": "node scripts/submit-indexnow.mjs",
     "verify:release": "node scripts/verify-release-secrets.mjs",
     "test:assistant": "node --experimental-transform-types --import ./tests/assistant/register-types.mjs --test tests/assistant/*.test.mjs",
     "test:assistant:coverage": "node --experimental-transform-types --import ./tests/assistant/register-types.mjs --experimental-test-coverage --test-coverage-include=**/server/** --test tests/assistant/*.test.mjs",

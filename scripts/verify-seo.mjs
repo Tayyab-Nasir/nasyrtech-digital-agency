@@ -75,6 +75,14 @@ const sitemap = await readFile("dist/client/sitemap.xml", "utf8");
 const serviceSitemap = await readFile("dist/client/service-areas-sitemap.xml", "utf8");
 assert.deepEqual([...serviceSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname).sort(),
   ['/service-areas/', ...marketRoutes.map(route => route.path)].sort());
+const catalogSitemap = await readFile("dist/client/services-sitemap.xml", "utf8");
+assert.deepEqual([...catalogSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname).sort(),
+  routes.filter(route => route.path.startsWith('/services/')).map(route => route.path).sort());
+for (const path of ['/services/animated-explainer-videos/', '/services/inventory-automation/', '/services/websites-ecommerce/']) {
+  const html = pageHtml.get(path);
+  assert(html?.includes('id="service-market-heading"') && /href="\/service-areas\/[^/]+\/#(?:website|automation|marketing|animation)"/.test(html),
+    path + ' must link to a matching service section in a city guide.');
+}
 assert(!sitemap.includes(torontoPath), "Removed Toronto explainer page must not be in the sitemap.");
 for (const route of routes) assert(sitemap.includes(`<loc>${base}${route.path}</loc>`));
 assert((await readFile("dist/client/404.html", "utf8")).includes('content="noindex,follow"'));
@@ -305,6 +313,7 @@ assert(serviceAreaPage.includes('property="og:image" content="'+base+'/images/ma
 console.log(`Service areas verified: ${marketRoutes.length} city guides, linked services, city-preserving enquiries and packages, social previews and breadcrumbs.`);
 const robots = await readFile('dist/client/robots.txt', 'utf8');
 assert(robots.includes(`Sitemap: ${base}/sitemap.xml`));
+assert(robots.includes(`Sitemap: ${base}/services-sitemap.xml`));
 assert(robots.includes('Disallow: /api/') && robots.includes('Disallow: /assistant-inbox'));
 console.log('SEO identity, website entity, breadcrumb hierarchy and crawl directives verified.');
 

@@ -1,4 +1,5 @@
 import { buyerQuestions } from './buyer-questions';
+import { ServiceMarketExamples } from './ServiceMarketExamples';
 import { useEffect, useRef, useState } from 'react';
 import { motion as m, useInView, useMotionValue, useScroll, useSpring } from 'framer-motion';
 import { ArrowUpRight, ArrowRight, Play, Pause, Plus, Minus, Check, PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry, Lightbulb, PencilRuler, RocketLaunch, TrendUp } from '@phosphor-icons/react';
@@ -116,6 +117,7 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
     <UseCaseStage story={story}/><ServiceProcess story={story}/>
     <div className="service-tool-tape" aria-label="Areas and tools considered for the project"><div>{[0,1].map(copy=><div key={copy} aria-hidden={copy===1?true:undefined}>{story.tools.map(tool=><span key={tool}>{tool}<i/></span>)}</div>)}</div></div>
     <section className="section service-selected-work"><div className="section-intro"><h2><AnimatedWords text="See the possibilities."/></h2><a className="text-link" href="/portfolio/">Explore all work <ArrowUpRight size={20}/></a></div><p className="selected-work-note">Selected project work and original concepts.</p>{index===4&&<AnimationPortfolio/>}<div className="related-project-grid">{(index===2?[12,13]:index===5?[14,15]:index===6?[16,17]:index===1?[10,11]:story.projects.slice(0,2)).map(i=><PortfolioCard key={i} index={i}/>)}</div></section>
+    <ServiceMarketExamples family={services[index].id} offering={slug}/>
     <ServiceFaq index={index} slug={slug}/>
   </>;
 }

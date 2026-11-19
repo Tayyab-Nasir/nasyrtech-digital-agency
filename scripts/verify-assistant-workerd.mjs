@@ -184,7 +184,7 @@ try{
   const projectSend=body=>mf.dispatchFetch('https://nasyrtech.test/api/assistant/leads',{
     method:'POST',headers:{Origin:'https://nasyrtech.test',Cookie:projectCookie,'X-Assistant-CSRF':projectInfo.csrf,'Content-Type':'application/json','CF-Connecting-IP':'203.0.113.52'},body:JSON.stringify(body),
   });
-  const projectLead={...manualLead,brief:'Project market: Toronto, Canada\nServices: Websites\n\nA synthetic website project.',preferredTime:'',preferredInstant:null,calendarConsent:false,emailConsent:true,idempotencyKey:randomUUID()};
+  const projectLead={...manualLead,brief:'Project market: Toronto, Canada\nServices: AI & automation, Websites & e-commerce, Digital marketing\nBudget: undecided\n\nA synthetic website project.',preferredTime:'',preferredInstant:null,calendarConsent:false,emailConsent:true,idempotencyKey:randomUUID()};
   const projectResponse=await projectSend(projectLead);assert.equal(projectResponse.status,201);
   const projectReceipt=await projectResponse.json();assert.equal(projectReceipt.status,'received');assert.match(projectReceipt.message,/delivery is not confirmed/);
   const projectId=projectReceipt.reference.slice(3),projectDeadline=Date.now()+8000;
@@ -333,7 +333,7 @@ try{
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {qualification: outcome});
     const reviewRows = (await db.prepare('SELECT * FROM assistant_lead_reviews').all()).results;
-    assert.deepEqual(reviewRows, [{lead_id: projectId, market_slug: 'toronto', received_at: receivedAt, qualification: outcome}]);
+    assert.deepEqual(reviewRows, [{lead_id: projectId, market_slug: 'toronto', received_at: receivedAt, qualification: outcome, service_families: '["ai-automation","marketing-growth","websites-ecommerce"]', offering_slug: 'website-design'}]);
   }
   const inbox = await mf.dispatchFetch('https://nasyrtech.test/api/assistant/admin/leads', {headers: ownerHeaders});
   assert.equal((await inbox.json()).leads.find(item => item.id === projectId).qualification, 'excluded');

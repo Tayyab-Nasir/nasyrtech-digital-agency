@@ -1,4 +1,5 @@
 import { buyerQuestions } from './buyer-questions';
+import { ServiceMarketExamples } from './ServiceMarketExamples';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { motion as m } from 'framer-motion';
@@ -53,6 +54,7 @@ export function OfferingPage({index,ready}:{index:number;ready:boolean}) {
     <ServiceProcess story={story}/>
     <section className="section offering-work"><div className="section-intro"><h2><AnimatedWords text="See the thinking."/><br/><span className="soft-word"><AnimatedWords text="Explore the work."/></span></h2><p>Relevant projects from the NasyrTech portfolio.<br/>Each case study brings the approach into focus.</p></div><div className="portfolio-exhibition-grid">{projectsByFamily[item.parent].map(project=><PortfolioCard key={project} index={project}/>)}</div></section>
     <section className="section offering-package-callout"><Icon size={45} weight="light"/><div><h2><AnimatedWords text="The right scope for you."/></h2><p>Packages from {priceSummary(servicePlans[0])}. Compare the deliverables, production stages and review rounds, then choose your next move.</p></div><PhysicsLink href={pricingPath(family.id,item.slug)} className="pill-button">Compare packages <ArrowUpRight size={20}/></PhysicsLink></section>
+    <ServiceMarketExamples family={family.id} offering={item.slug}/>
     <Questions items={faqs} label={`About ${item.title.toLowerCase()}, the scope and where to start.`}/><OfferingDirectory parent={item.parent}/>
     <section className="section page-invitation"><h2><AnimatedWords text="Your next move."/><br/><span className="soft-word"><AnimatedWords text="Let’s shape it."/></span></h2><PhysicsLink href={offeringContact(item)} className="pill-button dark">Start with your brief <ArrowUpRight size={20}/></PhysicsLink></section>
   </>;
