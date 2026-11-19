@@ -2,7 +2,7 @@ import { MapPin, Phone, EnvelopeSimple } from '@phosphor-icons/react';
 import { cityNames, mapUrl, studioContact, studioLocations } from '../shared/studio-locations';
 import type { StudioLocation } from '../shared/studio-locations';
 import { services } from './content';
-import { servicePath } from './routes';
+import { servicePath, torontoAnimationPath } from './routes';
 import './locations.css';
 
 function PostalAddress({location}: {location: StudioLocation}) {
@@ -77,6 +77,7 @@ export default function LocationsPage() {
       <h3>Which services can I request from my city?</h3>
       <p>The same service catalog is available across our locations. It covers everything from logo design and Shopify stores to SEO, paid advertising and AI workflow automation.</p>
       <ul>{services.map(service => <li key={service.id}><a href={servicePath(service.id)}>{service.title}</a></li>)}</ul>
+      <p>Planning a video for a Toronto audience? Explore <a href={torontoAnimationPath}>explainer video production for Toronto businesses</a>.</p>
       <a className="location-inline" href="/pricing/">Compare service packages in USD</a>
     </div></section>
   </>;

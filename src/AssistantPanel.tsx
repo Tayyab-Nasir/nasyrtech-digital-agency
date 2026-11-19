@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowUp, ArrowUpRight, ArrowLeft, Minus, ArrowCounterClockwise, CalendarBlank, Check, CheckCircle, WarningCircle, DownloadSimple, Trash, ShieldCheck, Sparkle } from '@phosphor-icons/react';
+import { studioContact } from '../shared/studio-locations';
 import { BrandLogo } from './BrandLogo';
 import { clearPendingBooking, conversationLifetime, conversationStorageKey as storageKey, readPendingBooking, savePendingBooking } from './assistant-storage';
 import type { PendingBooking } from './assistant-storage';
@@ -25,6 +26,13 @@ const timeZoneChoices=[
   ['Australia/Adelaide','Australia — Adelaide'],['Australia/Perth','Australia — Perth'],
   ['Asia/Dubai','Gulf — UAE & Oman'],['Asia/Riyadh','Gulf — Saudi Arabia & Qatar'],['UTC','UTC'],
 ] as const;
+function StudioContactLinks() {
+  return <div className="nt-direct-contact" aria-label="Contact NasyrTech directly">
+    <a href={`mailto:${studioContact.email}`}>{studioContact.email}</a>
+    <a href={`tel:${studioContact.telephone}`}>{studioContact.phone}</a>
+  </div>;
+}
+
 function deviceTimeZone() {
   try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch{return '';}
 }
@@ -358,8 +366,9 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
       </>:mode==='form'?<>
         <button className="nt-back" disabled={pending} onClick={()=>{setMode(retryReference?'receipt':'chat');setRetryReference('');setError('');}}><ArrowLeft size={16}/>{retryReference?'Back to saved request':'Back to conversation'}</button>
         <div className="nt-form-intro"><h2 tabIndex={-1} ref={formTitle}>{meeting?'Meet the right mind.':'Make the first connection.'}</h2><p>{config&&!config.leadCapture?'Project and meeting requests are being connected.':useSlots?'Share your project and choose an available time for your conversation.':meeting?'Share your project and preferred time. The team will need to confirm the appointment.':'Tell us a little about you and what you would like to build.'}</p></div>
+        <StudioContactLinks/>
         {retryReference&&<div className="nt-form-note nt-retry-note" role="status"><WarningCircle size={16}/><p>Your earlier request {retryReference} stays saved. Submitting this form creates a new request for another time; a meeting is confirmed only after booking succeeds.</p></div>}
-        {!config?<div className="nt-form-note" role="status"><p>{error||'Connecting the studio assistant…'}</p></div>:!config.leadCapture?<div className="nt-form-note" role="status"><ShieldCheck size={16}/><p>For now, you can <a href="/contact/">create a project brief on the contact page</a> to keep. It will not be sent to the studio.</p></div>:<form className="nt-lead-form" onSubmit={submit}>
+        {!config?<div className="nt-form-note" role="status"><p>{error||'Connecting the studio assistant…'}</p></div>:!config.leadCapture?<div className="nt-form-note" role="status"><ShieldCheck size={16}/><p>Please use the email address or phone number above to reach the studio directly.</p></div>:<form className="nt-lead-form" onSubmit={submit}>
           <div className="nt-field-row"><label>First name<input name="firstName" autoComplete="given-name" defaultValue={retryReference?submitted?.firstName:undefined} required maxLength={80}/></label><label>Last name<input name="lastName" autoComplete="family-name" defaultValue={retryReference?submitted?.lastName:undefined} required maxLength={80}/></label></div>
           <label>Email address<input type="email" name="email" autoComplete="email" defaultValue={retryReference?submitted?.email:undefined} required maxLength={254} placeholder="you@company.com"/></label>
           <label>Phone number<input type="tel" name="phone" autoComplete="tel" defaultValue={retryReference?submitted?.phone:undefined} required maxLength={40} placeholder="Include your country code"/></label>
@@ -395,6 +404,7 @@ export default function AssistantPanel({open,onMinimize,onUnread}:{open:boolean;
         <h2 tabIndex={-1} ref={receiptTitle}>{deleted?'You’re in control.':booking?.state==='cancelled'?'Let’s take another look.':'A good start.'}</h2>
         {wasResumed&&!deleted&&<p>We restored a recent booking check in this tab. Check its status before requesting another time.</p>}
         <p>{deleted?'Your submitted request was removed from our enquiry records.':booking?bookingMessage(booking):receipt?.message}</p>
+        {!deleted&&<StudioContactLinks/>}
         {!deleted&&config&&!config.emailConnected&&<p>Email notifications are temporarily unavailable. Please also email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a> so our team receives your request.</p>}
         {!deleted&&<>
           {meetUrl&&booking?.state==='confirmed'&&<a className="nt-meet-link" href={meetUrl} target="_blank" rel="noopener noreferrer">Open Google Meet<ArrowUpRight size={15}/></a>}

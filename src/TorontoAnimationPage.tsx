@@ -60,7 +60,7 @@ export default function TorontoAnimationPage() {
     </section>
     <section className="section page-invitation">
       <h2>Start with your brief.</h2>
-      <p>Share the product, audience, where the video will run and your target launch date.</p>
+      <p>Share the product, audience, where the video will run and your target launch date. You can also find our <a className="location-inline" href="/locations/#toronto">Toronto address and contact details</a>.</p>
       <a className="pill-button dark" href={brief}>Send your video brief</a>
     </section>
   </div>;

@@ -3,6 +3,7 @@
  * The outbox stores no contact details and never automatically replays a send
  * whose provider outcome is uncertain.
  */
+import {studioContact} from '../shared/studio-locations';
 import {catalogBySlug} from './catalog';
 import {notificationSettingsReady} from './notifications';
 import type {NotificationMessage,NotificationResult,NotificationRole,NotificationSettings,NotificationState} from './notifications';
@@ -58,9 +59,12 @@ function compose(row:RequestNotice,settings:NotificationSettings):NotificationMe
   const intro=row.kind==='enquiry'?(isVisitor?`Hi ${first}, we have received your project enquiry.`:`A project enquiry was received from ${name}.`):(isVisitor?`Hi ${first}, we have received your request for a conversation.`:`A meeting request was received from ${name}.`);
   const disclaimer=row.kind==='request'?'This time is a preference, not a confirmed appointment. Availability has not been checked.':'The NasyrTech team can review your enquiry and follow up about the next step.';
   const contact=isVisitor?'':`\nVisitor: ${name}\nEmail: ${row.email}\nPhone: ${line(row.phone||'')}\nProject: ${(row.brief||'').trim()}\n`;
-  const text=`${intro}\n\nService: ${service}\nSpecialist: ${specialist}${preferred?`\nPreferred time: ${preferred}`:''}\nReference: ${reference}\n\n${disclaimer}\n${contact}`;
-  const details=isVisitor?'':`<p><strong>Visitor:</strong> ${escape(name)}<br><strong>Email:</strong> ${escape(row.email)}<br><strong>Phone:</strong> ${escape(line(row.phone||''))}</p><p style="white-space:pre-wrap"><strong>Project:</strong> ${escape((row.brief||'').trim())}</p>`;
-  const html=`<!doctype html><html><body style="margin:0;background:#f5f6fa;color:#11172b;font-family:Arial,sans-serif"><div style="max-width:600px;margin:32px auto;padding:32px;background:#fff"><p style="color:#2447ff;font-weight:bold;letter-spacing:2px">NASYRTECH</p><h1 style="font-size:28px;line-height:1.15">Your next conversation.</h1><p>${escape(intro)}</p><div style="background:#f2f4ff;padding:20px;line-height:1.7"><strong>Service:</strong> ${escape(service)}<br><strong>Specialist:</strong> ${escape(specialist)}${preferred?`<br><strong>Preferred time:</strong> ${escape(preferred)}`:''}<br><strong>Reference:</strong> ${escape(reference)}</div><p>${escape(disclaimer)}</p>${details}</div></body></html>`;
+  const studioSignature = `NasyrTech · ${studioContact.email} · ${studioContact.phone}`;
+  const footer = `<p>NasyrTech<br><a href="mailto:${studioContact.email}">${studioContact.email}</a><br><a href="tel:${studioContact.telephone}">${studioContact.phone}</a></p>`;
+  const replyLink = 'mailto:' + encodeURIComponent(row.email) + '?subject=' + encodeURIComponent('Your NasyrTech request ' + reference);
+  const text=`${intro}\n\nService: ${service}\nSpecialist: ${specialist}${preferred?`\nPreferred time: ${preferred}`:''}\nReference: ${reference}\n\n${disclaimer}\n${contact}\n${studioSignature}`;
+  const details=isVisitor?'':`<p><strong>Visitor:</strong> ${escape(name)}<br><strong>Email:</strong> <a href="${escape(replyLink)}">${escape(row.email)}</a><br><strong>Phone:</strong> ${escape(line(row.phone||''))}</p><p style="white-space:pre-wrap"><strong>Project:</strong> ${escape((row.brief||'').trim())}</p>`;
+  const html=`<!doctype html><html><body style="margin:0;background:#f5f6fa;color:#11172b;font-family:Arial,sans-serif"><div style="max-width:600px;margin:32px auto;padding:32px;background:#fff"><p style="color:#2447ff;font-weight:bold;letter-spacing:2px">NASYRTECH</p><h1 style="font-size:28px;line-height:1.15">Your next conversation.</h1><p>${escape(intro)}</p><div style="background:#f2f4ff;padding:20px;line-height:1.7"><strong>Service:</strong> ${escape(service)}<br><strong>Specialist:</strong> ${escape(specialist)}${preferred?`<br><strong>Preferred time:</strong> ${escape(preferred)}`:''}<br><strong>Reference:</strong> ${escape(reference)}</div><p>${escape(disclaimer)}</p>${details}${footer}</div></body></html>`;
   return {idempotencyKey:row.id,from:settings.senderAddress,to:isVisitor?row.email:settings.ownerAddress,subject,text,html};
 }
 async function rowFor(db:D1Database,id:string) {
