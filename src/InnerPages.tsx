@@ -25,7 +25,6 @@ import { offeringLink } from './service-offerings';
 import LocationsPage, { ContactLocations } from './LocationsPage';
 import { cityNames } from '../shared/studio-locations';
 import InteractiveBrand from './InteractiveBrand';
-import TorontoAnimationPage from './TorontoAnimationPage';
 
 function PageHeading({ first, second, body, ready }: { first: string; second: string; body: string; ready: boolean }) {
   return <section className="inner-hero section">
@@ -138,7 +137,6 @@ export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
   if(page.kind==="services")return <ServicesPage ready={ready}/>;
   if(page.kind==="service")return <ServicePage index={page.index!} ready={ready}/>;
   if(page.kind==="portfolio")return <ExpandedPortfolio ready={ready}/>;
-  if(page.kind==="market")return <TorontoAnimationPage/>;
   if(page.kind==="specialty")return <SpecialtyPage index={page.index!} ready={ready}/>;
   if(page.kind==="cases")return <CasesPage ready={ready}/>;
   if(page.kind==="case")return <CasePage index={page.index!} ready={ready}/>;
