@@ -1,9 +1,22 @@
-import { MapPin, Phone, EnvelopeSimple } from '@phosphor-icons/react';
-import { cityNames, mapUrl, studioContact, studioLocations } from '../shared/studio-locations';
+import { useEffect, useRef } from 'react';
+import { Asterisk, ArrowUpRight, EnvelopeSimple, MapPin, Phone } from '@phosphor-icons/react';
+import gsap from 'gsap';
+import { mapUrl, studioContact, studioLocations } from '../shared/studio-locations';
 import type { StudioLocation } from '../shared/studio-locations';
 import { services } from './content';
 import { servicePath } from './routes';
+import { AnimatedWords, RollingLink, useSiteMotion } from './MotionExperience';
+import { PhysicsLink } from './PhysicsControl';
+import { PixelReveal } from './PixelReveal';
+import StudioAtlas from './StudioAtlas';
 import './locations.css';
+
+const photographAlt = {
+  toronto: 'The CN Tower and Toronto skyline across Lake Ontario at dusk',
+  sheridan: 'The red Sheridan Iron Works sign above historic brick buildings in Sheridan, Wyoming',
+  brooklyn: 'The Manhattan Bridge framed by brick buildings on a street in DUMBO, Brooklyn',
+  dubai: 'The Burj Khalifa above illuminated highways and towers in downtown Dubai',
+};
 
 function PostalAddress({location}: {location: StudioLocation}) {
   return <address>{[...location.street, location.localityLine, location.country].map(line => <span key={line}>{line}</span>)}</address>;
@@ -23,61 +36,68 @@ export function ContactLocations() {
   </section>;
 }
 
-// Coordinates use city centres on the equirectangular atlas. The full street
-// addresses, including suites, are used separately for directions.
-const callouts = {
-  toronto: {x:236, y:107, endX:250, endY:65, left:false},
-  sheridan: {x:146.5, y:102, endX:130, endY:146, left:true},
-  brooklyn: {x:254, y:119, endX:274, endY:169, left:false},
-  dubai: {x:674, y:182, endX:659, endY:137, left:true},
-} as const;
+function CityMarquee() {
+  const strip=useRef<HTMLDivElement>(null), enabled=useSiteMotion();
+  useEffect(()=>{
+    if(!enabled||!strip.current)return;
+    const context=gsap.context(()=>{
+      gsap.fromTo('.location-ticker-track',{x:0},{x:()=>-Math.min(window.innerWidth*.55,650),ease:'none',
+        scrollTrigger:{trigger:strip.current,start:'top bottom',end:'bottom top',scrub:.5,invalidateOnRefresh:true}});
+    },strip);
+    return ()=>context.revert();
+  },[enabled]);
+  return <div ref={strip} className="location-ticker" aria-hidden="true"><div className="location-ticker-track">
+    {[0,1,2].map(copy=><div className="location-ticker-copy" key={copy}>{studioLocations.map(city=><span key={city.id}>{city.city}<Asterisk weight="bold"/></span>)}</div>)}
+  </div></div>;
+}
 
-function StudioAtlas() {
-  return <figure className="studio-atlas">
-    <svg viewBox="0 0 800 340" role="group" aria-label="Map of NasyrTech locations. Select a city for its address.">
-      <image href="/images/locations-atlas.svg" width="800" height="340" aria-hidden="true" pointerEvents="none"/>
-      {studioLocations.map(location => {
-        const {x,y,endX,endY,left} = callouts[location.id];
-        return <a key={location.id} href={`#${location.id}`} aria-label={`See the ${location.city} address`} className="atlas-city">
-          <path className="atlas-line" d={`M${x} ${y} L${endX} ${endY} h${left?-8:8}`}/>
-          <circle className="atlas-halo" cx={x} cy={y} r="8"/><circle className="atlas-point" cx={x} cy={y} r="3.3"/>
-          <text x={endX+(left?-14:14)} y={endY+6} textAnchor={left?'end':'start'}>{location.city}</text>
-        </a>;
-      })}
-    </svg>
-    <figcaption><span>Studio map</span><span>North America &amp; the Middle East</span></figcaption>
-    <nav className="atlas-city-index" aria-label="Jump to an address">{studioLocations.map(location => <a key={location.id} href={`#${location.id}`}>{location.city}</a>)}</nav>
-  </figure>;
+function LocationDirectory() {
+  const directory=useRef<HTMLElement>(null), enabled=useSiteMotion();
+  useEffect(()=>{
+    if(!enabled||!directory.current)return;
+    const context=gsap.context(()=>{
+      for(const card of directory.current!.querySelectorAll('.location-address-card')){
+        gsap.from(card,{y:26,duration:.7,ease:'power3.out',clearProps:'transform',scrollTrigger:{trigger:card,start:'top 96%',once:true}});
+      }
+    },directory);
+    return ()=>context.revert();
+  },[enabled]);
+  return <section ref={directory} id="addresses" className="section locations-directory" aria-labelledby="locations-addresses-heading">
+    <div className="directory-heading"><h2 id="locations-addresses-heading"><AnimatedWords text="Our addresses."/></h2>
+      <div className="location-contact-lines">
+        <a href={`tel:${studioContact.telephone}`}><Phone size={19} aria-hidden="true"/>{studioContact.phone}</a>
+        <a href={`mailto:${studioContact.email}`}><EnvelopeSimple size={19} aria-hidden="true"/>{studioContact.email}</a>
+      </div>
+    </div>
+    <div className="locations-address-grid">{studioLocations.map(location=><article className="location-address-card" id={location.id} key={location.id} tabIndex={-1}>
+      <a className="location-postcard pixel-target" href={mapUrl(location)} aria-label={`Open the ${location.city} address in Google Maps`} aria-describedby={`address-${location.id}`} data-cursor="MAP">
+        <div className="location-photo"><img src={`/images/locations/${location.id}-640.webp`}
+          srcSet={`/images/locations/${location.id}-640.webp 640w, /images/locations/${location.id}-1200.webp 1200w`}
+          sizes="(max-width: 650px) 94vw, (max-width: 1699px) 46vw, 760px" alt={photographAlt[location.id]} width="1200" height="750" loading="lazy" decoding="async"/>
+          <PixelReveal label="Open in Maps" compact/>
+        </div>
+        <div className="location-card-copy"><div><p className="location-region">{location.region===location.city?location.country:`${location.region} / ${location.country}`}</p>
+          <h3><AnimatedWords text={location.city}/></h3><div id={`address-${location.id}`}><PostalAddress location={location}/></div>
+        </div><span className="location-directions"><MapPin size={20} aria-hidden="true"/><span>Directions</span></span></div>
+      </a>
+    </article>)}</div>
+  </section>;
 }
 
 export default function LocationsPage() {
-  return <>
-    <section className="section locations-intro">
-      <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span aria-current="page">Locations</span></nav>
-      <div className="locations-hero-grid"><div className="locations-heading">
-        <h1>Studio <br/><em>locations.</em></h1>
-        <p>Find NasyrTech in {cityNames}. For a new brief or a project already underway, reach our team directly.</p>
-        <div className="location-contact-lines">
-          <a href={`tel:${studioContact.telephone}`}><Phone size={20} aria-hidden="true"/>{studioContact.phone}</a>
-          <a href={`mailto:${studioContact.email}`}><EnvelopeSimple size={20} aria-hidden="true"/>{studioContact.email}</a>
-        </div>
-      </div><StudioAtlas/></div>
-    </section>
-    <section className="section locations-directory" aria-labelledby="locations-addresses-heading">
-      <h2 id="locations-addresses-heading">Addresses</h2>
-      <div className="locations-address-grid">{studioLocations.map(location => <article className="location-address-card" id={location.id} key={location.id} tabIndex={-1}>
-        <p className="location-region">{location.region===location.city?location.country:`${location.region} / ${location.country}`}</p>
-        <h3>{location.city}</h3><PostalAddress location={location}/><MapLink location={location}/>
-      </article>)}</div>
-    </section>
+  return <div className="locations-page">
+    <StudioAtlas/>
+    <LocationDirectory/>
+    <CityMarquee/>
     <section className="section locations-services" aria-labelledby="locations-services-heading"><div>
-      <h2 id="locations-services-heading">Working with<br/>NasyrTech<span>.</span></h2>
-      <p>Our team works remotely with clients across Canada, the United States, the UK, Australia and the Gulf. Choose a service to see what’s included, or <a href="/contact/#project-brief">send a brief</a> with your goals and preferred time zone.</p>
+      <h2 id="locations-services-heading"><AnimatedWords text="Working with"/><br/><span><AnimatedWords text="NasyrTech."/></span></h2>
+      <p>Our team works remotely with clients across Canada, the United States, the UK, Australia and the Gulf. Choose a service to see what’s included, or send us a brief with your goals and preferred time zone.</p>
+      <PhysicsLink className="text-link" href="/contact/#project-brief">Start a project <ArrowUpRight size={18} aria-hidden="true"/></PhysicsLink>
     </div><div className="locations-catalog">
       <h3>Which services can I request from my city?</h3>
-      <p>The same service catalog is available across our locations. It covers everything from logo design and Shopify stores to SEO, paid advertising and AI workflow automation.</p>
-      <ul>{services.map(service => <li key={service.id}><a href={servicePath(service.id)}>{service.title}</a></li>)}</ul>
+      <p>The same service catalog is available across our locations, from logo design and Shopify stores to SEO, paid advertising and AI workflow automation.</p>
+      <ul>{services.map(service => <li key={service.id}><RollingLink href={servicePath(service.id)}>{service.title}</RollingLink></li>)}</ul>
       <a className="location-inline" href="/pricing/">Compare service packages in USD</a>
     </div></section>
-  </>;
+  </div>;
 }

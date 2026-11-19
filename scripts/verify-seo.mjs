@@ -231,7 +231,17 @@ for (const [path, document] of pageHtml) {
     for (const market of ['Canada','United States','United Arab Emirates']) assert(service.areaServed.some(item => item.name === market), path);
   }
 }
-await access('dist/client/images/locations-atlas.svg');
+for (const place of addresses) {
+  const city = new URL(place.url).hash.slice(1);
+  for (const width of [640,1200]) {
+    const photo = '/images/locations/'+city+'-'+width+'.webp';
+    assert(locationPage.includes(photo), 'Missing city photograph '+photo);
+    await access('dist/client'+photo);
+  }
+}
+assert(locationPage.includes('aria-label="Choose a studio location"'));
+await access('dist/client/images/locations/world-land.svg');
+await access('dist/client/images/locations/globe-poster.webp');
 await access('dist/client/images/nasyrtech-locations.png');
 assert.equal(sitemap.split('<loc>'+base+'/locations/</loc>').length, 2);
 assert(locationPage.includes('property="og:image" content="'+base+'/images/nasyrtech-locations.png"'));
