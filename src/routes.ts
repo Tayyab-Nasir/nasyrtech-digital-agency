@@ -4,6 +4,7 @@ import { expansionProjects } from './project-expansion';
 import { projects, services } from "./content";
 import { cityNames, studioContact } from '../shared/studio-locations';
 import { offerings } from './service-offerings';
+import { marketPath, markets } from './market-index';
 
 export const origin = "https://www.nasyrtech.com";
 export const navigation = [
@@ -19,7 +20,7 @@ export const servicePath = (id: string) => `/services/${id}/`;
 export const contactPath = (id?: string) => id ? `/contact/?service=${encodeURIComponent(id)}#project-brief` : "/contact/";
 
 
-export type Page = { path: string; kind: "home" | "about" | "services" | "service" | "specialty" | "offering" | "pricing" | "portfolio" | "cases" | "case" | "contact" | "locations" | "not-found"; title: string; description: string; index?: number; image?: string; imageAlt?: string; projectStatus?: string; liveUrl?: string };
+export type Page = { path: string; kind: "home" | "about" | "services" | "service" | "specialty" | "offering" | "pricing" | "portfolio" | "cases" | "case" | "contact" | "locations" | "market" | "not-found"; title: string; description: string; index?: number; image?: string; imageAlt?: string; projectStatus?: string; liveUrl?: string };
 export const pages: Page[] = [
   { path: "/", kind: "home", title: "NasyrTech | Branding, Web Development & AI Automation", description: "NasyrTech connects branding, website and app development, animation, digital marketing and AI automation. Explore our services and plan your next project." },
   { path: "/about/", kind: "about", title: "About NasyrTech | A Creative & Technology Studio", description: "Meet NasyrTech: a creative digital agency connecting brand design, development, motion, marketing and AI. Discover our approach to thoughtful digital work." },
@@ -28,7 +29,13 @@ export const pages: Page[] = [
   { path: "/portfolio/", kind: "portfolio", title: "Web, Apps, Games & Animation Portfolio | NasyrTech", description: "Explore NasyrTech work: Cybertruck 3D, CDRC, FastestVPN, Zoox, Boddle, Cobra Kai and published animation films, alongside original AI workflow concepts." },
   { path: "/case-studies/", kind: "cases", title: "Digital, AI & Animation Case Studies | NasyrTech", description: "See website walkthroughs, mobile app visuals, game projects and animation work. Explore NasyrTech project contributions and original AI automation concepts." },
   { path: "/contact/", kind: "contact", title: "Contact NasyrTech | Phone, Addresses & Project Enquiries", description: `Call ${studioContact.phone} or email NasyrTech about your project. Find our addresses in ${cityNames}.`, image: "/images/nasyrtech-locations.png", imageAlt: "Map of NasyrTech locations in Canada, the United States and the United Arab Emirates" },
-  { path: "/locations/", kind: "locations", title: "Toronto, Sheridan, Brooklyn & Dubai Locations | NasyrTech", description: "Find NasyrTech addresses in Toronto, Sheridan, Brooklyn and Dubai. Contact our digital agency for branding, web development, SEO, paid media and AI automation.", image: "/images/nasyrtech-locations.png", imageAlt: "NasyrTech locations in Toronto, Sheridan, Brooklyn and Dubai" },
+  { path: "/locations/", kind: "locations", title: "Digital Services by City & Studio Locations | NasyrTech", description: "Find web design, workflow automation, digital marketing and animation for your city. Browse local project guides, compare services and find NasyrTech studio addresses.", image: "/images/markets/atlas-1280.webp", imageAlt: "Cobalt and ivory globe resting on a folded atlas" },
+  ...markets.map((market, index): Page => ({
+    kind: 'market', index, path: marketPath(market.slug),
+    title: `${market.city} Web Design, Automation, Marketing & Animation | NasyrTech`,
+    description: market.description,
+    image: `/images/markets/${market.slug}-1280.webp`, imageAlt: `View of ${market.city}`,
+  })),
   ...services.map((service, index): Page => ({ path: servicePath(service.id), kind: "service", index, title: `${service.title} Services | NasyrTech`, description: service.description, image: `/images/services/${service.image}-1440.webp`, imageAlt: service.alt })),
   ...specialties.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:"specialty",index,title:`${item.title} | NasyrTech`,description:item.intro,image:projects[item.project].image,imageAlt:projects[item.project].alt})),
   ...offerings.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:'offering',index,title:item.slug==='game-prototypes'?'Game Prototypes & Interactive Testing | NasyrTech':`${item.title} Services | NasyrTech`,description:item.intro,image:`/images/services/${services[item.parent].image}-1440.webp`,imageAlt:services[item.parent].alt})).filter(page=>!specialties.some(item=>page.path===`/services/${item.slug}/`)),

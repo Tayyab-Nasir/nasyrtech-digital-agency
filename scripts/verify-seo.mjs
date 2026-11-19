@@ -27,7 +27,11 @@ for (const image of ["branding-design", "websites-ecommerce", "apps-products", "
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 81 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
 const routes = JSON.parse(await readFile("dist/client/route-manifest.json", "utf8"));
-assert.equal(routes.length, 124, "The locations directory and existing routes must ship.");
+const marketRoutes = routes.filter(route => route.kind === 'market');
+assert.equal(routes.length - marketRoutes.length, 124, "The locations directory and existing routes must ship.");
+for (const slug of ['toronto', 'vancouver', 'new-york', 'sheridan', 'san-francisco', 'los-angeles', 'austin', 'washington-dc', 'chicago', 'boston', 'seattle', 'dallas', 'houston', 'denver', 'miami', 'dubai', 'london', 'sydney']) {
+  assert(marketRoutes.some(route => route.path === `/locations/${slug}/`), `Missing city guide: ${slug}`);
+}
 const torontoPath = '/services/explainer-videos-toronto/';
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/client/index.html" : `dist/client${route.path}index.html`, "utf8")])));
 assert(!pageHtml.has(torontoPath), 'Removed Toronto explainer page must not be in the route manifest.');
@@ -204,8 +208,51 @@ for (const [path, document] of pageHtml) {
 const placeNodes = studioPage => [...studioPage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
 const locationPage = pageHtml.get('/locations/');
 const contactPage = pageHtml.get('/contact/');
-const addresses = placeNodes(locationPage).find(item => item['@type'] === 'CollectionPage').mainEntity.itemListElement.map(entry => entry.item);
+const directory = placeNodes(locationPage).find(item => item['@type'] === 'CollectionPage');
+const addresses = directory.mentions;
 assert.deepEqual(addresses.map(place => place.address.addressLocality), ['Toronto','Sheridan','Brooklyn','Dubai']);
+const marketItems = directory.mainEntity.itemListElement;
+assert.equal(directory.mainEntity.numberOfItems, marketRoutes.length);
+assert.deepEqual(marketItems.map(entry => new URL(entry.item.url).pathname).sort(), marketRoutes.map(route => route.path).sort());
+const directoryBody = locationPage.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+const cityDescriptions = new Set();
+for (const {path} of marketRoutes) {
+  const cityPage = pageHtml.get(path);
+  const body = cityPage.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+  const declarations = placeNodes(cityPage);
+  const page = declarations.find(item => item['@type'] === 'WebPage');
+  const service = page.mainEntity;
+  assert(directoryBody.includes(`href="${path}"`), `${path}: visible, crawlable city link from directory`);
+  assert.equal(service['@type'], 'Service');
+  assert.equal(service.provider['@id'], base + '/#organization');
+  assert.equal(service.areaServed['@type'], 'City');
+  assert.equal(service.areaServed.containedInPlace['@type'], 'Country');
+  assert.equal(service.serviceType.length, 4);
+  assert(!service.address && !service.areaServed.address, `${path}: service areas must not create studio addresses`);
+  const crumbs = declarations.find(item => item['@type'] === 'BreadcrumbList').itemListElement;
+  assert.deepEqual(crumbs.map(crumb => crumb.name), ['Home', 'Locations', service.areaServed.name], path);
+  assert.equal(crumbs[1].item, base + '/locations/');
+  assert(body.includes('href="/locations/"'), `${path}: visible parent directory breadcrumb`);
+  assert(!cityDescriptions.has(page.description) && page.description.includes(service.areaServed.name), `${path}: distinct local description`);
+  cityDescriptions.add(page.description);
+  const metaDescription = cityPage.match(/<meta\s+name="description"\s+content="([^"]+)"/)?.[1];
+  assert.equal(metaDescription, page.description.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'), path);
+  assert(!/<meta\b[^>]*\bname="robots"[^>]*\bnoindex/i.test(cityPage), `${path}: indexable city guide`);
+  const links = [...body.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => new URL(match[1].replaceAll('&amp;', '&'), base + path));
+  const slug = path.split('/')[2];
+  for (const [id, family] of Object.entries({ website: 'websites-ecommerce', automation: 'ai-automation', marketing: 'marketing-growth', animation: 'animation-video' })) {
+    assert(body.includes(`id="${id}"`), `${path}: ${id} section`);
+    const brief = links.find(link => link.pathname === '/contact/' && link.searchParams.get('service') === family && link.searchParams.get('market') === slug && link.hash === '#project-brief');
+    const offering = brief?.searchParams.get('offering');
+    assert(offering && links.some(link => link.pathname === `/services/${offering}/`), `${path}: ${id} enquiry and offering`);
+    assert(links.some(link => link.pathname === '/pricing/' && link.searchParams.get('service') === offering && link.searchParams.get('market') === slug), `${path}: ${id} pricing keeps city and offering`);
+  }
+  assert(/<h3\b[^>]*>[^<]+\?<\/h3>\s*<p>[^<]+<\/p>/.test(body), `${path}: visible buyer question and answer`);
+  assert(/class="market-source" href="https:\/\//.test(body), `${path}: published local context source`);
+  const image = `/images/markets/${slug}-1280.webp`;
+  assert(cityPage.includes(`property="og:image" content="${base}${image}"`) && cityPage.includes(`name="twitter:image" content="${base}${image}"`), `${path}: social previews`);
+  await access(`dist/client${image}`);
+}
 const streetChecks = ['1235 Bay St.', '30 N Gould St Ste R', '195 Cadman Plz W, 12th Floor', '99 Street 1, Office 512'];
 for (const [index,place] of addresses.entries()) {
   const fragment = new URL(place.url).hash.slice(1);
@@ -234,8 +281,8 @@ for (const [path, document] of pageHtml) {
 await access('dist/client/images/locations-atlas.svg');
 await access('dist/client/images/nasyrtech-locations.png');
 assert.equal(sitemap.split('<loc>'+base+'/locations/</loc>').length, 2);
-assert(locationPage.includes('property="og:image" content="'+base+'/images/nasyrtech-locations.png"'));
-console.log('Locations verified across the directory, Contact, all public footers, service markets, sitemap and structured addresses.');
+assert(locationPage.includes('property="og:image" content="'+base+'/images/markets/atlas-1280.webp"'));
+console.log(`Locations verified: ${marketRoutes.length} crawlable city guides, four service sections per guide, project enquiries, social previews, breadcrumbs and four studio addresses.`);
 const robots = await readFile('dist/client/robots.txt', 'utf8');
 assert(robots.includes(`Sitemap: ${base}/sitemap.xml`));
 assert(robots.includes('Disallow: /api/') && robots.includes('Disallow: /assistant-inbox'));

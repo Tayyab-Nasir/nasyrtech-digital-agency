@@ -16,6 +16,7 @@ import { PixelReveal } from './PixelReveal';
 import { plansFor, money, billingLabel, priceSummary } from './pricing-data';
 import ServicesBento from './ServicesBento';
 import { pricingFaqs } from './pricing-faq-data';
+import { requestedMarket, withProjectMarket, type Market } from './market-index';
 
 const icons=[PenNib,Code,DeviceMobile,Megaphone,FilmStrip,GameController,Circuitry];
 const projectsByFamily=[[11,0],[11,10],[12,13],[11,7],[18,20],[14,15],[16,17]];
@@ -70,11 +71,15 @@ function arrowTabs(event:KeyboardEvent<HTMLButtonElement>,index:number,count:num
 
 export default function PricingPage({ready}:{ready:boolean}) {
   const [selection,setSelection]=useState({family:0,slug:offerings[0].slug}),[expanded,setExpanded]=useState(false),enabled=useSiteMotion();
-  useEffect(() => setSelection(initialSelection()), []);
+  const [market, setMarket] = useState<Market>();
+  useEffect(() => {
+    setSelection(initialSelection());
+    setMarket(requestedMarket(new URLSearchParams(window.location.search)));
+  }, []);
   const categoryTabs=useRef<HTMLDivElement>(null),serviceTabs=useRef<HTMLDivElement>(null);
   const family=services[selection.family],familyOffers=offerings.filter(item=>item.parent===selection.family),item=familyOffers.find(i=>i.slug===selection.slug)??familyOffers[0],Icon=icons[selection.family],plans=plansFor(item);
   useEffect(()=>{for(const container of [categoryTabs.current,serviceTabs.current]){if(!container||container.scrollWidth<=container.clientWidth)continue;const selected=container.querySelector<HTMLButtonElement>('[aria-selected="true"]');if(selected)container.scrollTo({left:selected.offsetLeft-(container.clientWidth-selected.offsetWidth)/2,behavior:enabled?'smooth':'instant'});}},[selection,enabled]);
-  function select(next:Offering){setSelection({family:next.parent,slug:next.slug});setExpanded(false);if(typeof window!=='undefined')window.history.replaceState(null,'',pricingPath(services[next.parent].id,next.slug));}
+  function select(next:Offering){setSelection({family:next.parent,slug:next.slug});setExpanded(false);if(typeof window!=='undefined')window.history.replaceState(null,'',withProjectMarket(pricingPath(services[next.parent].id,next.slug),market));}
   const faqs=pricingFaqs;
   return <>
     <section className="section pricing-hero"><span className="catalog-kicker">Packages / built around your ambition</span><h1><AnimatedWords text="The right scope." play={ready}/><br/><span className="soft-word"><AnimatedWords text="A clear price." play={ready}/></span></h1><div><p>Choose a service. Compare the possibilities.<br/>Clear USD pricing. Defined deliverables. Your next move.</p><span>One-time projects & monthly programs.<br/>For ambitious clients worldwide.</span></div></section>
@@ -89,7 +94,7 @@ export default function PricingPage({ready}:{ready:boolean}) {
             <div className="pricing-quote"><strong>{money(plan.price)}</strong><span>{billingLabel(plan.billing)}</span></div>
             <div className="pricing-plan-details"><span>{plan.delivery}</span><span>{plan.revisions}</span></div>
             <ul>{plan.features.slice(0,expanded?plan.features.length:4).map(feature=><li key={feature}><Check size={17}/><span>{feature}</span></li>)}</ul>
-            <PhysicsLink className={`pill-button ${i===1?'light':'dark'}`} href={offeringContact(item,plan.name)}>Choose {plan.name.toLowerCase()} <ArrowUpRight size={18}/></PhysicsLink><PixelReveal compact label="Make your next move."/>
+            <PhysicsLink className={`pill-button ${i===1?'light':'dark'}`} href={withProjectMarket(offeringContact(item,plan.name), market)}>Choose {plan.name.toLowerCase()} <ArrowUpRight size={18}/></PhysicsLink><PixelReveal compact label="Make your next move."/>
           </m.article>)}</div>
         </m.div>
         <button className="pricing-compare-toggle text-link" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} aria-controls="pricing-plan-panel">{expanded?'Show the essentials':'Compare all inclusions'}<ArrowRight size={20}/></button>
