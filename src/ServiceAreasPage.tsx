@@ -123,7 +123,7 @@ function ServiceAreaAtlas() {
           <AtlasViewport cities={marketMapCities} geography={marketGeography} offsets={marketLabelOffsets} name="Service area"
             mode={mode} selected={selected} onSelect={select} onGlobeUnavailable={showFlatMap}/>
           <div className="atlas-chart-caption"><span className="market-map-control"><ArrowsOutCardinal size={15} aria-hidden="true"/>{mode === 'globe' ? 'Drag to rotate' : 'Select a city'}</span>
-            <a className="atlas-point-source" href={'https://www.geonames.org/' + point.geoname + '/'} aria-label={market.city + ' coordinates on GeoNames'}>{coordinateLabel(point)} <span>· GeoNames</span></a>
+            <a className="atlas-point-source" href={'https://www.geonames.org/' + point.geoname + '/'}>{coordinateLabel(point)} <span>· GeoNames</span><span className="sr-only">, {market.city} coordinates</span></a>
           </div>
         </div>
       </div>
@@ -138,7 +138,7 @@ function ServiceAreaAtlas() {
         </div>
         <div className="atlas-guide-preview">
           <div aria-live="polite" aria-atomic="true"><span>{market.city} / {market.country}</span><strong>{market.focus}</strong></div>
-          <PhysicsLink className="atlas-guide-link" href={marketPath(market.slug)} aria-label={'Explore the ' + market.city + ' city guide'}>Explore guide <ArrowUpRight size={19} aria-hidden="true"/></PhysicsLink>
+          <PhysicsLink className="atlas-guide-link" href={marketPath(market.slug)} aria-label={'Explore guide for ' + market.city}>Explore guide <ArrowUpRight size={19} aria-hidden="true"/></PhysicsLink>
         </div>
       </div>
     </div>
