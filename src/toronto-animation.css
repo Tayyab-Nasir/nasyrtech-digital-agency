@@ -1,0 +1,18 @@
+.toronto-animation .specialty-hero h1 { max-width: 16ch; }
+.toronto-block { padding-block: clamp(40px, 6vw, 84px); border-top: 1px solid #cbd0dc; }
+.toronto-block h2 { font-size: clamp(2rem, 4vw, 4rem); line-height: 1.04; margin: 0 0 1rem; }
+.toronto-block h3 { font-size: clamp(1.15rem, 2.4vw, 1.5rem); line-height: 1.15; margin: 0.8rem 0 0.35rem; }
+.toronto-block p, .toronto-block dd { font-size: 1rem; line-height: 1.55; max-width: 64ch; }
+.toronto-formats, .toronto-examples { display: grid; gap: clamp(1.2rem, 3vw, 2.75rem); list-style: none; margin: 1.6rem 0 0; padding: 0; }
+.toronto-formats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.toronto-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.toronto-examples a { display: block; color: inherit; }
+.toronto-examples img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.toronto-examples a:hover h3, .toronto-examples a:focus-visible h3 { text-decoration: underline; }
+.toronto-answers dl { max-width: 76ch; margin: 1.4rem 0 0; }
+.toronto-answers dt { font-size: 1.1rem; font-weight: 700; margin: 1rem 0 0.4rem; }
+.toronto-answers dd { margin: 0 0 1rem; }
+.toronto-answers dd a { color: inherit; text-decoration: underline; }
+@media (max-width: 700px) {
+  .toronto-formats, .toronto-examples { grid-template-columns: minmax(0, 1fr); }
+}
