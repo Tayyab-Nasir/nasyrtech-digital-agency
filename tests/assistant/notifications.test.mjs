@@ -51,6 +51,12 @@ test('manual request acknowledgements distinguish the preferred time from a conf
     assert(visitor&&owner);assert(visitor.text.includes('2026-11-02 09:00 (America/New_York)'));
     assert(visitor.text.includes('not a confirmed appointment'));assert(owner.text.includes('Availability has not been checked'));
     assert(!visitor.text.includes('A redesign'));assert(owner.text.includes('A redesign'));
+    assert(owner.html.includes('href="mailto:visitor@example.test"'));
+    assert(!owner.html.includes('mailto:visitor%40'));
+    for(const message of [visitor,owner]){
+      assert(message.html.includes('href="mailto:contact@nasyrtech.com"'));
+      assert(message.html.includes('href="tel:+13073379229"'));
+    }
     assert(owner.html.includes('&lt;script&gt;'));assert(!owner.html.includes('<script>'));
     assert.equal(new Set(sent.map(item=>item.idempotencyKey)).size,2);
   }finally{db.close();}
