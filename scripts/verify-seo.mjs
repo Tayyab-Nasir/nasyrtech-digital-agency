@@ -27,17 +27,11 @@ for (const image of ["branding-design", "websites-ecommerce", "apps-products", "
 console.log("SEO output verified: one H1/canonical, 7 readable service sections, 81 offerings, 9 FAQs, valid JSON-LD, all responsive images.");
 
 const routes = JSON.parse(await readFile("dist/client/route-manifest.json", "utf8"));
-assert.equal(routes.length, 125, "The locations directory, Toronto service page and existing routes must ship.");
+assert.equal(routes.length, 124, "The locations directory and existing routes must ship.");
 const torontoPath = '/services/explainer-videos-toronto/';
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/client/index.html" : `dist/client${route.path}index.html`, "utf8")])));
-const toronto = pageHtml.get(torontoPath);
-assert(toronto.includes('Explainer videos for Toronto businesses') && toronto.includes('remotely'));
-assert(toronto.includes('service=animation-video&amp;offering=animated-explainer-videos#project-brief'));
-assert(pageHtml.get('/services/animated-explainer-videos/').includes(`href="${torontoPath}"`));
-const torontoSchema = [...toronto.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
-const marketService = torontoSchema.find(item => item.mainEntity?.['@type'] === 'Service').mainEntity;
-assert.deepEqual(marketService.areaServed, { '@type': 'City', name: 'Toronto' });
-assert(!/LocalBusiness|GeoCoordinates/.test(toronto), 'The Toronto service must not imply a customer-facing storefront.');
+assert(!pageHtml.has(torontoPath), 'Removed Toronto explainer page must not be in the route manifest.');
+await assert.rejects(access(`dist/client${torontoPath}index.html`), { code: 'ENOENT' });
 const servicesIndex = pageHtml.get('/services/');
 assert(!servicesIndex.includes('Find your') && !servicesIndex.includes('next direction.'), 'Removed services directory must not return.');
 assert.equal((servicesIndex.match(/data-service-family=/g) || []).length, 7, 'All seven service families must appear in the bento index.');
@@ -73,6 +67,7 @@ for (const route of routes) {
   }
 }
 const sitemap = await readFile("dist/client/sitemap.xml", "utf8");
+assert(!sitemap.includes(torontoPath), "Removed Toronto explainer page must not be in the sitemap.");
 for (const route of routes) assert(sitemap.includes(`<loc>${base}${route.path}</loc>`));
 assert((await readFile("dist/client/404.html", "utf8")).includes('content="noindex,follow"'));
 console.log(`Routes verified: ${routes.length} unique documents, ${checkedLinks} internal links, sitemap and 404.`);

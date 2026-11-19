@@ -5,7 +5,7 @@ import { ArrowUpRight, ArrowRight, Play, Pause, Plus, Minus, Check, PenNib, Code
 import { AnimatedWords, useSiteMotion } from './MotionExperience';
 import { PhysicsLink, PhysicsButton } from './PhysicsControl';
 import { projects, services, projectAttribution, projectOrder } from './content';
-import { projectPath, contactPath, torontoAnimationPath } from './routes';
+import { projectPath, contactPath } from './routes';
 import { categoriesForProject, portfolioCategories, serviceStories, specialties, specialtyPath } from './showcase-content';
 import type { ServiceStory } from './showcase-content';
 import { offerings, offeringContact, pricingPath } from './service-offerings';
@@ -126,6 +126,5 @@ export function SpecialtyPage({index,ready}:{index:number;ready:boolean}) {
   const enquiry=offering?offeringContact(offering):contactPath(parent.id);
   return <><section className="section specialty-hero"><nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/services/">Services</a><span>/</span><a href={`/services/${parent.id}/`}>{parent.title}</a><span>/</span><span aria-current="page">{item.title}</span></nav><h1><AnimatedWords text={item.title} play={ready}/><span className="blue-word">.</span></h1><div className="service-hero-grid"><p className="inner-lede">{item.intro}</p><PhysicsLink href={enquiry} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div><div className="specialty-cover">{item.slug==='motion-graphics'?<MotionFilm compact/>:item.slug==='3d-product-animation'?<MotionFilm compact film="product"/>:<ProjectImage index={item.project} eager wide/>}</div></section>
     <section className="section specialty-focus"><div><h2><AnimatedWords text={item.first}/><br/><span className="soft-word"><AnimatedWords text={item.second}/></span></h2><p>{item.detail}</p></div><ul>{item.focus.map(t=><li key={t}><Check size={20}/><span>{t}</span></li>)}</ul></section>
-    {item.slug==='animated-explainer-videos'&&<section className="section service-pricing-link" aria-label="Toronto animation services"><a className="text-link" href={torontoAnimationPath}>Explainer video production for Toronto businesses</a></section>}
     <ServiceExperience index={item.parent} slug={item.slug}/><section className="section page-invitation"><h2><AnimatedWords text="Ready to begin?"/><br/><span className="soft-word"><AnimatedWords text="Let’s shape the idea."/></span></h2><PhysicsLink className="pill-button dark" href={enquiry}>Create your project brief <ArrowUpRight size={20}/></PhysicsLink></section></>;
 }
