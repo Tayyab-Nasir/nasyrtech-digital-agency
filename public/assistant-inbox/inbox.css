@@ -18,3 +18,13 @@ footer{border-top:1px solid var(--line);padding:26px 4vw;display:flex;justify-co
 @keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){.topbar{min-height:74px;padding:16px 20px}.brand svg{width:31px;height:31px}.brand .wordmark{width:117px}.topbar-right{gap:0}.private-label{display:none}.back-home{font-size:11px}.workspace{padding:0 20px 75px}.intro{grid-template-columns:1fr;padding:55px 0 34px;gap:22px}.intro h1{font-size:clamp(42px,11vw,52px)}.intro p{max-width:330px;font-size:13px}.gate{grid-template-columns:1fr;gap:25px;padding:40px 0}.gate-copy{font-size:13px}.review-header,.review-item{align-items:flex-start;flex-direction:column}.cards{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-direction:column}.card-top{margin-bottom:25px}.details{gap:16px 12px}.brief{font-size:14px}.card-bottom{align-items:flex-start}footer{padding:25px 20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.qualification { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.qualification label { font-size: 14px; font-weight: 600; }
+.qualification-help, .qualification-status { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: #535660; }
+.qualification-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.qualification select { min-height: 44px; max-width: 100%; padding: 0 10px; border: 1px solid #878a93; border-radius: 2px; background: white; color: inherit; font: inherit; font-size: 14px; }
+.qualification select:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.qualification button { min-height: 44px; }
+.qualification button[aria-disabled="true"] { cursor: progress; }
+.qualification-status:empty { margin: 0; }

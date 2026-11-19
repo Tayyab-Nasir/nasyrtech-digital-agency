@@ -69,6 +69,59 @@ function shortDate(value) {
   const date=new Date(Number(value));
   return Number.isFinite(date.getTime())?new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric'}).format(date):'Date unavailable';
 }
+function leadQualification(item) {
+  const group = element('div',null,'qualification');
+  const form = element('form',null,'qualification-controls');
+  const select = element('select');
+  select.id = 'qualification-' + item.id;
+  const label = element('label','Lead qualification');
+  label.htmlFor = select.id;
+  const guidance = element('p','Qualify one reachable buyer per project with a concrete service need. Exclude duplicates, spam and tests.','qualification-help');
+  guidance.id = select.id + '-help';
+  select.setAttribute('aria-describedby', guidance.id);
+  for (const [value, title] of [['unreviewed','Unreviewed'],['qualified','Qualified'],['excluded','Excluded or duplicate']]) {
+    const option = element('option',title);
+    option.value = value;
+    select.append(option);
+  }
+  select.value = item.qualification || 'unreviewed';
+  const save = element('button','Save review','secondary');
+  save.type = 'submit';
+  const message = element('p','','qualification-status');
+  message.setAttribute('role','status');
+  select.addEventListener('change', () => {
+    message.textContent = select.value === (item.qualification || 'unreviewed') ? '' : 'Unsaved change.';
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (select.disabled) return;
+    const qualification = select.value;
+    const title = select.selectedOptions[0].textContent;
+    select.disabled = true;
+    save.setAttribute('aria-disabled','true');
+    message.textContent = 'Saving review…';
+    try {
+      const config = await read('/api/assistant/config');
+      const response = await fetch('/api/assistant/admin/lead-qualification', {
+        method:'POST', credentials:'same-origin', cache:'no-store', signal:AbortSignal.timeout(15000),
+        headers:{'Content-Type':'application/json','X-Assistant-CSRF':config.csrf},
+        body:JSON.stringify({reference:'NT-' + item.id,qualification}),
+      });
+      const result = await response.json();
+      if (!response.ok || result.qualification !== qualification) throw new Error('Unconfirmed review');
+      item.qualification = result.qualification;
+      message.textContent = 'Saved as ' + title.toLowerCase() + '.';
+    } catch {
+      message.textContent = 'Could not confirm the change. Save again or refresh the inbox to check.';
+    } finally {
+      select.disabled = false;
+      save.removeAttribute('aria-disabled');
+    }
+  });
+  form.append(select, save);
+  group.append(label, guidance, form, message);
+  return group;
+}
 function card(item) {
   const article=element('article',null,'card');
   const top=element('div',null,'card-top');
@@ -93,7 +146,7 @@ function card(item) {
   const emailStates={pending:'Pending',sending:'Sending; review if it does not finish',accepted:'Accepted by provider; delivery not verified',uncertain:'Outcome uncertain; needs review',rejected:'Not accepted by provider',cancelled:'Cancelled'};
   addDetail(details,'VISITOR NOTIFICATION',emailStates[item.visitor_email_state]);
   addDetail(details,'STUDIO NOTIFICATION',emailStates[item.owner_email_state]);
-  article.append(details);
+  article.append(details,leadQualification(item));
   const bottom=element('div',null,'card-bottom');
   bottom.append(element('span',`Reference NT-${item.id}`));
   bottom.append(link('Reply by email ↗',`mailto:${encodeURIComponent(item.email)}`));

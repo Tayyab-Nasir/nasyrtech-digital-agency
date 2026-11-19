@@ -1129,6 +1129,125 @@ test('missing IP addresses do not force unrelated visitors to share a chat quota
     assert.equal((await handleAssistant(api('chat',{messages:[{role:'user',content:'hello'}]},session),session.env,undefined,provider())).status,429);
   }finally{session.db.close();}
 });
+async function qualificationFixture(t) {
+  const visitor = await setup();
+  t.after(() => visitor.db.close());
+  const env = {...visitor.env, ASSISTANT_OWNER_USER_ID: 'qualification-owner'};
+  const owner = {'oai-authenticated-user-id': env.ASSISTANT_OWNER_USER_ID, 'oai-authenticated-user-email': 'owner@example.test'};
+  const config = await handleAssistant(new Request('https://nasyrtech.test/api/assistant/config'), env);
+  const reviewer = {cookie: config.headers.get('set-cookie').split(';')[0], csrf: (await config.json()).csrf};
+  async function submit(brief = lead.brief) {
+    const input = {...lead, brief, idempotencyKey: crypto.randomUUID()};
+    const response = await handleAssistant(api('leads', input, visitor), env);
+    assert.equal(response.status, 201);
+    return (await response.json()).reference;
+  }
+  const request = body => api('admin/lead-qualification', body, reviewer, owner);
+  const save = (reference, qualification) => handleAssistant(request({reference, qualification}), env);
+  const rows = () => visitor.db.prepare('SELECT * FROM assistant_lead_reviews ORDER BY lead_id').all().map(row => ({...row}));
+  async function inbox() {
+    const response = await handleAssistant(new Request('https://nasyrtech.test/api/assistant/admin/leads', {headers: owner}), env);
+    assert.equal(response.status, 200);
+    return (await response.json()).leads;
+  }
+  return {visitor, env, request, submit, save, rows, inbox};
+}
+
+test('owner review preserves one minimal row and the original city and receipt date across retries and changes', async t => {
+  const {visitor, submit, save, rows, inbox} = await qualificationFixture(t);
+  const reference = await submit('Project market: Toronto, Canada\nServices: Websites\nBudget: undecided\n\nA synthetic project.');
+  const id = reference.slice(3);
+  const receivedAt = Date.now() - 86_400_000;
+  visitor.db.prepare('UPDATE assistant_leads SET created_at=? WHERE id=?').run(receivedAt, id);
+  assert.deepEqual(rows(), []);
+  assert.equal((await inbox())[0].qualification, 'unreviewed');
+
+  const repeated = await Promise.all([save(reference, 'qualified'), save(reference, 'qualified')]);
+  for (const response of repeated) {
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'private, no-store');
+    assert.deepEqual(await response.json(), {qualification: 'qualified'});
+  }
+  const recorded = {lead_id: id, market_slug: 'toronto', received_at: receivedAt, qualification: 'qualified'};
+  assert.deepEqual(rows(), [recorded]);
+  for (const outcome of ['excluded', 'unreviewed', 'qualified']) {
+    assert.equal((await save(reference, outcome)).status, 200);
+    assert.deepEqual(rows(), [{...recorded, qualification: outcome}]);
+    assert.equal((await inbox())[0].qualification, outcome);
+  }
+  assert.throws(() => visitor.db.prepare('UPDATE assistant_lead_reviews SET qualification=?').run('unknown'), /CHECK constraint failed/);
+  assert.equal(rows()[0].qualification, 'qualified');
+  assert.equal(visitor.db.prepare('SELECT COUNT(*) AS count FROM assistant_notifications').get().count, 0);
+});
+
+test('only a canonical declared project market is attributed, including a legacy enquiry with no city', async t => {
+  const {submit, request, env, rows} = await qualificationFixture(t);
+  const scenarios = [
+    ['Project market: Singapore, Singapore\r\nServices: Animation\r\nA synthetic brief.', 'singapore'],
+    ['Project market: Unknown city, Canada\nServices: Websites\nA synthetic brief.', 'unattributed'],
+    ['Services: Websites\nBudget: undecided\n\nOur team is in Toronto, Canada.', 'unattributed'],
+    ['Project market: Toronto, United States\nServices: Marketing\nA synthetic brief.', 'unattributed'],
+    ['An enquiry with no market field.\nProject market: Toronto, Canada\nServices: Websites', 'unattributed'],
+  ];
+  for (const [brief, market] of scenarios) {
+    const reference = await submit(brief);
+    const response = await handleAssistant(request({reference, qualification: 'excluded', market_slug: 'riyadh', received_at: 1}), env);
+    assert.equal(response.status, 200);
+    const row = rows().find(item => item.lead_id === reference.slice(3));
+    assert.equal(row.market_slug, market);
+    assert(row.received_at > 1);
+  }
+  assert.equal(rows().length, scenarios.length);
+});
+
+test('review requires the configured owner, same origin, matching session and CSRF token, and a live enquiry', async t => {
+  const {env, request, submit, rows} = await qualificationFixture(t);
+  const reference = await submit();
+  const body = {reference, qualification: 'qualified'};
+  const denied = [
+    ['oai-authenticated-user-id', null, 401], ['oai-authenticated-user-email', null, 401],
+    ['oai-authenticated-user-id', 'another-account', 403],
+    ['Origin', null, 403], ['Origin', 'https://other.example.test', 403],
+    ['Cookie', null, 401], ['X-Assistant-CSRF', null, 401], ['X-Assistant-CSRF', 'different-token', 401],
+    ['Content-Type', 'text/plain', 415],
+  ];
+  for (const [header, value, expected] of denied) {
+    const req = request(body);
+    if (value === null) req.headers.delete(header);
+    else req.headers.set(header, value);
+    assert.equal((await handleAssistant(req, env)).status, expected, header);
+  }
+  assert.equal((await handleAssistant(request(body), {...env, ASSISTANT_OWNER_USER_ID: ''})).status, 403);
+  for (const invalid of [null, {reference}, {...body, qualification: 'pending'}, {...body, reference: 'wrong-reference'}]) {
+    assert.equal((await handleAssistant(request(invalid), env)).status, 400);
+  }
+  assert.equal((await handleAssistant(request({...body, reference: 'NT-' + crypto.randomUUID()}), env)).status, 404);
+  assert.deepEqual(rows(), []);
+});
+
+test('a deleted or expired enquiry cannot be reviewed and its review is removed with the original', async t => {
+  const {visitor, env, submit, save, rows, inbox} = await qualificationFixture(t);
+  const withdrawn = await submit();
+  const expired = await submit();
+  for (const reference of [withdrawn, expired]) assert.equal((await save(reference, 'qualified')).status, 200);
+  const removed = await handleAssistant(new Request('https://nasyrtech.test/api/assistant/leads/' + withdrawn, {
+    method: 'DELETE', headers: {Origin: 'https://nasyrtech.test', Cookie: visitor.cookie, 'X-Assistant-CSRF': visitor.csrf},
+  }), env);
+  assert.equal(removed.status, 200);
+  assert.equal((await save(withdrawn, 'excluded')).status, 404);
+  assert.deepEqual(rows().map(row => row.lead_id), [expired.slice(3)]);
+
+  visitor.db.prepare('UPDATE assistant_leads SET expires_at=0 WHERE id=?').run(expired.slice(3));
+  assert.equal((await save(expired, 'excluded')).status, 404);
+  assert.equal(rows()[0].qualification, 'qualified');
+  assert.deepEqual(await inbox(), []);
+  const pending = [];
+  await handleAssistant(new Request('https://nasyrtech.test/api/assistant/config'), env, {waitUntil: job => pending.push(job)});
+  await Promise.all(pending);
+  assert.deepEqual(rows(), []);
+  assert.equal(visitor.db.prepare('SELECT COUNT(*) AS count FROM assistant_leads').get().count, 0);
+});
+
 test('admin enquiries cannot be read anonymously or by a bearer token',async()=>{
   const session=await setup();try{
     await handleAssistant(api('leads',lead,session),session.env);

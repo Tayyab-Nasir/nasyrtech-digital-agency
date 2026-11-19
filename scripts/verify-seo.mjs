@@ -28,8 +28,8 @@ console.log("SEO output verified: one H1/canonical, 7 readable service sections,
 
 const routes = JSON.parse(await readFile("dist/client/route-manifest.json", "utf8"));
 const marketRoutes = routes.filter(route => route.kind === 'market');
-assert.equal(routes.length, 143, "The studio atlas, the service-area directory and all city guides must ship.");
-assert.equal(marketRoutes.length, 18);
+assert.equal(routes.length - marketRoutes.length, 125, "Keep the existing site and both directories.");
+assert.equal(marketRoutes.length, 41);
 for (const slug of ['toronto', 'vancouver', 'new-york', 'sheridan', 'san-francisco', 'los-angeles', 'austin', 'washington-dc', 'chicago', 'boston', 'seattle', 'dallas', 'houston', 'denver', 'miami', 'dubai', 'london', 'sydney']) {
   assert(marketRoutes.some(route => route.path === `/service-areas/${slug}/`), `Missing city guide: ${slug}`);
 }
@@ -72,6 +72,9 @@ for (const route of routes) {
   }
 }
 const sitemap = await readFile("dist/client/sitemap.xml", "utf8");
+const serviceSitemap = await readFile("dist/client/service-areas-sitemap.xml", "utf8");
+assert.deepEqual([...serviceSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname).sort(),
+  ['/service-areas/', ...marketRoutes.map(route => route.path)].sort());
 assert(!sitemap.includes(torontoPath), "Removed Toronto explainer page must not be in the sitemap.");
 for (const route of routes) assert(sitemap.includes(`<loc>${base}${route.path}</loc>`));
 assert((await readFile("dist/client/404.html", "utf8")).includes('content="noindex,follow"'));
@@ -252,7 +255,8 @@ for (const {path} of marketRoutes) {
   }
   assert(/<h3\b[^>]*>[^<]+\?<\/h3>\s*<p>[^<]+<\/p>/.test(body), `${path}: visible buyer question and answer`);
   assert(/class="market-source" href="https:\/\//.test(body), `${path}: published local context source`);
-  const image = `/images/markets/${slug}-1280.webp`;
+  const image = new URL(cityPage.match(/property="og:image" content="([^"]+)"/)[1]).pathname;
+  assert([`/images/markets/${slug}-1280.webp`, `/images/markets/${slug}-atlas.webp`].includes(image), path);
   assert(cityPage.includes(`property="og:image" content="${base}${image}"`) && cityPage.includes(`name="twitter:image" content="${base}${image}"`), `${path}: social previews`);
   await access(`dist/client${image}`);
 }
@@ -297,7 +301,7 @@ assert.equal(sitemap.split('<loc>'+base+'/locations/</loc>').length, 2);
 assert(locationPage.includes('property="og:image" content="'+base+'/images/nasyrtech-locations.png"'));
 console.log('Locations verified across the directory, Contact, all public footers, service markets, sitemap and structured addresses.');
 assert.equal(sitemap.split('<loc>'+base+'/service-areas/</loc>').length, 2);
-assert(serviceAreaPage.includes('property="og:image" content="'+base+'/images/markets/atlas-1280.webp"'));
+assert(serviceAreaPage.includes('property="og:image" content="'+base+'/images/markets/service-areas-globe.webp"'));
 console.log(`Service areas verified: ${marketRoutes.length} city guides, linked services, city-preserving enquiries and packages, social previews and breadcrumbs.`);
 const robots = await readFile('dist/client/robots.txt', 'utf8');
 assert(robots.includes(`Sitemap: ${base}/sitemap.xml`));

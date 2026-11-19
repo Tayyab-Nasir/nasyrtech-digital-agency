@@ -2,8 +2,8 @@ import {
   BufferGeometry, ClampToEdgeWrapping, Color, Group, Line, LineBasicMaterial, LinearFilter, Mesh,
   OrthographicCamera, Scene, ShaderMaterial, SphereGeometry, TextureLoader, Vector3, WebGLRenderer,
 } from 'three';
-import { globeRadius, landAsset, positions, radians, toSphere } from './location-cartography';
-import type { AtlasRenderer, CityId } from './location-cartography';
+import { globeRadius, landAsset, radians, studioGeography, toSphere } from './location-cartography';
+import type { AtlasGeography, AtlasRenderer } from './location-cartography';
 
 const vertexShader = `
   varying vec3 vLocal;
@@ -45,13 +45,14 @@ const fragmentShader = `
     gl_FragColor = vec4(surface, 1.0);
   }`;
 
-function routesFrom(id: CityId, material: LineBasicMaterial) {
+function routesFrom(id: string, material: LineBasicMaterial, geography: AtlasGeography) {
   const routes = new Group();
-  const start = new Vector3(...toSphere(positions[id]));
-  for (const [otherId, position] of Object.entries(positions)) {
+  const start = new Vector3(...toSphere(geography.positions[id]));
+  for (const otherId of geography.routeStops ?? Object.keys(geography.positions)) {
     if (otherId === id) continue;
-    const end = new Vector3(...toSphere(position));
+    const end = new Vector3(...toSphere(geography.positions[otherId]));
     const angle = start.angleTo(end), denominator = Math.sin(angle);
+    if (Math.abs(denominator) < .00001) continue;
     const points = Array.from({ length: 73 }, (_, i) => {
       const t = i / 72, height = .003 + Math.min(.10, angle * .054) * Math.sin(Math.PI * t);
       return start.clone().multiplyScalar(Math.sin((1-t)*angle)/denominator)
@@ -62,7 +63,7 @@ function routesFrom(id: CityId, material: LineBasicMaterial) {
   return routes;
 }
 
-export async function createGlobe(canvas: HTMLCanvasElement): Promise<AtlasRenderer> {
+export async function createGlobe(canvas: HTMLCanvasElement, geography = studioGeography): Promise<AtlasRenderer> {
   const options = { alpha: true, antialias: true, powerPreference: 'low-power' as const };
   const context = canvas.getContext('webgl2', options) as WebGL2RenderingContext | null;
   if (!context) throw new Error('3D rendering unavailable');
@@ -85,7 +86,7 @@ export async function createGlobe(canvas: HTMLCanvasElement): Promise<AtlasRende
   const camera = new OrthographicCamera(-1,1,1,-1,.1,10);
   camera.position.z = 4;
   const routeInk = new LineBasicMaterial({ color: new Color('#b9daff'), transparent: true, opacity: .77 });
-  let routes: Group | undefined, active: CityId | undefined, w=0, h=0;
+  let routes: Group | undefined, active: string | undefined, w=0, h=0;
   function discardRoutes() {
     if (!routes) return;
     for (const line of routes.children) (line as Line).geometry.dispose();
@@ -104,7 +105,7 @@ export async function createGlobe(canvas: HTMLCanvasElement): Promise<AtlasRende
       if (active !== selected) {
         discardRoutes();
         active = selected;
-        routes = routesFrom(selected, routeInk);
+        routes = routesFrom(selected, routeInk, geography);
         rotation.add(routes);
       }
       rotation.rotation.set(view.lat*radians, -view.lon*radians, 0, 'XYZ');

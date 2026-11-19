@@ -125,7 +125,9 @@ try {
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, result);
   }
-  await writeFile("dist/client/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(page=>`  <url><loc>${origin+page.path}</loc></url>`).join("\n")}\n</urlset>\n`);
+  const sitemap = entries => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map(page=>`  <url><loc>${origin+page.path}</loc></url>`).join("\n")}\n</urlset>\n`;
+  await writeFile("dist/client/sitemap.xml", sitemap(pages));
+  await writeFile("dist/client/service-areas-sitemap.xml", sitemap(pages.filter(page => page.kind === 'service-areas' || page.kind === 'market')));
   await writeFile("dist/client/route-manifest.json", JSON.stringify(pages.map(({path,title,kind})=>({path,title,kind})),null,2));
   console.log(`Pre-rendered ${pages.length} pages and a 404 document; ${services.length} service categories, ${services.reduce((n,s)=>n+s.items.length,0)} offerings.`);
 } finally { await server.close(); }

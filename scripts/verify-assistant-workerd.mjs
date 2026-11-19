@@ -184,7 +184,7 @@ try{
   const projectSend=body=>mf.dispatchFetch('https://nasyrtech.test/api/assistant/leads',{
     method:'POST',headers:{Origin:'https://nasyrtech.test',Cookie:projectCookie,'X-Assistant-CSRF':projectInfo.csrf,'Content-Type':'application/json','CF-Connecting-IP':'203.0.113.52'},body:JSON.stringify(body),
   });
-  const projectLead={...manualLead,preferredTime:'',preferredInstant:null,calendarConsent:false,emailConsent:true,idempotencyKey:randomUUID()};
+  const projectLead={...manualLead,brief:'Project market: Toronto, Canada\nServices: Websites\n\nA synthetic website project.',preferredTime:'',preferredInstant:null,calendarConsent:false,emailConsent:true,idempotencyKey:randomUUID()};
   const projectResponse=await projectSend(projectLead);assert.equal(projectResponse.status,201);
   const projectReceipt=await projectResponse.json();assert.equal(projectReceipt.status,'received');assert.match(projectReceipt.message,/delivery is not confirmed/);
   const projectId=projectReceipt.reference.slice(3),projectDeadline=Date.now()+8000;
@@ -319,7 +319,31 @@ try{
   const redirected=await send('chat',{messages:[question],page:'/'});
   assert.equal(redirected.status,200);assert.equal((await redirected.json()).mode,'guide');
   assert.equal(aiRequests,11);assert.deepEqual(aiQueue,[]);assert.deepEqual(unexpected,[]);
-  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, notification recovery, consent gates, and blocked redirect (synthetic providers only).');
+  // Review a project from another browser session through the owner route.
+  const ownerHeaders = {'oai-authenticated-user-id': bindings.ASSISTANT_OWNER_USER_ID, 'oai-authenticated-user-email': ownerEmail};
+  const reviewProject = (qualification, identity = ownerHeaders) => mf.dispatchFetch('https://nasyrtech.test/api/assistant/admin/lead-qualification', {
+    method: 'POST',
+    headers: {Origin: 'https://nasyrtech.test', Cookie: cookie, 'X-Assistant-CSRF': info.csrf, 'Content-Type': 'application/json', ...identity},
+    body: JSON.stringify({reference: projectReceipt.reference, qualification}),
+  });
+  const receivedAt = (await db.prepare('SELECT created_at FROM assistant_leads WHERE id=?').bind(projectId).first()).created_at;
+  assert.equal((await reviewProject('qualified', {})).status, 401);
+  for (const outcome of ['qualified', 'qualified', 'excluded']) {
+    const response = await reviewProject(outcome);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {qualification: outcome});
+    const reviewRows = (await db.prepare('SELECT * FROM assistant_lead_reviews').all()).results;
+    assert.deepEqual(reviewRows, [{lead_id: projectId, market_slug: 'toronto', received_at: receivedAt, qualification: outcome}]);
+  }
+  const inbox = await mf.dispatchFetch('https://nasyrtech.test/api/assistant/admin/leads', {headers: ownerHeaders});
+  assert.equal((await inbox.json()).leads.find(item => item.id === projectId).qualification, 'excluded');
+  const removedProject = await mf.dispatchFetch('https://nasyrtech.test/api/assistant/leads/' + projectReceipt.reference, {
+    method: 'DELETE', headers: {Origin: 'https://nasyrtech.test', Cookie: projectCookie, 'X-Assistant-CSRF': projectInfo.csrf},
+  });
+  assert.equal(removedProject.status, 200);
+  assert.equal((await reviewProject('qualified')).status, 404);
+  assert.deepEqual((await db.prepare('SELECT * FROM assistant_lead_reviews').all()).results, []);
+  console.log('PASS: local workerd AI conversation, page privacy, pricing, booking, notification recovery, consent gates, owner lead qualification, deletion cascade and blocked redirect (synthetic providers only).');
 }finally{
   await mf.dispose();
 }

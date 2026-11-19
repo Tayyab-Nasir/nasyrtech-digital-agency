@@ -13,6 +13,7 @@ import { recoverPendingNotifications } from './notification-sweep';
 import type { ProviderEnv } from './provider';
 import { HttpError, specialists, validateChat, validateLead } from './validation';
 import { catalog, catalogBySlug, specialistFor } from './catalog';
+import { saveLeadQualification } from './lead-qualification';
 
 export type AssistantEnv = ProviderEnv & {
   DB: D1Database; ASSETS: Fetcher;
@@ -153,10 +154,12 @@ async function listOwnerLeads(request: Request, db: D1Database, now: number) {
     filter=' AND (l.created_at < ? OR (l.created_at = ? AND l.id < ?))';params=[now,at,at,match[2]];
   }
   const result=await db.prepare(`SELECT l.id, l.first_name, l.last_name, l.email, l.phone, l.company, l.website, l.offering, l.plan, l.specialist, l.brief, l.timezone, l.preferred_time, l.preferred_at, l.status, l.consent_version, l.created_at,
+    COALESCE(q.qualification, 'unreviewed') AS qualification,
     b.state AS booking_state, b.hold_until AS booking_hold_until, b.conference AS booking_conference, b.meet_url AS booking_meet_url,
     (SELECT state FROM assistant_notifications n WHERE n.booking_id=l.id AND n.recipient_role='visitor') AS visitor_email_state,
     (SELECT state FROM assistant_notifications n WHERE n.booking_id=l.id AND n.recipient_role='owner') AS owner_email_state
     FROM assistant_leads l LEFT JOIN assistant_bookings b ON b.id = l.id AND b.session_hash = l.session_hash
+    LEFT JOIN assistant_lead_reviews q ON q.lead_id = l.id
     WHERE l.expires_at > ?${filter} ORDER BY l.created_at DESC, l.id DESC LIMIT 51`).bind(...params).all<LeadRow>();
   const rows=result.results.slice(0,50);
   const last=rows.at(-1);
@@ -232,13 +235,18 @@ export async function handleAssistant(request: Request, env: AssistantEnv, ctx?:
       return json(identity.authorized?{...identity,calendarConnected:Boolean(scheduling&&specialists.some(specialist=>Boolean(scheduling.specialists[specialist]))),emailConnected:notificationSettingsReady(notifications)}:identity);
     }
     if ((request.method==='GET'&&['/api/assistant/admin/leads','/api/assistant/admin/booking-review','/api/assistant/admin/notification-review'].includes(path))
-      ||(request.method==='POST'&&['/api/assistant/admin/reconcile','/api/assistant/admin/send-pending-notification'].includes(path))) {
+      ||(request.method==='POST'&&['/api/assistant/admin/reconcile','/api/assistant/admin/send-pending-notification','/api/assistant/admin/lead-qualification'].includes(path))) {
       const identity=ownerIdentity(request,env);
       if(!identity.authorized){
         await consume(env.DB,`admin-denied:${ip||'no-address'}`,20,900000,now);
         throw new HttpError(identity.signedIn?403:401,'forbidden','This inbox is available only to the approved studio account.');
       }
       if(path==='/api/assistant/admin/leads'&&request.method==='GET')return json(await listOwnerLeads(request,env.DB,now));
+      if(path==='/api/assistant/admin/lead-qualification'&&request.method==='POST'){
+        if(request.headers.get('Origin')!==new URL(request.url).origin)throw new HttpError(403,'origin_rejected','Please open the studio inbox on the NasyrTech website.');
+        await requireSession(request,env,now);
+        return json(await saveLeadQualification(env.DB, await bodyJSON(request), now));
+      }
       if(path==='/api/assistant/admin/booking-review'&&request.method==='GET')return json(await listBookingReview(request,env.DB,now));
       if(path==='/api/assistant/admin/notification-review'&&request.method==='GET')return json(await listNotificationReview(request,env.DB,now));
       if(path==='/api/assistant/admin/send-pending-notification'&&request.method==='POST'){

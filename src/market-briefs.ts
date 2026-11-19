@@ -1,3 +1,6 @@
+import { commonwealthBriefs } from './briefs-commonwealth';
+import { gccSeaBriefs } from './briefs-gcc-sea';
+
 type ServiceKey = 'website' | 'automation' | 'marketing' | 'animation';
 
 export type MarketBrief = {
@@ -12,6 +15,8 @@ export type MarketBrief = {
 };
 
 export const marketBriefs: Record<string, MarketBrief> = {
+  ...commonwealthBriefs,
+  ...gccSeaBriefs,
   'toronto': {
     headline: "Make a financial product easier to explain",
     context: "Toronto is home to the Toronto Stock Exchange and the headquarters of major banks and insurers.",

@@ -4,8 +4,13 @@ export type CityId = StudioLocation['id'];
 export type AtlasMode = 'globe' | 'map';
 export type Coordinates = { lat: number; lon: number };
 export type CanvasSize = { width: number; height: number };
+export type AtlasGeography = {
+  positions: Readonly<Record<string, Coordinates>>;
+  routeStops?: readonly string[];
+  world?: boolean;
+};
 export interface AtlasRenderer {
-  draw(size: CanvasSize, view: Coordinates, selected: CityId): void;
+  draw(size: CanvasSize, view: Coordinates, selected: string): void;
   dispose(): void;
 }
 
@@ -19,6 +24,7 @@ export const positions: Record<CityId, Coordinates> = {
 export const initialView: Coordinates = { lat: 33, lon: -55 };
 export const radians = Math.PI / 180;
 export const landAsset = '/images/locations/world-land.svg';
+export const studioGeography: AtlasGeography = { positions };
 
 export function toSphere({ lat, lon }: Coordinates) {
   const latitude = lat * radians;
@@ -30,16 +36,20 @@ export function globeRadius({ width, height }: CanvasSize) {
   return Math.min(width * .437, height * .465);
 }
 
-export function flatProjection({ width, height }: CanvasSize) {
+export function flatProjection({ width, height }: CanvasSize, world = false) {
+  if (world) {
+    const unit = Math.min(width / 369, height / 147);
+    return { unit, originX: width / 2, originY: height / 2 + 13 * unit };
+  }
   // Frame the four cities, keeping longitude and latitude on the same scale.
   const unit = Math.min(width / 236, height / 112);
   return { unit, originX: width / 2 + 22 * unit, originY: height / 2 + 34 * unit };
 }
 
-export function projectCity(id: CityId, mode: AtlasMode, size: CanvasSize, view: Coordinates) {
-  const city = positions[id];
+export function projectCity(id: string, mode: AtlasMode, size: CanvasSize, view: Coordinates, geography = studioGeography) {
+  const city = geography.positions[id];
   if (mode === 'map') {
-    const { unit, originX, originY } = flatProjection(size);
+    const { unit, originX, originY } = flatProjection(size, geography.world);
     return { x: originX + city.lon * unit, y: originY - city.lat * unit, visible: true };
   }
   const [x, y, z] = toSphere({ lat: city.lat, lon: city.lon - view.lon });

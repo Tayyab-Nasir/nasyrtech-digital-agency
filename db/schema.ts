@@ -1,4 +1,5 @@
-import { sqliteTable, text, integer, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { sqliteTable, text, integer, check, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const assistantSessions = sqliteTable('assistant_sessions', {
   tokenHash: text('token_hash').primaryKey(),
@@ -37,6 +38,16 @@ export const assistantLeads = sqliteTable('assistant_leads', {
   createdAt: integer('created_at').notNull(),
   expiresAt: integer('expires_at').notNull(),
 }, table => [uniqueIndex('assistant_lead_request').on(table.sessionHash, table.idempotencyKey), index('assistant_leads_expiry').on(table.expiresAt), index('assistant_leads_created').on(table.createdAt,table.id)]);
+
+export const assistantLeadReviews = sqliteTable('assistant_lead_reviews', {
+  leadId: text('lead_id').primaryKey().references(() => assistantLeads.id, { onDelete: 'cascade' }),
+  marketSlug: text('market_slug').notNull(),
+  receivedAt: integer('received_at').notNull(),
+  qualification: text('qualification', { enum: ['unreviewed', 'qualified', 'excluded'] }).notNull(),
+}, table => [
+  index('assistant_lead_reviews_received').on(table.receivedAt, table.marketSlug),
+  check('assistant_lead_reviews_outcome', sql`${table.qualification} IN ('unreviewed', 'qualified', 'excluded')`),
+]);
 
 // Booking records contain no visitor contact information. Uncertain external
 // writes remain reserved until reconciliation, even if the original hold ages.

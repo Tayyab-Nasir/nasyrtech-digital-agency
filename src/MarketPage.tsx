@@ -1,6 +1,11 @@
 import { Browser, FlowArrow, Megaphone, FilmSlate } from '@phosphor-icons/react';
 import { studioLocations } from '../shared/studio-locations';
 import { projects, services } from './content';
+import { AnimatedWords, ParallaxImage, RollingLink } from './MotionExperience';
+import { PhysicsLink } from './PhysicsControl';
+import { PixelReveal } from './PixelReveal';
+import { coordinateLabel } from './location-cartography';
+import { marketCoordinates } from './market-geography';
 import { MarketHeroImage } from './ServiceAreasPage';
 import { marketBriefs, type MarketBrief } from './market-briefs';
 import { type Market, withProjectMarket } from './market-index';
@@ -40,6 +45,7 @@ function ServiceChoice({ market, brief, capability }: {
 export function MarketPage({ market }: { market: Market }) {
   const brief = marketBriefs[market.slug];
   const photo = marketPhotos[market.slug];
+  const point = marketCoordinates[market.slug];
   const project = projects.find(entry => entry.slug === market.caseSlug)!;
   const studio = studioLocations.find(location => location.id === (market.slug === 'new-york' ? 'brooklyn' : market.slug));
   const enquiry = withProjectMarket('/contact/#project-brief', market);
@@ -50,36 +56,43 @@ export function MarketPage({ market }: { market: Market }) {
         <a href="/">Home</a><span>/</span><a href="/service-areas/">Service areas</a><span>/</span><span aria-current="page">{market.city}</span>
       </nav>
       <div className="market-hero"><div className="market-heading">
-        <h1>Digital services <strong>in {market.city}.</strong></h1>
+        <h1><AnimatedWords text="Digital services"/> <strong><AnimatedWords text={'in ' + market.city + '.'}/></strong></h1>
         <p>{market.description}</p>
-        <div className="market-actions"><a className="market-button" href={enquiry}>Start a project</a>
-          <a className="location-inline" href="#services">Explore services</a></div>
+        <div className="market-actions"><PhysicsLink className="market-button" href={enquiry}>Start a project</PhysicsLink>
+          <RollingLink className="location-inline" href="#services">Explore services</RollingLink></div>
       </div><figure className="market-figure">
-        <MarketHeroImage slug={market.slug} alt={photo.alt}/>
-        <figcaption>Cropped photo by <a href={photo.source}>{photo.author}</a> (<a href={photo.licenseUrl}>{photo.license}</a>)</figcaption>
+        {photo ? <>
+          <MarketHeroImage slug={market.slug} alt={photo.alt}/>
+          <figcaption>Cropped photo by <a href={photo.source}>{photo.author}</a> (<a href={photo.licenseUrl}>{photo.license}</a>)</figcaption>
+        </> : <>
+          <img className="market-hero-photo" src={'/images/markets/' + market.slug + '-atlas.webp'} width="1200" height="750"
+            fetchPriority="high" alt={'Atlas centered on ' + market.city + ', ' + market.country}/>
+          <figcaption>{market.city} city coordinates · {coordinateLabel(point)} · <a href={'https://www.geonames.org/' + point.geoname + '/'}>GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</figcaption>
+        </>}
       </figure></div>
     </section>
     <section className="section market-example" aria-labelledby="example-title">
       <div className="market-example-copy">
         <p className="market-label">Example project brief</p>
-        <h2 id="example-title">{brief.headline}</h2>
+        <h2 id="example-title"><AnimatedWords text={brief.headline}/></h2>
         <p>{brief.context}</p><p>{brief.scenario}</p>
         <a className="market-source" href={brief.source.url}>{brief.source.label}</a>
       </div>
       <figure className="market-work">
-        <a href={'/case-studies/' + market.caseSlug + '/'}><img src={project.image} alt={project.alt} loading="lazy" width="720" height="405"/>
-          <span>{project.name}<small>{project.status === 'concept' ? 'Studio concept' : 'Portfolio project'} / {project.type}</small></span>
+        <a className="pixel-target" data-cursor="READ" href={'/case-studies/' + market.caseSlug + '/'}>
+          <div className="market-project-frame"><ParallaxImage src={project.image} alt={project.alt}/><PixelReveal label="Explore the case study" compact/></div>
+          <span className="market-work-caption">{project.name}<small>{project.status === 'concept' ? 'Studio concept' : 'Portfolio project'} / {project.type}</small></span>
         </a>
       </figure>
     </section>
     <section className="section market-services" id="services" aria-labelledby="market-services-heading">
-      <h2 id="market-services-heading">Services in {market.city}</h2>
+      <h2 id="market-services-heading"><AnimatedWords text={'Services in ' + market.city}/></h2>
       <p className="market-section-copy">Commission a single service or combine them in one brief. Each starting price links to the full package scope.</p>
       <div className="market-service-grid">{capabilities.map(capability =>
         <ServiceChoice key={capability.key} capability={capability} market={market} brief={brief}/>)}</div>
     </section>
     <section className="section market-planning" aria-labelledby="planning-title">
-      <div><h2 id="planning-title">Before you brief us</h2><h3>{brief.question}</h3><p>{brief.answer}</p></div>
+      <div><h2 id="planning-title"><AnimatedWords text="Before you brief us"/></h2><h3>{brief.question}</h3><p>{brief.answer}</p></div>
       <div className="market-checklist"><h3>What to send</h3><ul>{brief.checklist.map(item => <li key={item}>{item}</li>)}</ul>
         <a className="market-button" href={enquiry}>Start a project</a></div>
     </section>

@@ -1,4 +1,8 @@
-export const marketCountries = ['Canada', 'United States', 'United Kingdom', 'United Arab Emirates', 'Australia'] as const;
+import { commonwealthMarkets } from './markets-commonwealth';
+import { gccSeaMarkets } from './markets-gcc-sea';
+import { serviceMarkets } from '../shared/studio-locations';
+
+export const marketCountries = serviceMarkets;
 
 export type Market = {
   slug: string;
@@ -101,6 +105,8 @@ export const markets: Market[] = [
     focus: "Conference delegate registration", caseSlug: "animation-petlea",
     description: "Help overseas delegates plan a Sydney workshop. Scope the registration website, attendee handoffs, conference marketing and animated arrival guides.",
   },
+  ...commonwealthMarkets,
+  ...gccSeaMarkets,
 ];
 
 export const marketPath = (slug: string) => '/service-areas/' + slug + '/';

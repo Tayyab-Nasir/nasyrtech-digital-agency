@@ -5,6 +5,7 @@ import { projects, services } from "./content";
 import { cityNames, studioContact } from '../shared/studio-locations';
 import { offerings } from './service-offerings';
 import { marketPath, markets } from './market-index';
+import { marketPhotos } from './market-photos';
 
 export const origin = "https://www.nasyrtech.com";
 export const navigation = [
@@ -30,12 +31,13 @@ export const pages: Page[] = [
   { path: "/case-studies/", kind: "cases", title: "Digital, AI & Animation Case Studies | NasyrTech", description: "See website walkthroughs, mobile app visuals, game projects and animation work. Explore NasyrTech project contributions and original AI automation concepts." },
   { path: "/contact/", kind: "contact", title: "Contact NasyrTech | Phone, Addresses & Project Enquiries", description: `Call ${studioContact.phone} or email NasyrTech about your project. Find our addresses in ${cityNames}.`, image: "/images/nasyrtech-locations.png", imageAlt: "Map of NasyrTech locations in Canada, the United States and the United Arab Emirates" },
   { path: "/locations/", kind: "locations", title: "Toronto, Sheridan, Brooklyn & Dubai Locations | NasyrTech", description: "Find NasyrTech addresses in Toronto, Sheridan, Brooklyn and Dubai. Contact our digital agency for branding, web development, SEO, paid media and AI automation.", image: "/images/nasyrtech-locations.png", imageAlt: "NasyrTech locations in Toronto, Sheridan, Brooklyn and Dubai" },
-  { path: "/service-areas/", kind: "service-areas", title: "Digital Agency Service Areas & City Guides | NasyrTech", description: "Browse city guides to web design, workflow automation, marketing and animation. Explore sample briefs, compare service packages and plan a project for your market.", image: "/images/markets/atlas-1280.webp", imageAlt: "Cobalt and ivory globe resting on a folded atlas" },
+  { path: "/service-areas/", kind: "service-areas", title: "Digital Agency Service Areas & City Guides | NasyrTech", description: "Explore NasyrTech’s web design, workflow automation, marketing and animation services by city, with local project briefs and clear pricing.", image: "/images/markets/service-areas-globe.webp", imageAlt: "NasyrTech service areas on a world globe" },
   ...markets.map((market, index): Page => ({
     kind: 'market', index, path: marketPath(market.slug),
     title: `${market.city} Web Design, Automation, Marketing & Animation | NasyrTech`,
     description: market.description,
-    image: `/images/markets/${market.slug}-1280.webp`, imageAlt: `View of ${market.city}`,
+    image: marketPhotos[market.slug] ? `/images/markets/${market.slug}-1280.webp` : `/images/markets/${market.slug}-atlas.webp`,
+    imageAlt: marketPhotos[market.slug]?.alt ?? `Atlas centered on ${market.city}, ${market.country}`,
   })),
   ...services.map((service, index): Page => ({ path: servicePath(service.id), kind: "service", index, title: `${service.title} Services | NasyrTech`, description: service.description, image: `/images/services/${service.image}-1440.webp`, imageAlt: service.alt })),
   ...specialties.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:"specialty",index,title:`${item.title} | NasyrTech`,description:item.intro,image:projects[item.project].image,imageAlt:projects[item.project].alt})),

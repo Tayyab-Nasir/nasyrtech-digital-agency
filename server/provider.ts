@@ -51,7 +51,7 @@ export function buildPrompt(messages: ChatTurn[], page: string, capabilities:Ass
   const projects=namedProjects.length?namedProjects:/\b(?:portfolio|case\s+stud(?:y|ies)|(?:your|past|previous)\s+(?:work|projects))\b/i.test(projectQuery)
     ? projectOverview.map(({name,scope,status,href})=>({name,scope,status,href})) : [];
   const context = {
-    brand: 'NasyrTech', markets: ['US','Canada','UK','Australia','GCC'], audiences: 'Individuals and companies of every size', currentPage:page,
+    brand: 'NasyrTech', markets: ['US','Canada','UK','Australia','GCC','Southeast Asia'], audiences: 'Individuals and companies of every size', currentPage:page,
     services: serviceOverview,
     matchingServices: relevant.map(({slug,title,description})=>({slug,title,description})), projects,
     relevantFAQ:findSiteAnswer(latest)??null,

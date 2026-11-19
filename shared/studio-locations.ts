@@ -38,4 +38,5 @@ export function mapUrl(location: StudioLocation) {
 export const serviceMarkets = [
   'Canada', 'United States', 'United Kingdom', 'Australia', 'United Arab Emirates',
   'Saudi Arabia', 'Bahrain', 'Kuwait', 'Oman', 'Qatar',
-];
+  'Singapore', 'Malaysia', 'Indonesia', 'Philippines', 'Thailand', 'Vietnam',
+] as const;
