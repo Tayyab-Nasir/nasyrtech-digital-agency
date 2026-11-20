@@ -2,6 +2,7 @@ import { buyerQuestions } from './buyer-questions';
 import { ServiceMarketExamples } from './ServiceMarketExamples';
 import { useProjectLink } from './project-market-links';
 import { WorkflowWorksheet } from './WorkflowWorksheet';
+import { websiteRedesignBriefPath } from './WebsiteRedesignBrief';
 import { useEffect, useRef, useState } from 'react';
 import { motion as m, useInView, useMotionValue, useScroll, useSpring } from 'framer-motion';
 import { ArrowUpRight, ArrowRight, Play, Pause, Plus, Minus, Check, PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry, Lightbulb, PencilRuler, RocketLaunch, TrendUp } from '@phosphor-icons/react';
@@ -120,6 +121,7 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
   return <>
     <section className="section service-pricing-link"><PhysicsLink className="pill-button" href={projectLink(pricingPath(services[index].id,slug))}>Compare service packages <ArrowUpRight size={20}/></PhysicsLink>
       {!slug && services[index].id === 'ai-automation' && <a className="text-link" href={projectLink("/services/workflow-automation/#time-savings")}>Compare workflows in the time-savings worksheet <ArrowUpRight size={18}/></a>}
+      {!slug && services[index].id === 'websites-ecommerce' && <a className="text-link redesign-brief-related" href={projectLink(websiteRedesignBriefPath)}>Get the website redesign brief <ArrowUpRight size={18} aria-hidden="true"/></a>}
     </section>
     <section className="section service-capabilities"><div className="service-story-intro"><h2><AnimatedWords text={story.promise}/></h2><p>{story.intro}</p></div><div className="capability-panels">{story.features.map((feature,i)=><CapabilityPanel key={feature.title} {...feature} index={i} service={index} href={projectLink(destinations[index]?.[i]&&destinations[index][i]!==slug?specialtyPath(destinations[index][i]!):enquiry)}/>)}</div></section>
     {related.length>0&&<section className="section specialist-directory"><div><h2><AnimatedWords text="Find your focus."/></h2><p>Explore the services in more detail.</p></div><div>{related.map(item=><a className="specialist-link pixel-target" href={projectLink(specialtyPath(item.slug))} key={item.slug}><h3>{item.title}</h3><ArrowUpRight size={22}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>}

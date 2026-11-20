@@ -28,6 +28,9 @@ const offeringSearchTitles = new Map([
   ['game-prototypes', 'Game Prototypes & Interactive Testing | NasyrTech'],
   ['game-ui-ux', 'Game UI/UX Design Services | NasyrTech'],
 ]);
+const offeringSearchDescriptions = new Map([
+  ['website-design', 'Plan a custom website or redesign. Download the editable project brief and URL map, and compare NasyrTech’s design and development packages.'],
+]);
 
 export type Page = { path: string; kind: "home" | "about" | "services" | "service" | "specialty" | "offering" | "pricing" | "portfolio" | "cases" | "case" | "contact" | "locations" | "service-areas" | "market" | "privacy" | "terms" | "not-found"; title: string; description: string; index?: number; image?: string; imageAlt?: string; projectStatus?: string; liveUrl?: string };
 export const pages: Page[] = [
@@ -58,7 +61,7 @@ export const pages: Page[] = [
       image: worksheet ? '/images/services/workflow-worksheet-social.webp' : projects[item.project].image,
       imageAlt: worksheet ? 'Workflow worksheet example showing 1 hour 45 minutes of estimated weekly capacity from routing 25 enquiries' : projects[item.project].alt};
   }),
-  ...offerings.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:'offering',index,title:offeringSearchTitles.get(item.slug) ?? `${item.title} Services | NasyrTech`,description:item.intro,image:`/images/services/${services[item.parent].image}-1440.webp`,imageAlt:services[item.parent].alt})).filter(page=>!specialties.some(item=>page.path===`/services/${item.slug}/`)),
+  ...offerings.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:'offering',index,title:offeringSearchTitles.get(item.slug) ?? `${item.title} Services | NasyrTech`,description:offeringSearchDescriptions.get(item.slug) ?? item.intro,image:`/images/services/${services[item.parent].image}-1440.webp`,imageAlt:services[item.parent].alt})).filter(page=>!specialties.some(item=>page.path===`/services/${item.slug}/`)),
   ...projects.map((project, index): Page => ({ path: projectPath(index), kind: "case", index, title: `${project.name} — ${project.slug==='boddle'?'Educational Game Case Study':project.type} | NasyrTech`, description: project.status==='completed'?`${project.name}: ${project.type}. Explore NasyrTech's project contribution, actual published visuals, approach and delivered scope.`:`${project.description} Explore the brief, creative direction and applications behind this original NasyrTech concept study.`, image: project.image, imageAlt: project.alt, projectStatus:project.status==='completed'?'Completed':project.status==='in-house'?'In-house identity':'Concept study',liveUrl:project.liveUrl })),
 ];
 export function resolvePage(path: string): Page {
