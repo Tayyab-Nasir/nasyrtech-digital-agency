@@ -1,5 +1,6 @@
 import { buyerQuestions } from './buyer-questions';
 import { ServiceMarketExamples } from './ServiceMarketExamples';
+import { useProjectLink } from './project-market-links';
 import { WorkflowWorksheet } from './WorkflowWorksheet';
 import { useEffect, useRef, useState } from 'react';
 import { motion as m, useInView, useMotionValue, useScroll, useSpring } from 'framer-motion';
@@ -109,14 +110,17 @@ export function ServiceFaq({index,slug}:{index:number;slug?:string}) {
 }
 
 export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
+  const projectLink=useProjectLink();
+  const current=slug && offerings.find(item=>item.slug===slug);
+  const enquiry=current?offeringContact(current):contactPath(services[index].id);
   const story=serviceStories[index],related=specialties.filter(s=>s.parent===index&&s.slug!==slug);
   const destinations:Record<number,(string|null)[]>={2:["ui-ux-design",null,"mobile-app-development"],3:[null,"social-media-marketing",null],4:["animated-explainer-videos","3d-product-animation","motion-graphics"],6:["generative-ai-development","ai-chatbots-voice-agents","workflow-automation"]};
   return <>
-    <section className="section service-pricing-link"><PhysicsLink className="pill-button" href={pricingPath(services[index].id,slug)}>Compare service packages <ArrowUpRight size={20}/></PhysicsLink>
-      {!slug && services[index].id === 'ai-automation' && <a className="text-link" href="/services/workflow-automation/#time-savings">Compare workflows in the time-savings worksheet <ArrowUpRight size={18}/></a>}
+    <section className="section service-pricing-link"><PhysicsLink className="pill-button" href={projectLink(pricingPath(services[index].id,slug))}>Compare service packages <ArrowUpRight size={20}/></PhysicsLink>
+      {!slug && services[index].id === 'ai-automation' && <a className="text-link" href={projectLink("/services/workflow-automation/#time-savings")}>Compare workflows in the time-savings worksheet <ArrowUpRight size={18}/></a>}
     </section>
-    <section className="section service-capabilities"><div className="service-story-intro"><h2><AnimatedWords text={story.promise}/></h2><p>{story.intro}</p></div><div className="capability-panels">{story.features.map((feature,i)=><CapabilityPanel key={feature.title} {...feature} index={i} service={index} href={destinations[index]?.[i]&&destinations[index][i]!==slug?specialtyPath(destinations[index][i]!):contactPath(services[index].id)}/>)}</div></section>
-    {related.length>0&&<section className="section specialist-directory"><div><h2><AnimatedWords text="Find your focus."/></h2><p>Explore the services in more detail.</p></div><div>{related.map(item=><a className="specialist-link pixel-target" href={specialtyPath(item.slug)} key={item.slug}><h3>{item.title}</h3><ArrowUpRight size={22}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>}
+    <section className="section service-capabilities"><div className="service-story-intro"><h2><AnimatedWords text={story.promise}/></h2><p>{story.intro}</p></div><div className="capability-panels">{story.features.map((feature,i)=><CapabilityPanel key={feature.title} {...feature} index={i} service={index} href={projectLink(destinations[index]?.[i]&&destinations[index][i]!==slug?specialtyPath(destinations[index][i]!):enquiry)}/>)}</div></section>
+    {related.length>0&&<section className="section specialist-directory"><div><h2><AnimatedWords text="Find your focus."/></h2><p>Explore the services in more detail.</p></div><div>{related.map(item=><a className="specialist-link pixel-target" href={projectLink(specialtyPath(item.slug))} key={item.slug}><h3>{item.title}</h3><ArrowUpRight size={22}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>}
     <UseCaseStage story={story}/><ServiceProcess story={story}/>
     <div className="service-tool-tape" aria-label="Areas and tools considered for the project"><div>{[0,1].map(copy=><div key={copy} aria-hidden={copy===1?true:undefined}>{story.tools.map(tool=><span key={tool}>{tool}<i/></span>)}</div>)}</div></div>
     <section className="section service-selected-work"><div className="section-intro"><h2><AnimatedWords text="See the possibilities."/></h2><a className="text-link" href="/portfolio/">Explore all work <ArrowUpRight size={20}/></a></div><p className="selected-work-note">Selected project work and original concepts.</p>{index===4&&<AnimationPortfolio/>}<div className="related-project-grid">{(index===2?[12,13]:index===5?[14,15]:index===6?[16,17]:index===1?[10,11]:story.projects.slice(0,2)).map(i=><PortfolioCard key={i} index={i}/>)}</div></section>
@@ -126,11 +130,12 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
 }
 
 export function SpecialtyPage({index,ready}:{index:number;ready:boolean}) {
+  const projectLink=useProjectLink();
   const item=specialties[index],parent=services[item.parent];
   const offering=offerings.find(entry=>entry.slug===item.slug);
   const enquiry=offering?offeringContact(offering):contactPath(parent.id);
-  return <><section className="section specialty-hero"><nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/services/">Services</a><span>/</span><a href={`/services/${parent.id}/`}>{parent.title}</a><span>/</span><span aria-current="page">{item.title}</span></nav><h1><AnimatedWords text={item.title} play={ready}/><span className="blue-word">.</span></h1><div className="service-hero-grid"><p className="inner-lede">{item.intro}</p><PhysicsLink href={enquiry} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div><div className="specialty-cover">{item.slug==='motion-graphics'?<MotionFilm compact/>:item.slug==='3d-product-animation'?<MotionFilm compact film="product"/>:<ProjectImage index={item.project} eager wide/>}</div></section>
+  return <><section className="section specialty-hero"><nav className="breadcrumbs" aria-label="Breadcrumb"><a href={projectLink("/services/")}>Services</a><span>/</span><a href={projectLink(`/services/${parent.id}/`)}>{parent.title}</a><span>/</span><span aria-current="page">{item.title}</span></nav><h1><AnimatedWords text={item.title} play={ready}/><span className="blue-word">.</span></h1><div className="service-hero-grid"><p className="inner-lede">{item.intro}</p><PhysicsLink href={projectLink(enquiry)} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div><div className="specialty-cover">{item.slug==='motion-graphics'?<MotionFilm compact/>:item.slug==='3d-product-animation'?<MotionFilm compact film="product"/>:<ProjectImage index={item.project} eager wide/>}</div></section>
     {item.slug === 'workflow-automation' && <WorkflowWorksheet/>}
     <section className="section specialty-focus"><div><h2><AnimatedWords text={item.first}/><br/><span className="soft-word"><AnimatedWords text={item.second}/></span></h2><p>{item.detail}</p></div><ul>{item.focus.map(t=><li key={t}><Check size={20}/><span>{t}</span></li>)}</ul></section>
-    <ServiceExperience index={item.parent} slug={item.slug}/><section className="section page-invitation"><h2><AnimatedWords text="Ready to begin?"/><br/><span className="soft-word"><AnimatedWords text="Let’s shape the idea."/></span></h2><PhysicsLink className="pill-button dark" href={enquiry}>Create your project brief <ArrowUpRight size={20}/></PhysicsLink></section></>;
+    <ServiceExperience index={item.parent} slug={item.slug}/><section className="section page-invitation"><h2><AnimatedWords text="Ready to begin?"/><br/><span className="soft-word"><AnimatedWords text="Let’s shape the idea."/></span></h2><PhysicsLink className="pill-button dark" href={projectLink(enquiry)}>Create your project brief <ArrowUpRight size={20}/></PhysicsLink></section></>;
 }

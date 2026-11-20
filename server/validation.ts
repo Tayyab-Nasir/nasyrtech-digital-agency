@@ -5,6 +5,35 @@ import { catalogBySlug } from './catalog';
 export class HttpError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
+export async function bodyJSON(request: Request, maxBytes = 24000): Promise<unknown> {
+  if (!request.headers.get('Content-Type')?.startsWith('application/json')) throw new HttpError(415, 'invalid_content_type', 'Please send a valid request.');
+  const tooLarge = () => new HttpError(413, 'request_too_large', 'Please shorten your message.');
+  if (Number(request.headers.get('Content-Length') || 0) > maxBytes) throw tooLarge();
+  if (!request.body) throw new HttpError(400, 'invalid_json', 'Please send a valid request.');
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = '';
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel();
+        throw tooLarge();
+      }
+      text += decoder.decode(value, {stream: true});
+    }
+    return JSON.parse(text + decoder.decode());
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, 'invalid_json', 'Please send a valid request.');
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export function textField(value: unknown, name: string, min: number, max: number) {
   if (typeof value !== 'string' || value.trim().length < min || value.trim().length > max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) throw new HttpError(400, 'invalid_input', `Please check ${name}.`);
   return value.trim();

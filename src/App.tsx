@@ -1,3 +1,4 @@
+import { ProjectLinkContext, usePageProjectLink } from './project-market-links';
 import { decodeFragment } from './navigation-state';
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from 'react';
@@ -7,6 +8,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RollingLink, initialMotion, MotionExperience, ReadingProgress, rememberMotion } from "./MotionExperience";
 import { BrandLogo } from "./BrandLogo";
 import BrandIntro, { shouldShowIntro } from './BrandIntro';
+import { AnalyticsInvite, SiteAnalytics } from './SiteAnalytics';
+import { countablePage, worksheetPath } from '../shared/site-analytics';
 import StudioFooter from "./StudioFooter";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 import { navigation, origin, resolvePage } from "./routes";
@@ -18,9 +21,9 @@ gsap.registerPlugin(ScrollTrigger);
 export type PageContentProps = { page: Page; ready: boolean; intro: boolean; motion: boolean; toggleMotion: () => void };
 export default function App({ path = typeof window === "undefined" ? "/" : window.location.pathname, content: PageContent }: { path?: string; content: ComponentType<PageContentProps> }) {
   const page = resolvePage(path);
+  const projectLink = usePageProjectLink(page);
   const isHome = page.kind === "home";
   const root = useRef<HTMLDivElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   // Match the pre-rendered document first; attach behavior without replacing it.
   const [motion, setMotion] = useState(false);
@@ -74,40 +77,28 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
     return () => { observer?.disconnect(); context.revert(); };
   }, [motion, intro, isHome]);
 
-  return <MotionExperience enabled={motion} suspended={intro}>
+  return <SiteAnalytics page={page.path}><ProjectLinkContext.Provider value={projectLink}><MotionExperience enabled={motion} suspended={intro}>
     {intro && <BrandIntro onComplete={() => setIntro(false)} />}
     <div ref={root} className={isHome ? undefined : "inner-shell"} data-motion={motion ? "on" : "off"} inert={intro} aria-hidden={intro || undefined}>
       <ReadingProgress />
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header" id="top">
         <a className="wordmark" href="/" aria-label="NasyrTech home"><BrandLogo tone={isHome ? "original" : "blue"} animated /></a>
-        <nav aria-label="Main navigation">{navigation.map(item => <RollingLink key={item.href} className="text-link" href={item.href} aria-current={page.path.startsWith(item.href) ? "page" : undefined}>{item.label}</RollingLink>)}</nav>
-        <PhysicsLink className="nav-cta" href="/contact/"><span className="accent-dot" /> Let's talk <ArrowUpRight size={18} /></PhysicsLink>
+        <nav aria-label="Main navigation">{navigation.map(item => <RollingLink key={item.href} className="text-link" href={projectLink(item.href)} aria-current={page.path.startsWith(item.href) ? "page" : undefined}>{item.label}</RollingLink>)}</nav>
+        <PhysicsLink className="nav-cta" href={projectLink("/contact/")}><span className="accent-dot" /> Let's talk <ArrowUpRight size={18} /></PhysicsLink>
         <PhysicsButton className="menu-trigger icon-button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="site-menu" onClick={() => menu.current?.showModal()}><List size={23} /></PhysicsButton>
       </header>
       <main id="main">
         <PageContent page={page} ready={!intro} intro={intro} motion={motion} toggleMotion={toggleMotion}/>
       </main>
-      <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} onPrivacy={() => dialog.current?.showModal()} />
+      {countablePage(page.path) && page.path !== worksheetPath && <AnalyticsInvite/>}
+      <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} />
       <AssistantLauncher ready={!intro}/>
-      <dialog className="detail-dialog" ref={dialog} aria-labelledby="privacy-title" onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-        <div className="dialog-inner">
-          <PhysicsButton autoFocus className="dialog-close icon-button" onClick={() => dialog.current?.close()} aria-label="Close details"><X size={23} /></PhysicsButton>
-          <h2 id="privacy-title">Your privacy</h2><span className="dialog-tag">Website information</span>
-          <div className="dialog-body">
-            <p>When AI replies are enabled, the studio assistant may send your messages to OpenRouter and its model providers, Groq when configured as a fallback, or OpenAI if selected, to explain NasyrTech services and packages. Avoid sending passwords, payment details or sensitive information. An essential chat-session cookie protects requests. When available, a hash of the connection address is temporarily stored to limit abuse. A short conversation and, when needed, a pending booking reference and time may be kept in this tab's session storage; New conversation clears the chat history. An unresolved booking marker is retained to help prevent duplicate bookings until it is resolved, expires, or you remove the request.</p>
-            <p>Contact details are saved for team follow-up when you review and submit the assistant or contact-page enquiry form with consent. With your agreement, your enquiry details and an acknowledgement may be sent by email through Zoho Mail, using Supabase to securely connect the website to Zoho. A preferred meeting time is a request awaiting confirmation; calendar invitations require a connected business calendar. You can download your assistant request or remove it during the same chat session.</p>
-            <p>Your motion preference stays in your browser. The short logo introduction appears once per browser session on the homepage and can be replayed from the footer. We do not use analytics on this site.</p>
-            <p>The portfolio includes NasyrTech client projects, our studio identity and clearly labeled original concept studies. Project pages show relevant artwork and website previews.</p>
-            <p>Our project and brand imagery includes original AI-generated concept artwork. The hero and footer use optimized, locally served copies of the supplied films. Client films and live website views load their external providers only when requested. For privacy questions, email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a>.</p>
-          </div>
-        </div>
-      </dialog>
       <dialog id="site-menu" className="menu-dialog" ref={menu} aria-label="Navigation">
         <div className="menu-header"><a className="wordmark" href="/" aria-label="NasyrTech home"><BrandLogo tone="blue" animated /></a><PhysicsButton className="icon-button" autoFocus onClick={() => menu.current?.close()} aria-label="Close navigation"><X size={28} /></PhysicsButton></div>
-        <nav aria-label="All pages">{[{label:"Home",href:"/"},...navigation,{label:"Locations",href:"/locations/"},{label:"Contact us",href:"/contact/"}].map(item => <RollingLink key={item.href} href={item.href} aria-current={page.path === item.href ? "page" : undefined} onClick={() => menu.current?.close()}>{item.label}</RollingLink>)}</nav>
+        <nav aria-label="All pages">{[{label:"Home",href:"/"},...navigation,{label:"Locations",href:"/locations/"},{label:"Contact us",href:"/contact/"}].map(item => <RollingLink key={item.href} href={projectLink(item.href)} aria-current={page.path === item.href ? "page" : undefined} onClick={() => menu.current?.close()}>{item.label}</RollingLink>)}</nav>
         <p>Ideas made extraordinary.</p>
       </dialog>
     </div>
-  </MotionExperience>;
+  </MotionExperience></ProjectLinkContext.Provider></SiteAnalytics>;
 }

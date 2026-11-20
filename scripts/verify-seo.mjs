@@ -28,7 +28,7 @@ console.log("SEO output verified: one H1/canonical, 7 readable service sections,
 
 const routes = JSON.parse(await readFile("dist/client/route-manifest.json", "utf8"));
 const marketRoutes = routes.filter(route => route.kind === 'market');
-assert.equal(routes.length - marketRoutes.length, 125, "Keep the existing site and both directories.");
+assert.equal(routes.length - marketRoutes.length, 126, "Keep the existing site, the privacy notice and both directories.");
 assert.equal(marketRoutes.length, 41);
 for (const slug of ['toronto', 'vancouver', 'new-york', 'sheridan', 'san-francisco', 'los-angeles', 'austin', 'washington-dc', 'chicago', 'boston', 'seattle', 'dallas', 'houston', 'denver', 'miami', 'dubai', 'london', 'sydney']) {
   assert(marketRoutes.some(route => route.path === `/service-areas/${slug}/`), `Missing city guide: ${slug}`);
@@ -37,6 +37,10 @@ const torontoPath = '/services/explainer-videos-toronto/';
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/client/index.html" : `dist/client${route.path}index.html`, "utf8")])));
 assert(!pageHtml.has(torontoPath), 'Removed Toronto explainer page must not be in the route manifest.');
 await assert.rejects(access(`dist/client${torontoPath}index.html`), { code: 'ENOENT' });
+const privacyNotice = pageHtml.get('/privacy/');
+for (const id of ['analytics', 'worksheet', 'enquiries', 'assistant', 'site-storage', 'privacy-contact']) {
+  assert(privacyNotice?.includes('id="' + id + '"'), 'Privacy section: ' + id);
+}
 const servicesIndex = pageHtml.get('/services/');
 assert(!servicesIndex.includes('Find your') && !servicesIndex.includes('next direction.'), 'Removed services directory must not return.');
 assert.equal((servicesIndex.match(/data-service-family=/g) || []).length, 7, 'All seven service families must appear in the bento index.');
@@ -53,7 +57,11 @@ for (const route of routes) {
   assert(title && !titles.has(title), `${route.path}: unique title`);
   titles.add(title);
   assert(!document.includes('<div id="root"></div>'), `${route.path}: readable initial content`);
-  assert(/<a[^>]*class="lucky-brand"[^>]*href="\/contact\/"/.test(document), `${route.path}: footer brand cube must link to Contact`);
+  assert(document.includes('href="/privacy/">Privacy &amp; analytics</a>'), route.path + ': privacy notice in footer');
+  assert(!document.includes('We do not use analytics on this site.'), route.path + ': current analytics notice');
+  const footerEnquiry = document.match(/<a[^>]*class="lucky-brand"[^>]*href="([^"]+)"/)?.[1];
+  const cityContext = route.kind === 'market' ? '?market=' + route.path.split('/')[2] : '';
+  assert.equal(footerEnquiry, '/contact/' + cityContext, `${route.path}: footer enquiry context`);
   const ids = [...document.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, `${route.path}: unique element IDs`);
   for (const match of document.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(match[1]);
@@ -76,6 +84,12 @@ const serviceSitemap = await readFile("dist/client/service-areas-sitemap.xml", "
 assert.deepEqual([...serviceSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname).sort(),
   ['/service-areas/', ...marketRoutes.map(route => route.path)].sort());
 const catalogSitemap = await readFile("dist/client/services-sitemap.xml", "utf8");
+for (const document of [sitemap, serviceSitemap, catalogSitemap]) {
+  for (const match of document.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    const url = new URL(match[1]);
+    assert(!url.search && !url.hash, 'Sitemap entries must be canonical pages: ' + url);
+  }
+}
 assert.deepEqual([...catalogSitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname).sort(),
   routes.filter(route => route.path.startsWith('/services/')).map(route => route.path).sort());
 for (const path of ['/services/animated-explainer-videos/', '/services/inventory-automation/', '/services/websites-ecommerce/']) {
@@ -258,7 +272,8 @@ for (const {path} of marketRoutes) {
     assert(body.includes(`id="${id}"`), `${path}: ${id} section`);
     const brief = links.find(link => link.pathname === '/contact/' && link.searchParams.get('service') === family && link.searchParams.get('market') === slug && link.hash === '#project-brief');
     const offering = brief?.searchParams.get('offering');
-    assert(offering && links.some(link => link.pathname === `/services/${offering}/`), `${path}: ${id} enquiry and offering`);
+    assert(offering && links.some(link => link.pathname === `/services/${offering}/` && link.searchParams.get('market') === slug),
+      `${path}: ${id} named detail link keeps the selected city and offering`);
     assert(links.some(link => link.pathname === '/pricing/' && link.searchParams.get('service') === offering && link.searchParams.get('market') === slug), `${path}: ${id} pricing keeps city and offering`);
   }
   assert(/<h3\b[^>]*>[^<]+\?<\/h3>\s*<p>[^<]+<\/p>/.test(body), `${path}: visible buyer question and answer`);

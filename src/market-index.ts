@@ -112,7 +112,8 @@ export const markets: Market[] = [
 export const marketPath = (slug: string) => '/service-areas/' + slug + '/';
 
 export function requestedMarket(query: URLSearchParams) {
-  return markets.find(market => market.slug === query.get('market'));
+  const slug = query.get('market');
+  return slug ? markets.find(market => market.slug === slug) : undefined;
 }
 
 export function withProjectMarket(path: string, market?: Market) {

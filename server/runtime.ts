@@ -11,7 +11,7 @@ import type { NotificationSettings } from './notifications';
 import { deliverRequestNotification, dispatchRequestNotifications, requestQueueStatements } from './request-notifications';
 import { recoverPendingNotifications } from './notification-sweep';
 import type { ProviderEnv } from './provider';
-import { HttpError, specialists, validateChat, validateLead } from './validation';
+import { bodyJSON, HttpError, specialists, validateChat, validateLead } from './validation';
 import { catalog, catalogBySlug, specialistFor } from './catalog';
 import { saveLeadQualification } from './lead-qualification';
 
@@ -54,18 +54,6 @@ async function requireSession(request: Request, env: AssistantEnv, now: number) 
   const session = await getSession(request, env, now);
   if (!session || request.headers.get('X-Assistant-CSRF') !== session.csrf) throw new HttpError(401,'session_expired','Your chat session expired. Please reopen the assistant and try again.');
   return session;
-}
-async function bodyJSON(request: Request) {
-  if (!request.headers.get('Content-Type')?.startsWith('application/json')) throw new HttpError(415,'invalid_content_type','Please send a valid request.');
-  if (Number(request.headers.get('Content-Length') || 0) > 24000) throw new HttpError(413,'request_too_large','Please shorten your message.');
-  if (!request.body) throw new HttpError(400,'invalid_json','Please send a valid request.');
-  const reader = request.body.getReader();
-  const parts: Uint8Array[] = []; let bytes = 0;
-  try {
-    while (true) { const {value, done} = await reader.read(); if (done) break; bytes += value.byteLength; if (bytes>24000) { await reader.cancel(); throw new HttpError(413,'request_too_large','Please shorten your message.'); } parts.push(value); }
-    const joined = new Uint8Array(bytes); let offset=0; for (const part of parts) {joined.set(part,offset); offset+=part.byteLength;}
-    return JSON.parse(new TextDecoder().decode(joined)) as unknown;
-  } catch (error) { if (error instanceof HttpError) throw error; throw new HttpError(400,'invalid_json','Please send a valid request.'); }
 }
 function receipt(id: string, status: string): LeadReceipt {
   return {reference:`NT-${id}`, status:status==='meeting_requested'?'meeting_requested':'received',

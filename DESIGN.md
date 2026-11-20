@@ -373,7 +373,7 @@ Exact shadow and motion values live in the sidecar.
 
 ## Shapes
 
-Service photographs, study tiles, their white information plates and their small action controls have sharp corners. The diagonal reveal uses a 12-by-8 field of square cells; small royal-blue squares echo this geometry. Pills identify actions and selectable choices; service item lists are plain, unboxed text. Circular controls contain SVG icons. The privacy dialog retains its recorded radius; project details use full pages. The pinned extension adds gently rounded process cards (16px), paired footer cards (28px), a white footer action plate (18px), and the logo cube (20px, reducing to 18px on phones). Fine one-pixel rules separate lists and underline inputs.
+Service photographs, study tiles, their white information plates and their small action controls have sharp corners. The diagonal reveal uses a 12-by-8 field of square cells; small royal-blue squares echo this geometry. Pills identify actions and selectable choices; service item lists are plain, unboxed text. Circular controls contain SVG icons. Privacy and project details have dedicated pages. The pinned extension adds gently rounded process cards (16px), paired footer cards (28px), a white footer action plate (18px), and the logo cube (20px, reducing to 18px on phones). Fine one-pixel rules separate lists and underline inputs.
 
 Inner-service capability links and selectable process steps share the service-panel radius. Their flat pale fill reuses Footer Paper; Royal Blue identifies the lead capability and selected process step. Portfolio-index media remains sharp, with a circular arrow control and an unboxed caption below it.
 
@@ -469,7 +469,7 @@ Keep mouse pointers out of motion graphics. When recording a screen, disable cur
 
 ### Inner-page navigation and collections
 
-The inner header is an in-flow paper navigation with royal-blue branding, dark text and active-page emphasis. Native links connect indexes, details, related services and calls to action. Portfolio filters the existing concept grid by discipline. Service project links preselect their category on Contact. Contact preserves the local brief download and FAQ; nothing is sent or stored. Project details use pages, while privacy and navigation retain dialogs.
+The inner header is an in-flow paper navigation with royal-blue branding, dark text and active-page emphasis. Native links connect indexes, details, related services and calls to action. Portfolio filters the existing concept grid by discipline. Service project links preselect their category on Contact. Contact offers a local brief download and a consent-based enquiry form. The privacy notice has its own page with optional analytics controls. The mobile navigation uses a dialog.
 
 ### Portfolio media and motion study
 

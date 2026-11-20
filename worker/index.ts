@@ -9,11 +9,13 @@ import { zohoRelayTransport } from '../server/zoho-relay-transport';
 import type { ZohoMailEnv } from '../server/zoho-mail-integration';
 import { inboxHtml } from '../server/inbox-html';
 import { campaignName, campaignSources } from '../shared/workflow-campaign';
+import { recordSiteCount } from '../server/site-analytics';
 
 export default {
   async fetch(request: Request, env: AssistantEnv & GoogleCalendarEnv & GmailEnv & ZohoMailEnv, ctx: ExecutionContext) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path === '/api/site-count') return recordSiteCount(request, env.DB);
     const worksheetPath = path.match(/^\/first-workflow(?:\/([a-z]+))?\/?$/);
     const worksheetSource = worksheetPath && campaignSources.find(source => source === worksheetPath[1] || (source === 'instagram' && worksheetPath[1] === 'ig'));
     if (worksheetPath && (!worksheetPath[1] || worksheetSource)) {

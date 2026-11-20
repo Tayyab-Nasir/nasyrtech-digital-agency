@@ -69,6 +69,36 @@ try{
     for(const statement of sql.split('--> statement-breakpoint').map(item=>item.trim()).filter(Boolean))
       await db.prepare(statement).run();
   }
+  // Exercise the public counter with real D1 before the independent lead and booking checks.
+  const countUrl = 'https://nasyrtech.test/api/site-count';
+  const sample = {consent: true, event: 'worksheet_open', page: '/services/workflow-automation/', channel: 'linkedin'};
+  const count = (fields, headers = {}) => mf.dispatchFetch(countUrl, {
+    method: 'POST', headers: {Origin: 'https://nasyrtech.test', 'Content-Type': 'application/json', ...headers},
+    body: JSON.stringify({...sample, ...fields}),
+  });
+  const dailyRows = () => db.prepare('SELECT day, page, event, channel, total FROM site_daily_counts ORDER BY event').all();
+  assert.equal((await mf.dispatchFetch(countUrl)).status, 405);
+  for (const [fields, headers, status] of [
+    [{consent: false}, {}, 204], [{}, {'Sec-GPC': '1'}, 204], [{}, {DNT: '1'}, 204],
+    [{}, {Origin: 'https://other.example.test'}, 403], [{}, {'Sec-Fetch-Site': 'cross-site'}, 403],
+    [{event: 'other'}, {}, 400], [{channel: 'unknown'}, {}, 400], [{extra: 'a'.repeat(400)}, {}, 413],
+    [{page: '/services/workflow-automation/?draft=private'}, {}, 400], [{answer: 'worksheet input'}, {}, 400],
+    [{event: 'page_open', page: '/privacy/'}, {}, 400], [{page: '/about/'}, {}, 400],
+    [{event: 'page_open', page: '/about/', channel: 'linkedin'}, {}, 400],
+  ]) assert.equal((await count(fields, headers)).status, status);
+  assert.deepEqual((await dailyRows()).results, []);
+  await db.prepare("INSERT INTO site_daily_counts VALUES (date('now', '-90 days'), '/', 'page_open', 'untagged', 1)").run();
+  for (const fields of [{}, {}, {event: 'worksheet_download'}, {event: 'worksheet_brief_start'},
+    {event: 'page_open', page: '/service-areas/toronto/', channel: 'untagged'}]) assert.equal((await count(fields)).status, 204);
+  const counted = (await dailyRows()).results;
+  assert.deepEqual(counted.map(row => [row.event, row.total]), [
+    ['page_open', 1], ['worksheet_brief_start', 1], ['worksheet_download', 1], ['worksheet_open', 2],
+  ]);
+  assert(counted.every(row => row.day === new Date().toISOString().slice(0, 10)));
+  assert.deepEqual((await db.prepare('PRAGMA table_info(site_daily_counts)').all()).results.map(row => row.name),
+    ['day', 'page', 'event', 'channel', 'total']);
+  console.log('PASS: opt-in daily totals increment atomically and omit private input, blocked requests and expired dates.');
+
   const config=await mf.dispatchFetch('https://nasyrtech.test/api/assistant/config');
   assert.equal(config.status,200);
   const cookie=config.headers.get('set-cookie').split(';')[0],info=await config.json();
