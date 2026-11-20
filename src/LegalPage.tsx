@@ -21,6 +21,7 @@ const privacySections: LegalSection[] = [
     title: 'Information we collect',
     content: <>
       <p>When you contact us, request a quote, use the studio assistant or ask for a meeting, you may share your name, email address, phone number, company, website, project requirements, preferred service and time zone. You may also provide information in messages or materials you choose to send us.</p>
+      <p>If a city is selected, you can remove it from the enquiry. If you come from a recognised campaign, a separate checkbox lets you include its source with your enquiry. Your project details reach our team when you agree to follow-up and submit the form.</p>
       <p>When you visit the website, our hosting and security providers may receive technical information such as your IP address, browser, device, requested pages and connection details. We use a hashed connection address, when available, to help limit abusive requests.</p>
     </>,
   },
@@ -39,7 +40,7 @@ const privacySections: LegalSection[] = [
       <p>Anonymous usage counts are on by default. Choose <strong>Turn counts off</strong> below to stop counting in this browser. Your choice is saved in this browser and applies across its tabs. Global Privacy Control and Do Not Track turn counting off automatically. You can use the website, download the worksheet and send a project enquiry with counting off.</p>
       <AnalyticsChoices/>
       <p>While counting is on, our own server counts public page opens. On the workflow worksheet we also count when it comes into view, when you request a download and when you choose <strong>Use in my project brief</strong>. We use these totals to improve our service pages and the worksheet. Each action counts at most once per page load. Both legal pages and error pages are excluded.</p>
-      <p>Each total is grouped by UTC date, page path, action and recognised campaign link source, such as LinkedIn. Other visits are grouped as untagged. These totals exclude names, IP addresses, visitor IDs, referring addresses, full URLs, form details and worksheet answers. This counting uses no analytics cookies or third-party pixels.</p>
+      <p>Each total is grouped by UTC date, page path, action and recognised campaign and channel labels, such as the website redesign brief on LinkedIn. Other visits are grouped as untagged. These totals exclude names, IP addresses, visitor IDs, referring addresses, full URLs, form details and worksheet answers. This counting uses no analytics cookies or third-party pixels.</p>
       <p>When our server accepts a count, it clears daily totals older than the latest 90 UTC dates. We may retain grouped summaries in our reports. Google Search Console and Bing Webmaster Tools separately report search impressions and clicks. Social platforms report engagement on our profiles.</p>
     </>,
   },
@@ -48,7 +49,6 @@ const privacySections: LegalSection[] = [
     title: 'Workflow worksheet',
     content: <>
       <p>Your worksheet edits and calculations stay in this tab. Downloading it creates a text file on your device. If you choose <strong>Use in my project brief</strong>, the form can read a summary from this tab for up to one hour. You can edit or remove that summary before you send your enquiry.</p>
-      <p>If a city is selected, you can remove it from the enquiry. A separate checkbox lets you include a recognised campaign link as the source of your enquiry. Your project details reach our team when you agree to follow-up and submit the form.</p>
     </>,
   },
   {

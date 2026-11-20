@@ -11,7 +11,7 @@ import type { LeadInput } from '../shared/assistant';
 import { studioContact } from '../shared/studio-locations';
 import { removeRequestedMarket, useRequestedMarket } from './project-market-links';
 import { loadContactConfig, submitContactRequest } from './contact-request';
-import { campaignName, workflowCampaignSource, type CampaignSource } from '../shared/workflow-campaign';
+import { campaignBriefLine, campaignName, campaignSourceFor, redesignCampaign, type CampaignTag } from '../shared/workflow-campaign';
 import { requestedWorksheet } from './workflow-worksheet';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
@@ -26,13 +26,18 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const market = useRequestedMarket();
-  const [campaign, setCampaign] = useState<CampaignSource>();
+  const [campaign, setCampaign] = useState<CampaignTag>();
   const [includeCampaign, setIncludeCampaign] = useState(true);
   const messageField = useRef<HTMLTextAreaElement>(null);
+  const selectedPackage = packageRequest && selectedServices.includes(services[packageRequest.item.parent].title) ? packageRequest : null;
+  const enquiryCampaign = selectedPackage ? campaign : undefined;
   useEffect(() => {
     const query = new URLSearchParams(window.location.search), item = offerings.find(o => o.slug === query.get('offering'));
+    const name = item?.slug === redesignCampaign.offering ? redesignCampaign.name
+      : item?.slug === 'workflow-automation' ? campaignName : undefined;
+    const source = name && campaignSourceFor(query, name);
+    if (name && source) setCampaign({name, source});
     if (item?.slug === 'workflow-automation') {
-      setCampaign(workflowCampaignSource(query));
       const worksheet = requestedWorksheet(query);
       if (worksheet && messageField.current && !messageField.current.value) {
         messageField.current.value = worksheet;
@@ -60,14 +65,14 @@ export default function ContactSection({ standalone = false, ready = true }: { s
       return;
     }
     const form = new FormData(event.currentTarget);
-    const selectedPackage = packageRequest && selectedServices.includes(services[packageRequest.item.parent].title) ? packageRequest : null;
+    const campaignLine = enquiryCampaign && includeCampaign ? '\n' + campaignBriefLine(enquiryCampaign) : '';
     const values = {
       firstName:String(form.get('firstName') || ''), lastName:String(form.get('lastName') || ''),
       email:String(form.get('email') || ''), phone:String(form.get('phone') || ''),
       company:String(form.get('company') || ''), website:'',
       offering:selectedPackage?.item.slug || '', plan:selectedPackage?.plan?.name || '',
       specialist:'consultant' as const,
-      brief:`${market ? 'Project market: ' + market.city + ', ' + market.country + '\n' : ''}Services: ${selectedServices.join(', ')}\nBudget: ${form.get('budget')}${campaign && includeCampaign ? '\nCampaign link: ' + campaignName + ' / ' + campaign : ''}\n\n${form.get('message')}`,
+      brief:`${market ? 'Project market: ' + market.city + ', ' + market.country + '\n' : ''}Services: ${selectedServices.join(', ')}\nBudget: ${form.get('budget')}${campaignLine}\n\n${form.get('message')}`,
       timezone:'UTC', preferredTime:'', preferredInstant:null,
       consent:form.get('consent') === 'on', calendarConsent:false,
       emailConsent:emailAvailable && form.get('emailConsent') === 'on', websiteTrap:'',
@@ -128,7 +133,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                   <span>Project market <strong>{market.city}, {market.country}</strong></span>
                   <button type="button" onClick={removeRequestedMarket} aria-label="Remove project market">Remove</button>
                 </div>}
-                {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{packageRequest.item.title}</strong>{packageRequest.plan?<><p>{packageRequest.plan.name} / {priceSummary(packageRequest.plan)}</p><p>{packageRequest.plan.summary}</p><small>No payment is taken. This package will be included in your enquiry.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
+                {selectedPackage&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{selectedPackage.item.title}</strong>{selectedPackage.plan?<><p>{selectedPackage.plan.name} / {priceSummary(selectedPackage.plan)}</p><p>{selectedPackage.plan.summary}</p><small>No payment is taken. This package will be included in your enquiry.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
                 <div className="field-grid">
                   <label>
                     First name
@@ -232,7 +237,10 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                     maxLength={2000}
                   />
                 </label>
-                {campaign && <label className="contact-consent"><input type="checkbox" checked={includeCampaign} onChange={event => setIncludeCampaign(event.target.checked)}/> <span>Include the {campaign} worksheet link as the source of this enquiry.</span></label>}
+                {enquiryCampaign && <label className="contact-consent">
+                  <input type="checkbox" checked={includeCampaign} onChange={event => setIncludeCampaign(event.target.checked)}/>
+                  <span>Include the {enquiryCampaign.name === redesignCampaign.name ? 'website redesign' : 'worksheet'} link from {enquiryCampaign.source} as the source of this enquiry.</span>
+                </label>}
                 <label className="contact-consent"><input type="checkbox" name="consent" required /> <span>I agree to send my details to NasyrTech for a project follow-up.</span></label>
                 {emailAvailable && <label className="contact-consent"><input type="checkbox" name="emailConsent" required /> <span>I agree to receive an email acknowledgement and have my enquiry details sent to the NasyrTech team by email.</span></label>}
                 <p className="contact-privacy">Read our <a href="/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy<span className="sr-only"> (opens in a new tab)</span></a>.</p>

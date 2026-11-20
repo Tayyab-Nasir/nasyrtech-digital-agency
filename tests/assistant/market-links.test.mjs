@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { analyticsChannelFor } from '../../shared/site-analytics.ts';
 import { requestedMarket } from '../../src/market-index.ts';
 import { projectLinkFor } from '../../src/project-market-links.ts';
 import { offerings, offeringContact, offeringPath, pricingPath } from '../../src/service-offerings.ts';
@@ -31,6 +32,39 @@ test('city context is opt-in, independent of untrusted query values and limited 
     assert.equal(projectLinkFor('/pricing/#packages', requestedMarket(new URLSearchParams(source))), '/pricing/#packages');
   }
   assert.equal(projectLinkFor('/contact/?market=toronto#project-brief', singapore), '/contact/?market=singapore#project-brief');
+});
+
+test('the redesign campaign keeps its source, city and exact package on the website design journey', () => {
+  const market = requestedMarket(new URLSearchParams('market=toronto'));
+  const item = offerings.find(offer => offer.slug === 'website-design');
+  const family = services[item.parent].id;
+  const landing = offeringPath(item);
+  const checkLink = (path, currentPath) => {
+    const url = new URL(projectLinkFor(path, market, currentPath, 'linkedin'), 'https://www.example.test');
+    assert.equal(url.searchParams.get('market'), 'toronto');
+    assert.equal(url.searchParams.get('utm_source'), 'linkedin');
+    assert.equal(url.searchParams.get('utm_medium'), 'organic_social');
+    assert.equal(url.searchParams.get('utm_campaign'), 'website_redesign_brief');
+    return url;
+  };
+  const pricing = checkLink(pricingPath(family, item.slug), landing);
+  assert.equal(pricing.searchParams.get('service'), 'website-design');
+  assert.equal(pricing.hash, '#packages');
+  const contact = checkLink(offeringContact(item, 'Complete'), pricing.pathname);
+  assert.equal(contact.searchParams.get('offering'), 'website-design');
+  assert.equal(contact.searchParams.get('package'), 'Complete');
+  assert.equal(contact.hash, '#project-brief');
+  assert.equal(analyticsChannelFor(landing, contact.searchParams), 'website_redesign_brief:linkedin');
+  assert.equal(analyticsChannelFor(contact.pathname, contact.searchParams), 'website_redesign_brief:linkedin');
+  assert.equal(analyticsChannelFor(pricing.pathname, pricing.searchParams), 'untagged');
+  for (const [field, value] of [['offering', 'workflow-automation'], ['utm_source', 'unknown'], ['utm_medium', 'paid_social'], ['utm_campaign', 'first-workflow']]) {
+    const query = new URLSearchParams(contact.searchParams);
+    query.set(field, value);
+    assert.equal(analyticsChannelFor(contact.pathname, query), field === 'utm_campaign' ? 'linkedin' : 'untagged');
+  }
+  assert.equal(projectLinkFor('/contact/?offering=workflow-automation', market, landing, 'linkedin'),
+    '/contact/?offering=workflow-automation&market=toronto');
+  assert.equal(projectLinkFor('/contact/#faq', market, '/contact/', 'linkedin'), '#faq');
 });
 
 test('a guide’s case study, portfolio and contact links keep the current city and clean canonical routes', () => {

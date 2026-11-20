@@ -1279,6 +1279,27 @@ test('review ignores campaign mentions in freeform text, malformed headers and o
   }
 });
 
+test('a qualified website design enquiry can retain the redesign campaign source from its form header', async t => {
+  const {visitor, submit, save, rows} = await qualificationFixture(t);
+  const market = 'Project market: Toronto, Canada';
+  const budget = 'Budget: Not sure yet';
+  const marker = 'Campaign link: website_redesign_brief / youtube';
+  const notes = 'This is a synthetic project brief.';
+  const header = [market, 'Services: Websites & e-commerce', budget];
+  const reference = await submit([...header, marker, '', notes].join('\n'), 'website-design');
+  assert.equal((await save(reference, 'qualified')).status, 200);
+  assert.equal(rows()[0].campaign_source, 'youtube');
+  assert.equal(rows()[0].offering_slug, 'website-design');
+  assert.equal(rows()[0].market_slug, 'toronto');
+  const id = reference.slice(3);
+  visitor.db.prepare('UPDATE assistant_leads SET brief=? WHERE id=?').run([...header, '', notes, marker].join('\n'), id);
+  assert.equal((await save(reference, 'qualified')).status, 200);
+  assert.equal(rows()[0].campaign_source, null);
+  visitor.db.prepare('UPDATE assistant_leads SET offering=?, brief=? WHERE id=?').run('logo-design', [...header, marker, '', notes].join('\n'), id);
+  assert.equal((await save(reference, 'qualified')).status, 200);
+  assert.equal(rows()[0].campaign_source, null);
+});
+
 test('0008 and 0009 keep old reviews readable and a subsequent review fills the original services and tagged path', async t => {
   const {visitor, submit, save, rows, inbox} = await qualificationFixture(t, 7);
   const reference = await submit('Services: Digital marketing\nBudget: undecided\nCampaign link: first-workflow / facebook\n\nA synthetic request.', 'email-marketing');

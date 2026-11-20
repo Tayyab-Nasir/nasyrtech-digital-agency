@@ -1,4 +1,4 @@
-import { campaignName, campaignSources } from '../shared/workflow-campaign';
+import { campaignBriefLine, campaignName, campaignSources, redesignCampaign } from '../shared/workflow-campaign';
 import { services } from '../src/content';
 import { markets } from '../src/market-index';
 import { catalog } from './catalog';
@@ -10,9 +10,10 @@ const marketHeaders = JSON.stringify(Object.fromEntries(
 ));
 const familyTitles = JSON.stringify(Object.fromEntries(services.map(({ id, title }) => [id, title])));
 const offeringFamilies = JSON.stringify(Object.fromEntries(catalog.map(({ slug, family }) => [slug, family])));
-const campaignHeaders = JSON.stringify(Object.fromEntries(
-  campaignSources.map(source => [source, 'Campaign link: ' + campaignName + ' / ' + source]),
-));
+const campaignHeaders = JSON.stringify(campaignSources.flatMap(source => [
+  {source, header: campaignBriefLine({name: campaignName, source})},
+  {source, offering: redesignCampaign.offering, header: campaignBriefLine({name: redesignCampaign.name, source})},
+]));
 const referencePattern = /^NT-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 type Qualification = 'unreviewed' | 'qualified' | 'excluded';
 
@@ -50,7 +51,7 @@ export async function saveLeadQualification(db: D1Database, body: unknown, now: 
       (SELECT json_group_array(family.key ORDER BY family.key)
        FROM families AS family
        WHERE family.key = offering.value OR instr(selection.titles, ', ' || family.title || ', ') > 0),
-      offering.key, campaign.key
+      offering.key, json_extract(campaign.value, '$.source')
     FROM selection
     LEFT JOIN json_each(?) AS offering ON offering.key = selection.offering
     LEFT JOIN json_each(?) AS market
@@ -59,7 +60,8 @@ export async function saveLeadQualification(db: D1Database, body: unknown, now: 
       ON (selection.fields = selection.brief OR market.key IS NOT NULL)
       AND EXISTS (SELECT 1 FROM families WHERE instr(selection.titles, ', ' || title || ', ') > 0)
       AND instr(trim(substr(selection.budget_header, 1, instr(selection.budget_header, char(10)) - 1)), 'Budget: ') = 1
-      AND substr(selection.budget_header, instr(selection.budget_header, char(10)) + 1) = campaign.value
+      AND substr(selection.budget_header, instr(selection.budget_header, char(10)) + 1) = json_extract(campaign.value, '$.header')
+      AND (json_extract(campaign.value, '$.offering') IS NULL OR offering.key = json_extract(campaign.value, '$.offering'))
     WHERE true
     ON CONFLICT(lead_id) DO UPDATE SET qualification = excluded.qualification,
       service_families = excluded.service_families, offering_slug = excluded.offering_slug,

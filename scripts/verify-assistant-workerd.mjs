@@ -72,6 +72,7 @@ try{
   // Exercise the public counter with real D1 before the independent lead and booking checks.
   const countUrl = 'https://nasyrtech.test/api/site-count';
   const sample = {event: 'worksheet_open', page: '/services/workflow-automation/', channel: 'linkedin'};
+  const redesignCount = {event: 'page_open', page: '/services/website-design/', channel: 'website_redesign_brief:linkedin'};
   const count = (fields, headers = {}) => mf.dispatchFetch(countUrl, {
     method: 'POST', headers: {Origin: 'https://nasyrtech.test', 'Content-Type': 'application/json', ...headers},
     body: JSON.stringify({...sample, ...fields}),
@@ -86,6 +87,10 @@ try{
     [{event: 'page_open', page: '/privacy-policy/', channel: 'untagged'}, {}, 400],
     [{event: 'page_open', page: '/terms-and-conditions/', channel: 'untagged'}, {}, 400], [{page: '/about/'}, {}, 400],
     [{event: 'page_open', page: '/about/', channel: 'linkedin'}, {}, 400],
+    [{...redesignCount, page: sample.page}, {}, 400],
+    [{...redesignCount, event: 'worksheet_download'}, {}, 400],
+    [{...redesignCount, channel: 'website_redesign_brief:unknown'}, {}, 400],
+    [redesignCount, {'Sec-GPC': '1'}, 204],
   ]) assert.equal((await count(fields, headers)).status, status);
   assert.deepEqual((await dailyRows()).results, []);
   await db.prepare("INSERT INTO site_daily_counts VALUES (date('now', '-90 days'), '/', 'page_open', 'untagged', 1)").run();
@@ -96,6 +101,10 @@ try{
     ['page_open', 1], ['worksheet_brief_start', 1], ['worksheet_download', 1], ['worksheet_open', 2],
   ]);
   assert(counted.every(row => row.day === new Date().toISOString().slice(0, 10)));
+  assert.equal((await count(redesignCount)).status, 204);
+  assert.equal((await count({...redesignCount, page: '/contact/'})).status, 204);
+  const redesign = (await db.prepare('SELECT page, total FROM site_daily_counts WHERE channel=? ORDER BY page').bind(redesignCount.channel).all()).results;
+  assert.deepEqual(redesign, [{page: '/contact/', total: 1}, {page: redesignCount.page, total: 1}]);
   assert.deepEqual((await db.prepare('PRAGMA table_info(site_daily_counts)').all()).results.map(row => row.name),
     ['day', 'page', 'event', 'channel', 'total']);
   console.log('PASS: daily totals increment atomically and omit private input, blocked requests and expired dates.');

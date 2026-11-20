@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { countablePage, worksheetPath, type AnalyticsEvent } from '../shared/site-analytics';
-import { workflowCampaignSource } from '../shared/workflow-campaign';
+import { analyticsChannelFor, countablePage, worksheetPath, type AnalyticsEvent } from '../shared/site-analytics';
 import './site-analytics.css';
 
 type Choice = 'loading' | 'on' | 'off' | 'blocked' | 'unavailable';
@@ -60,12 +59,11 @@ export function SiteAnalytics({page, children}: {page: string; children: ReactNo
     if (sent.current.events.has(event)) return;
     if (event !== 'page_open' && page !== worksheetPath) return;
     sent.current.events.add(event);
-    const campaignPage = page === worksheetPath || page === '/contact/';
-    const channel = campaignPage ? workflowCampaignSource(new URLSearchParams(location.search)) : undefined;
+    const channel = analyticsChannelFor(page, new URLSearchParams(location.search));
     void fetch('/api/site-count', {
       method: 'POST', mode: 'same-origin', credentials: 'omit', referrerPolicy: 'no-referrer',
       cache: 'no-store', redirect: 'error', keepalive: true, headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({event, page, channel: channel ?? 'untagged'}),
+      body: JSON.stringify({event, page, channel}),
     }).catch(() => { /* Measurement never blocks the visit, download or enquiry. */ });
   }, [page]);
 
