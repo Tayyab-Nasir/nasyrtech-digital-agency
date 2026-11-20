@@ -8,11 +8,23 @@ import { zohoMailNotifications } from '../server/zoho-mail-integration';
 import { zohoRelayTransport } from '../server/zoho-relay-transport';
 import type { ZohoMailEnv } from '../server/zoho-mail-integration';
 import { inboxHtml } from '../server/inbox-html';
+import { campaignName, campaignSources } from '../shared/workflow-campaign';
 
 export default {
   async fetch(request: Request, env: AssistantEnv & GoogleCalendarEnv & GmailEnv & ZohoMailEnv, ctx: ExecutionContext) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const worksheetPath = path.match(/^\/first-workflow(?:\/([a-z]+))?\/?$/);
+    const worksheetSource = worksheetPath && campaignSources.find(source => source === worksheetPath[1] || (source === 'instagram' && worksheetPath[1] === 'ig'));
+    if (worksheetPath && (!worksheetPath[1] || worksheetSource)) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, {status: 405, headers: {Allow: 'GET, HEAD'}});
+      if (worksheetSource) {
+        url.searchParams.set('utm_campaign', campaignName);
+        url.searchParams.set('utm_medium', 'organic_social');
+        url.searchParams.set('utm_source', worksheetSource);
+      }
+      return new Response(null, {status: 308, headers: {Location: `/services/workflow-automation/${url.search}#time-savings`}});
+    }
     if (path === '/services/explainer-videos-toronto' || path === '/services/explainer-videos-toronto/') {
       return new Response(null, {status: 308, headers: {Location: `/service-areas/toronto/${url.search}#animation`}});
     }

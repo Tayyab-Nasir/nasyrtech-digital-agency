@@ -1,5 +1,6 @@
 import { buyerQuestions } from './buyer-questions';
 import { ServiceMarketExamples } from './ServiceMarketExamples';
+import { WorkflowWorksheet } from './WorkflowWorksheet';
 import { useEffect, useRef, useState } from 'react';
 import { motion as m, useInView, useMotionValue, useScroll, useSpring } from 'framer-motion';
 import { ArrowUpRight, ArrowRight, Play, Pause, Plus, Minus, Check, PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry, Lightbulb, PencilRuler, RocketLaunch, TrendUp } from '@phosphor-icons/react';
@@ -111,7 +112,9 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
   const story=serviceStories[index],related=specialties.filter(s=>s.parent===index&&s.slug!==slug);
   const destinations:Record<number,(string|null)[]>={2:["ui-ux-design",null,"mobile-app-development"],3:[null,"social-media-marketing",null],4:["animated-explainer-videos","3d-product-animation","motion-graphics"],6:["generative-ai-development","ai-chatbots-voice-agents","workflow-automation"]};
   return <>
-    <section className="section service-pricing-link"><PhysicsLink className="pill-button" href={pricingPath(services[index].id,slug)}>Compare service packages <ArrowUpRight size={20}/></PhysicsLink></section>
+    <section className="section service-pricing-link"><PhysicsLink className="pill-button" href={pricingPath(services[index].id,slug)}>Compare service packages <ArrowUpRight size={20}/></PhysicsLink>
+      {!slug && services[index].id === 'ai-automation' && <a className="text-link" href="/services/workflow-automation/#time-savings">Compare workflows in the time-savings worksheet <ArrowUpRight size={18}/></a>}
+    </section>
     <section className="section service-capabilities"><div className="service-story-intro"><h2><AnimatedWords text={story.promise}/></h2><p>{story.intro}</p></div><div className="capability-panels">{story.features.map((feature,i)=><CapabilityPanel key={feature.title} {...feature} index={i} service={index} href={destinations[index]?.[i]&&destinations[index][i]!==slug?specialtyPath(destinations[index][i]!):contactPath(services[index].id)}/>)}</div></section>
     {related.length>0&&<section className="section specialist-directory"><div><h2><AnimatedWords text="Find your focus."/></h2><p>Explore the services in more detail.</p></div><div>{related.map(item=><a className="specialist-link pixel-target" href={specialtyPath(item.slug)} key={item.slug}><h3>{item.title}</h3><ArrowUpRight size={22}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>}
     <UseCaseStage story={story}/><ServiceProcess story={story}/>
@@ -127,6 +130,7 @@ export function SpecialtyPage({index,ready}:{index:number;ready:boolean}) {
   const offering=offerings.find(entry=>entry.slug===item.slug);
   const enquiry=offering?offeringContact(offering):contactPath(parent.id);
   return <><section className="section specialty-hero"><nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/services/">Services</a><span>/</span><a href={`/services/${parent.id}/`}>{parent.title}</a><span>/</span><span aria-current="page">{item.title}</span></nav><h1><AnimatedWords text={item.title} play={ready}/><span className="blue-word">.</span></h1><div className="service-hero-grid"><p className="inner-lede">{item.intro}</p><PhysicsLink href={enquiry} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div><div className="specialty-cover">{item.slug==='motion-graphics'?<MotionFilm compact/>:item.slug==='3d-product-animation'?<MotionFilm compact film="product"/>:<ProjectImage index={item.project} eager wide/>}</div></section>
+    {item.slug === 'workflow-automation' && <WorkflowWorksheet/>}
     <section className="section specialty-focus"><div><h2><AnimatedWords text={item.first}/><br/><span className="soft-word"><AnimatedWords text={item.second}/></span></h2><p>{item.detail}</p></div><ul>{item.focus.map(t=><li key={t}><Check size={20}/><span>{t}</span></li>)}</ul></section>
     <ServiceExperience index={item.parent} slug={item.slug}/><section className="section page-invitation"><h2><AnimatedWords text="Ready to begin?"/><br/><span className="soft-word"><AnimatedWords text="Let’s shape the idea."/></span></h2><PhysicsLink className="pill-button dark" href={enquiry}>Create your project brief <ArrowUpRight size={20}/></PhysicsLink></section></>;
 }

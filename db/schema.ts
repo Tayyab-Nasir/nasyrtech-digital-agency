@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { sqliteTable, text, integer, check, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { campaignSources } from '../shared/workflow-campaign';
 
 export const assistantSessions = sqliteTable('assistant_sessions', {
   tokenHash: text('token_hash').primaryKey(),
@@ -46,9 +47,11 @@ export const assistantLeadReviews = sqliteTable('assistant_lead_reviews', {
   qualification: text('qualification', { enum: ['unreviewed', 'qualified', 'excluded'] }).notNull(),
   serviceFamilies: text('service_families', { mode: 'json' }).$type<string[]>().notNull().default(sql`'[]'`),
   offeringSlug: text('offering_slug'),
+  campaignSource: text('campaign_source', { enum: campaignSources }),
 }, table => [
   index('assistant_lead_reviews_received').on(table.receivedAt, table.marketSlug),
   check('assistant_lead_reviews_outcome', sql`${table.qualification} IN ('unreviewed', 'qualified', 'excluded')`),
+  check('assistant_lead_reviews_campaign_source', sql`${table.campaignSource} IN ('linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'reddit', 'quora', 'stackoverflow')`),
 ]);
 
 // Booking records contain no visitor contact information. Uncertain external

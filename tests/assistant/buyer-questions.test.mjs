@@ -4,9 +4,14 @@ import {buyerQuestions} from '../../src/buyer-questions.ts';
 test('buyer answers are distinct and do not promise search or business outcomes',()=>{
   assert.equal(Object.keys(buyerQuestions).length,8);
   const titles=[];
-  for(const items of Object.values(buyerQuestions)) {
-    assert.equal(items.length,2);
+  for(const [service,items] of Object.entries(buyerQuestions)) {
+    assert.equal(items.length,service === 'workflow-automation' ? 3 : 2);
     for(const item of items){assert(item.copy.length>150);titles.push(item.title);assert(!/guaranteed (rankings|leads|sales)|#1|100% accuracy/i.test(item.copy));}
   }
-  assert.equal(new Set(titles).size,16);
+  assert.deepEqual(new Set(buyerQuestions['workflow-automation'].map(question=>question.title)),new Set([
+    'Which workflow should a small team automate first?',
+    'Does my workflow need AI, or would rules-based automation be enough?',
+    'What happens when an integration fails or an automated action needs approval?',
+  ]));
+  assert.equal(new Set(titles).size,17);
 });

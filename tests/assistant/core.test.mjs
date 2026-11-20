@@ -1168,7 +1168,7 @@ test('owner review preserves one minimal row and the original city and receipt d
     assert.equal(response.headers.get('cache-control'), 'private, no-store');
     assert.deepEqual(await response.json(), {qualification: 'qualified'});
   }
-  const recorded = {lead_id: id, market_slug: 'toronto', received_at: receivedAt, qualification: 'qualified', service_families: '["websites-ecommerce"]', offering_slug: 'website-design'};
+  const recorded = {lead_id: id, market_slug: 'toronto', received_at: receivedAt, qualification: 'qualified', service_families: '["websites-ecommerce"]', offering_slug: 'website-design', campaign_source: null};
   assert.deepEqual(rows(), [recorded]);
   for (const outcome of ['excluded', 'unreviewed', 'qualified']) {
     assert.equal((await save(reference, outcome)).status, 200);
@@ -1176,6 +1176,7 @@ test('owner review preserves one minimal row and the original city and receipt d
     assert.equal((await inbox())[0].qualification, outcome);
   }
   assert.throws(() => visitor.db.prepare('UPDATE assistant_lead_reviews SET qualification=?').run('unknown'), /CHECK constraint failed/);
+  assert.throws(() => visitor.db.prepare('UPDATE assistant_lead_reviews SET campaign_source=?').run('https://example.test/?source=unknown'), /CHECK constraint failed/);
   assert.equal(rows()[0].qualification, 'qualified');
   assert.equal(visitor.db.prepare('SELECT COUNT(*) AS count FROM assistant_notifications').get().count, 0);
 });
@@ -1225,9 +1226,62 @@ test('review uses declared categories and canonical offers without inferring ser
   }
 });
 
-test('0008 keeps 0007 reviews readable and a subsequent review fills their services without rewriting the original market or date', async t => {
+test('worksheet review records one allowlisted channel from the form header, with or without a city', async t => {
+  const channels = ['linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'reddit', 'quora', 'stackoverflow'];
+  for (const [index, channel] of channels.entries()) {
+    const {submit, request, env, rows} = await qualificationFixture(t);
+    const market = index % 2 === 0 ? ['Project market: Toronto, Canada'] : [];
+    const brief = [...market, 'Services: AI & automation', 'Budget: Not sure yet', 'Campaign link: first-workflow / ' + channel,
+      '', 'Our synthetic team handles ten handoffs each week.'].join(index % 2 === 0 ? '\r\n' : '\n');
+    const reference = await submit(brief, 'workflow-automation');
+    const response = await handleAssistant(request({reference, qualification: 'qualified', campaign_source: 'owner-forged'}), env);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {qualification: 'qualified'});
+    const [row] = rows();
+    assert.equal(row.lead_id, reference.slice(3));
+    assert.equal(row.campaign_source, channel);
+    assert.equal(row.market_slug, market.length ? 'toronto' : 'unattributed');
+    assert.deepEqual(JSON.parse(row.service_families), ['ai-automation']);
+    assert.equal(row.offering_slug, 'workflow-automation');
+  }
+});
+
+test('review ignores campaign mentions in freeform text, malformed headers and owner-supplied fields', async t => {
+  const {visitor, submit, request, env, rows} = await qualificationFixture(t);
+  const services = 'Services: AI & automation';
+  const budget = 'Budget: Not sure yet';
+  const marker = 'Campaign link: first-workflow / reddit';
+  const notes = 'Synthetic project notes.';
+  const cases = [
+    [services, budget, '', marker], [services, budget, '', notes, '', marker],
+    [notes, services, budget, marker, ''], [services, marker, budget, '', notes],
+    [services, budget, notes, marker, '', notes], [services, budget, marker, notes, '', notes],
+    [services, budget, marker, marker, '', notes], [services, budget, marker, notes],
+    [services, budget, 'Campaign link: unrelated / reddit', '', notes],
+    [services, budget, 'Campaign link: first-workflow / mastodon', '', notes],
+    [services, budget, 'Campaign link: first-workflow / Reddit', '', notes],
+    [services, budget, marker + ' ', '', notes], [services, budget, marker + '?tag=1', '', notes],
+    [services, 'Budget: ', marker, '', notes], [services, budget + ' ' + marker, '', notes],
+    ['Services: unknown', budget, marker, '', notes], [budget, marker, '', notes],
+    ['Project market: Invented city, Canada', services, budget, marker, '', notes],
+    [notes, marker], [marker, '', notes],
+  ];
+  const reference = await submit([services, budget, marker, '', notes].join('\n'), 'workflow-automation');
+  const changeBrief = visitor.db.prepare('UPDATE assistant_leads SET brief=? WHERE id=?');
+  const review = () => handleAssistant(request({reference, qualification: 'qualified', campaign_source: 'linkedin'}), env);
+  assert.equal((await review()).status, 200);
+  assert.equal(rows()[0].campaign_source, 'reddit');
+  for (const lines of cases) {
+    const brief = lines.join('\n');
+    changeBrief.run(brief, reference.slice(3));
+    assert.equal((await review()).status, 200);
+    assert.equal(rows()[0].campaign_source, null, brief);
+  }
+});
+
+test('0008 and 0009 keep old reviews readable and a subsequent review fills the original services and tagged path', async t => {
   const {visitor, submit, save, rows, inbox} = await qualificationFixture(t, 7);
-  const reference = await submit('Services: Digital marketing\nBudget: undecided\n\nA synthetic request.', 'email-marketing');
+  const reference = await submit('Services: Digital marketing\nBudget: undecided\nCampaign link: first-workflow / facebook\n\nA synthetic request.', 'email-marketing');
   const id = reference.slice(3);
   visitor.db.prepare('INSERT INTO assistant_lead_reviews (lead_id,market_slug,received_at,qualification) VALUES (?,?,?,?)').run(id, 'unattributed', 12345, 'excluded');
   const [before] = rows();
@@ -1236,8 +1290,12 @@ test('0008 keeps 0007 reviews readable and a subsequent review fills their servi
   visitor.db.exec(migration.replaceAll('--> statement-breakpoint', ''));
   assert.deepEqual(rows(), [{...before, service_families:'[]', offering_slug:null}]);
   assert.equal((await inbox())[0].qualification, 'excluded');
+  const campaignMigration = await readFile(new URL('../../drizzle/0009_lead_campaign_source.sql', import.meta.url), 'utf8');
+  visitor.db.exec(campaignMigration);
+  assert.deepEqual(rows(), [{...before, service_families:'[]', offering_slug:null, campaign_source:null}]);
+  assert.equal((await inbox())[0].qualification, 'excluded');
   assert.equal((await save(reference, 'qualified')).status, 200);
-  assert.deepEqual(rows(), [{...before, qualification:'qualified', service_families:'["marketing-growth"]', offering_slug:'email-marketing'}]);
+  assert.deepEqual(rows(), [{...before, qualification:'qualified', service_families:'["marketing-growth"]', offering_slug:'email-marketing', campaign_source:'facebook'}]);
 });
 
 test('only a canonical declared project market is attributed, including a legacy enquiry with no city', async t => {

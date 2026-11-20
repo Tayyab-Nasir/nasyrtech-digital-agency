@@ -60,7 +60,7 @@ for (const route of routes) {
   for (const match of document.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
     const url = new URL(match[1].replaceAll("&amp;", "&"), base + route.path);
     if (url.origin !== base) continue;
-    if (/\.(mp4|webp|png|pdf)$/.test(url.pathname)) {
+    if (/\.(mp4|vtt|webp|png|pdf)$/.test(url.pathname)) {
       await access(`dist/client${url.pathname}`);
       checkedLinks++;
       continue;
@@ -332,3 +332,12 @@ for(const slug of buyerRoutes){
   assert(document.includes(`offering=${slug}`),`${slug}: enquiry preserves the selected offering`);
 }
 console.log('Eight high-intent buyer pages verified: visible answers, matching FAQ schema and offering-preserving enquiry links.');
+const worksheetPage = pageHtml.get('/services/workflow-automation/');
+assert(worksheetPage.includes('id="time-savings"') && worksheetPage.includes('first pilot') && worksheetPage.includes('2.3 weeks'));
+assert(worksheetPage.includes('property="og:image" content="' + base + '/images/services/workflow-worksheet-social.webp"'));
+assert(pageHtml.get('/services/ai-automation/').includes('href="/services/workflow-automation/#time-savings"'));
+await access('dist/client/images/services/workflow-worksheet-social.webp');
+for (const asset of ['/videos/first-workflow.mp4','/videos/first-workflow.vtt','/images/services/first-workflow-poster.webp']) {
+  assert(worksheetPage.includes(asset));
+  await access('dist/client' + asset);
+}

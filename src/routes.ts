@@ -40,7 +40,14 @@ export const pages: Page[] = [
     imageAlt: marketPhotos[market.slug]?.alt ?? `Atlas centered on ${market.city}, ${market.country}`,
   })),
   ...services.map((service, index): Page => ({ path: servicePath(service.id), kind: "service", index, title: `${service.title} Services | NasyrTech`, description: service.description, image: `/images/services/${service.image}-1440.webp`, imageAlt: service.alt })),
-  ...specialties.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:"specialty",index,title:`${item.title} | NasyrTech`,description:item.intro,image:projects[item.project].image,imageAlt:projects[item.project].alt})),
+  ...specialties.map((item,index):Page=>{
+    const worksheet = item.slug === 'workflow-automation';
+    return {path:`/services/${item.slug}/`, kind:"specialty", index,
+      title: worksheet ? 'Workflow Automation Services & Time Savings Calculator | NasyrTech' : `${item.title} | NasyrTech`,
+      description: worksheet ? 'Compare up to three workflows, estimate weekly time saved and see when setup pays back. Plan a workflow automation pilot with NasyrTech.' : item.intro,
+      image: worksheet ? '/images/services/workflow-worksheet-social.webp' : projects[item.project].image,
+      imageAlt: worksheet ? 'Workflow worksheet example showing 1 hour 45 minutes of estimated weekly capacity from routing 25 enquiries' : projects[item.project].alt};
+  }),
   ...offerings.map((item,index):Page=>({path:`/services/${item.slug}/`,kind:'offering',index,title:item.slug==='game-prototypes'?'Game Prototypes & Interactive Testing | NasyrTech':`${item.title} Services | NasyrTech`,description:item.intro,image:`/images/services/${services[item.parent].image}-1440.webp`,imageAlt:services[item.parent].alt})).filter(page=>!specialties.some(item=>page.path===`/services/${item.slug}/`)),
   ...projects.map((project, index): Page => ({ path: projectPath(index), kind: "case", index, title: `${project.name} — ${project.type} | NasyrTech`, description: project.status==='completed'?`${project.name}: ${project.type}. Explore NasyrTech's project contribution, actual published visuals, approach and delivered scope.`:`${project.description} Explore the brief, creative direction and applications behind this original NasyrTech concept study.`, image: project.image, imageAlt: project.alt, projectStatus:project.status==='completed'?'Completed':project.status==='in-house'?'In-house identity':'Concept study',liveUrl:project.liveUrl })),
 ];

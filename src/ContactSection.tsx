@@ -11,6 +11,8 @@ import type { LeadInput } from '../shared/assistant';
 import { studioContact } from '../shared/studio-locations';
 import { requestedMarket, type Market } from './market-index';
 import { loadContactConfig, submitContactRequest } from './contact-request';
+import { campaignName, workflowCampaignSource, type CampaignSource } from '../shared/workflow-campaign';
+import { requestedWorksheet } from './workflow-worksheet';
 
 export default function ContactSection({ standalone = false, ready = true }: { standalone?: boolean; ready?: boolean }) {
   const Heading = standalone ? "h1" : "h2";
@@ -24,9 +26,19 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [market, setMarket] = useState<Market>();
+  const [campaign, setCampaign] = useState<CampaignSource>();
+  const [includeCampaign, setIncludeCampaign] = useState(true);
+  const messageField = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const query = new URLSearchParams(window.location.search), item = offerings.find(o => o.slug === query.get('offering'));
     setMarket(requestedMarket(query));
+    if (item?.slug === 'workflow-automation') {
+      setCampaign(workflowCampaignSource(query));
+      const worksheet = requestedWorksheet(query);
+      if (worksheet && messageField.current && !messageField.current.value) {
+        messageField.current.value = worksheet;
+      }
+    }
     if (item) { const name = query.get('package'); setPackageRequest({item,plan:planNames.some(plan=>plan===name)?requestedPlan(item,name):undefined}); }
     const selected = services.find(service => service.id === query.get('service'));
     setSelectedServices(selected ? [selected.title] : []);
@@ -56,7 +68,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
       company:String(form.get('company') || ''), website:'',
       offering:selectedPackage?.item.slug || '', plan:selectedPackage?.plan?.name || '',
       specialist:'consultant' as const,
-      brief:`${market ? 'Project market: ' + market.city + ', ' + market.country + '\n' : ''}Services: ${selectedServices.join(', ')}\nBudget: ${form.get('budget')}\n\n${form.get('message')}`,
+      brief:`${market ? 'Project market: ' + market.city + ', ' + market.country + '\n' : ''}Services: ${selectedServices.join(', ')}\nBudget: ${form.get('budget')}${campaign && includeCampaign ? '\nCampaign link: ' + campaignName + ' / ' + campaign : ''}\n\n${form.get('message')}`,
       timezone:'UTC', preferredTime:'', preferredInstant:null,
       consent:form.get('consent') === 'on', calendarConsent:false,
       emailConsent:emailAvailable && form.get('emailConsent') === 'on', websiteTrap:'',
@@ -212,6 +224,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 <label className="message-field">
                   A little about your project
                   <textarea
+                    ref={messageField}
                     name="message"
                     rows={3}
                     placeholder="The idea, the challenge, the dream. We’re all ears."
@@ -220,6 +233,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                     maxLength={2000}
                   />
                 </label>
+                {campaign && <label className="contact-consent"><input type="checkbox" checked={includeCampaign} onChange={event => setIncludeCampaign(event.target.checked)}/> <span>Include the {campaign} worksheet link as the source of this enquiry.</span></label>}
                 <label className="contact-consent"><input type="checkbox" name="consent" required /> <span>I agree to send my details to NasyrTech for a project follow-up.</span></label>
                 {emailAvailable && <label className="contact-consent"><input type="checkbox" name="emailConsent" required /> <span>I agree to receive an email acknowledgement and have my enquiry details sent to the NasyrTech team by email.</span></label>}
                 {configStatus === 'ready' && !emailAvailable && <p className="form-error" role="status">Email notifications are temporarily unavailable. Please also email <a href="mailto:contact@nasyrtech.com">contact@nasyrtech.com</a> so our team receives your enquiry.</p>}
