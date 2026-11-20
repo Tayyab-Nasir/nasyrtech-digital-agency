@@ -191,3 +191,13 @@
 .service-market-examples li strong { grid-column: 1; font-size: clamp(1.1rem, 1.8vw, 1.55rem); line-height: 1.2; }
 .service-market-examples li svg { grid-column: 2; grid-row: 1 / 3; }
 .service-market-examples li a:hover, .service-market-examples li a:focus-visible { color: #2447ff; }
+.service-market-more { margin-top: 1rem; }
+.service-market-more > summary {
+  display: inline-flex; align-items: center; gap: .65rem; min-height: 2.75rem;
+  padding-block: .5rem; font-weight: 600; text-underline-offset: .22em; cursor: pointer; list-style: none;
+}
+.service-market-more > summary::-webkit-details-marker { display: none; }
+.service-market-more > summary:hover { text-decoration: underline; }
+.service-market-more > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.service-market-more[open] > summary svg { transform: rotate(180deg); }
+.service-market-more > ul { margin-top: .5rem; }

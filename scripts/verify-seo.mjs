@@ -294,6 +294,9 @@ for (const {path} of marketRoutes) {
     const offering = brief?.searchParams.get('offering');
     assert(offering && links.some(link => link.pathname === `/services/${offering}/` && link.searchParams.get('market') === slug),
       `${path}: ${id} named detail link keeps the selected city and offering`);
+    const cityBriefs = pageHtml.get(`/services/${offering}/`)
+      ?.match(/<section\b[^>]*class="[^"]*\bservice-market-examples\b[^"]*"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    assert(cityBriefs?.includes(`href="${path}#${id}"`), `${path}: ${offering} links back to the ${id} city brief`);
     assert(links.some(link => link.pathname === '/pricing/' && link.searchParams.get('service') === offering && link.searchParams.get('market') === slug), `${path}: ${id} pricing keeps city and offering`);
     const focused = plansFor({ slug: offering })[0];
     assert(card.includes(`aria-label="From ${priceSummary(focused)}. Compare `), `${path}: ${offering} starting price and billing`);
@@ -352,7 +355,7 @@ assert(locationPage.includes('property="og:image" content="'+base+'/images/nasyr
 console.log('Locations verified across the directory, Contact, all public footers, service markets, sitemap and structured addresses.');
 assert.equal(sitemap.split('<loc>'+base+'/service-areas/</loc>').length, 2);
 assert(serviceAreaPage.includes('property="og:image" content="'+base+'/images/markets/service-areas-globe.webp"'));
-console.log(`Service areas verified: ${marketRoutes.length} city guides, linked services, city-preserving enquiries and packages, social previews and breadcrumbs.`);
+console.log(`Service areas verified: ${marketRoutes.length} city guides, reciprocal service links, city-preserving enquiries and packages, social previews and breadcrumbs.`);
 const robots = await readFile('dist/client/robots.txt', 'utf8');
 assert(robots.includes(`Sitemap: ${base}/sitemap.xml`));
 assert(robots.includes(`Sitemap: ${base}/services-sitemap.xml`));
