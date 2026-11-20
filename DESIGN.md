@@ -463,6 +463,10 @@ The decorative cursor responds to actual pointer capability, not viewport width.
 
 **The Motion Choice Rule.** On a first visit, use the system motion preference. Persist explicit on/off selection under `nasyrtech-motion` and let it override later system settings across JavaScript and CSS; storage failure must not block the page. Pause disables continuous animation and smoothing while keeping manual slider controls, content and native scrolling usable. Pause offscreen and hidden-tab media. Form entries are never stored.
 
+### Social video exports
+
+Keep mouse pointers out of motion graphics. When recording a screen, disable cursor capture, pointer highlights and click indicators. Take covers and preview stills directly from the exported video. Before publishing, watch the final export with the pointer outside the picture and check the top edge and titles for stray cursors.
+
 ### Inner-page navigation and collections
 
 The inner header is an in-flow paper navigation with royal-blue branding, dark text and active-page emphasis. Native links connect indexes, details, related services and calls to action. Portfolio filters the existing concept grid by discipline. Service project links preselect their category on Contact. Contact preserves the local brief download and FAQ; nothing is sent or stored. Project details use pages, while privacy and navigation retain dialogs.
