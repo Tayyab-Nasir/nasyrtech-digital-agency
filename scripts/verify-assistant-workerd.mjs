@@ -333,7 +333,15 @@ try{
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {qualification: outcome});
     const reviewRows = (await db.prepare('SELECT * FROM assistant_lead_reviews').all()).results;
-    assert.deepEqual(reviewRows, [{lead_id: projectId, market_slug: 'toronto', received_at: receivedAt, qualification: outcome, service_families: '["ai-automation","marketing-growth","websites-ecommerce"]', offering_slug: 'website-design'}]);
+    assert.deepEqual(reviewRows, [{
+      lead_id: projectId,
+      market_slug: 'toronto',
+      received_at: receivedAt,
+      qualification: outcome,
+      service_families: '["ai-automation","marketing-growth","websites-ecommerce"]',
+      offering_slug: 'website-design',
+      campaign_source: null,
+    }]);
   }
   const inbox = await mf.dispatchFetch('https://nasyrtech.test/api/assistant/admin/leads', {headers: ownerHeaders});
   assert.equal((await inbox.json()).leads.find(item => item.id === projectId).qualification, 'excluded');
