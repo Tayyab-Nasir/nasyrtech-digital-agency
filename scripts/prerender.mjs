@@ -59,6 +59,7 @@ try {
     if (!html.includes("<h1") || /^<div[^>]*inert=/.test(html)) throw new Error(`Unreadable route: ${page.path}`);
     const specificOffering=offerings.find(item=>page.path===`/services/${item.slug}/`);
     const market = page.kind === 'market' ? markets[page.index] : undefined;
+    const isBoddleCase = page.path === '/case-studies/boddle/';
     const schema = page.kind === "home" ? organization : {
       "@context": "https://schema.org",
       "@type": page.kind === "about" ? "AboutPage" : page.kind === "contact" ? "ContactPage" : ["portfolio","cases","services","pricing","locations","service-areas"].includes(page.kind) ? "CollectionPage" : "WebPage",
@@ -78,7 +79,12 @@ try {
       ...(page.kind === "service" ? { mainEntity: { "@type": "Service", name: services[page.index].title, description: services[page.index].description, serviceType: services[page.index].items, provider: { "@id": `${origin}/#organization` } } } : {}),
       ...(page.kind === "specialty" ? { mainEntity: { "@type":"Service", name:specialties[page.index].title, description:specialties[page.index].intro, serviceType:specialties[page.index].focus, provider:{"@id":`${origin}/#organization`} } } : {}),
       ...(page.kind === 'offering' ? {mainEntity:{'@type':'Service',name:offerings[page.index].title,description:offerings[page.index].intro,serviceType:offerings[page.index].scope,provider:{'@id':`${origin}/#organization`},areaServed}} : {}),
-      ...(page.kind === "case" ? { mainEntity: { "@type": "CreativeWork", name: page.title.split(" — ")[0], description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` }, creativeWorkStatus: page.projectStatus || "Concept study", ...(page.liveUrl?{url:page.liveUrl}: {}) } } : {}),
+      ...(page.kind === "case" ? { mainEntity: {
+        "@type": "CreativeWork", name: isBoddleCase ? 'Boddle educational game case study' : page.title.split(" — ")[0],
+        description: page.description, image: origin + page.image, creator: { "@id": `${origin}/#organization` },
+        creativeWorkStatus: page.projectStatus || "Concept study",
+        ...(isBoddleCase ? {url: origin + page.path, about: {'@type':'VideoGame', name:'Boddle', url:page.liveUrl}} : page.liveUrl ? {url:page.liveUrl} : {}),
+      } } : {}),
     };
     if (schema.mainEntity?.['@type'] === 'Service' && !schema.mainEntity.areaServed) schema.mainEntity.areaServed = areaServed;
     if(specificOffering&&schema.mainEntity) schema.mainEntity.offers=packageOffers(specificOffering);

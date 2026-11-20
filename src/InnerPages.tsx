@@ -22,7 +22,7 @@ import ContactSection from "./ContactSection";
 import { contactPath, projectPath, servicePath } from "./routes";
 import type { Page } from "./routes";
 import PricingPage, { OfferingDirectory, OfferingPage } from './CatalogPages';
-import { offeringLink } from './service-offerings';
+import { offeringContact, offeringLink, offeringPath, offerings } from './service-offerings';
 import LocationsPage, { ContactLocations } from './LocationsPage';
 import ServiceAreasPage from './ServiceAreasPage';
 import { MarketPage } from './MarketPage';
@@ -48,11 +48,16 @@ function ImageStage({ src, alt, logo = false, eager = false, srcSet, position, p
   </div>;
 }
 
-function ProjectInvitation({ serviceId, title = "Your next big idea.", second = "Let’s make it happen." }: { serviceId?: string; title?: string; second?: string }) {
+function ProjectInvitation({
+  href = contactPath(),
+  label = "Plan your project",
+  title = "Your next big idea.",
+  second = "Let’s make it happen.",
+}: { href?: string; label?: string; title?: string; second?: string }) {
   const projectLink=useProjectLink();
   return <section className="section page-invitation">
     <h2><AnimatedWords text={title}/><br/><span className="soft-word"><AnimatedWords text={second}/></span></h2>
-    <PhysicsLink href={projectLink(contactPath(serviceId))} className="pill-button dark">Plan your project <ArrowUpRight size={20}/></PhysicsLink>
+    <PhysicsLink href={projectLink(href)} className="pill-button dark">{label} <ArrowUpRight size={20}/></PhysicsLink>
   </section>;
 }
 
@@ -89,7 +94,7 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
     </section>
     <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><DisciplineIcon size={30} weight="light" aria-hidden="true"/><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}><a href={projectLink(offeringLink(service.id,item))}>{item}<ArrowUpRight size={14}/></a></li>)}</ul></div>)}</div></section>
     <ServiceExperience index={index}/>
-    <ProjectInvitation serviceId={service.id}/>
+    <ProjectInvitation href={contactPath(service.id)}/>
     <section className="section related-direction"><a href={projectLink(servicePath(next.id))}><h2><AnimatedWords text={next.title}/></h2><ArrowUpRight size={40}/></a><a className="text-link" href={projectLink("/services/")}>View all services <ArrowUpRight size={18}/></a></section>
   </>;
 }
@@ -107,6 +112,7 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
   const projectLink = useProjectLink();
   const project=projects[index], notes=project.challenge?{challenge:project.challenge,application:project.application,takeaway:project.takeaway}:conceptNotes[index], next=(index+1)%projects.length;
   const completed=project.status==='completed';
+  const gameInterface = project.slug === 'boddle' ? offerings.find(item => item.slug === 'game-ui-ux') : undefined;
   return <>
     <section className="section case-page-hero">
       <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={projectLink("/case-studies/")}>Case studies</a><span>/</span><span aria-current="page">{project.name}</span></nav>
@@ -118,12 +124,28 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
     <section className="section case-narrative"><aside><h2><AnimatedWords text="The brief."/></h2><p>{project.brief || (index===3?"Our own identity, brought into the digital experience.":"An independent exploration of what a brand could become.")}</p><div className="case-tags">{project.tags.map(tag=><span key={tag}>{tag}</span>)}</div></aside><div><p className="case-lead">{project.body[0]}</p><p>{notes.challenge}</p><h2><AnimatedWords text="The direction."/></h2><p>{project.body[1]}</p><h2><AnimatedWords text={completed?"The delivery.":"The application."}/></h2><p>{notes.application}</p><p className="case-disclosure">{project.body[2]}</p></div></section>
     <ConceptIdentity index={index}/>
     {project.workflow&&<WorkflowConcept kind={project.workflow}/>}
-    {project.gallery&&<section className="section completed-project-gallery" aria-labelledby="project-gallery-title"><div className="section-intro"><h2 id="project-gallery-title"><AnimatedWords text="The work."/><br/><span className="soft-word"><AnimatedWords text="In focus."/></span></h2><p>Actual published project imagery.<br/>{project.sourceUrl&&<a href={project.sourceUrl} target="_blank" rel="noopener noreferrer">Explore the source <ArrowUpRight size={15}/></a>}</p></div><div className="completed-gallery-grid">{project.gallery.map(item=><figure key={item.art}>{item.identity?<div className="completed-identity-frame"><ArtImage name={item.art}/></div>:<ScrollArtwork name={item.art}/>}<figcaption><h3><AnimatedWords text={item.title}/></h3><p>{item.copy}</p></figcaption></figure>)}</div></section>}
+    {project.gallery && <section className="section completed-project-gallery" aria-labelledby="project-gallery-title">
+      <div className="section-intro">
+        <h2 id="project-gallery-title"><AnimatedWords text="The work."/><br/><span className="soft-word"><AnimatedWords text="In focus."/></span></h2>
+        <p>
+          Actual published project imagery.<br/>
+          {project.sourceUrl && <a href={project.sourceUrl} target="_blank" rel="noopener noreferrer">
+            Explore the source <ArrowUpRight size={15}/>
+          </a>}
+        </p>
+      </div>
+      <div className="completed-gallery-grid">{project.gallery.map(item=><figure key={item.art}>{item.identity?<div className="completed-identity-frame"><ArtImage name={item.art}/></div>:<ScrollArtwork name={item.art}/>}<figcaption><h3><AnimatedWords text={item.title}/></h3><p>{item.copy}</p></figcaption></figure>)}</div>
+      {gameInterface && <p className="case-live-link">
+        <a className="text-link" href={projectLink(offeringPath(gameInterface) + "#game-interface-brief")}>Explore the Game UI/UX design brief <ArrowUpRight size={18} aria-hidden="true"/></a>
+      </p>}
+    </section>}
     {project.film&&<section className="section completed-project-film" aria-label={`${project.name} website footage`}><MotionFilm film={project.film}/><p className="visual-caption">{project.filmCaption}</p></section>}
     {(index===0||index===2||index===9)&&<section className="case-extra-media" aria-label="Original concept motion showcase"><MotionFilm film={index===0?"product":"studio"}/></section>}
     <section className="section case-takeaway"><Asterisk size={54} weight="bold" aria-hidden="true"/><h2><AnimatedWords text={notes.takeaway!}/></h2></section>
     <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{(project.related||projectServices[index]).map(i=><a className="directory-row pixel-target" key={services[i].id} href={projectLink(servicePath(services[i].id))}><h3>{services[i].title}</h3><ArrowUpRight size={24}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>
-    <ProjectInvitation title="A direction for your brand." second="A place to begin."/>
+    {gameInterface
+      ? <ProjectInvitation title="Have a game interface" second="in mind?" href={offeringContact(gameInterface)} label="Brief a game interface"/>
+      : <ProjectInvitation title="A direction for your brand." second="A place to begin."/>}
     <a className="next-case section pixel-target" href={projectLink(projectPath(next))}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next project</span><p>{projects[next].description}</p></div><span className="next-case-media"><ProjectImage index={next}/><PixelReveal compact label={projects[next].status==='completed'?'Explore the project.':'Explore the concept.'}/></span><ArrowUpRight size={42}/></a>
   </>;
 }

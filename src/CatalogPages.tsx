@@ -18,6 +18,7 @@ import { plansFor, money, billingLabel, priceSummary } from './pricing-data';
 import ServicesBento from './ServicesBento';
 import { pricingFaqs } from './pricing-faq-data';
 import { useProjectLink } from './project-market-links';
+import { GameInterfaceBrief } from './GameInterfaceBrief';
 
 const icons=[PenNib,Code,DeviceMobile,Megaphone,FilmStrip,GameController,Circuitry];
 const projectsByFamily=[[11,0],[11,10],[12,13],[11,7],[18,20],[14,15],[16,17]];
@@ -30,6 +31,20 @@ const startingPoints=[
   'Your audience, target platform, core mechanic and visual references. Existing game assets or prototypes help us define the next useful production stage.',
   'The workflow you want to improve, representative examples, current systems and approved data access. We identify the task owner and practical evaluation criteria together.',
 ];
+const gameInterfaceStory = {
+  intro: 'We design the screens a player uses to start, make a choice, and understand what the game did in response. You receive editable Figma source and interface assets for your development team. Engine implementation and gameplay art are scoped separately.',
+  startingPoint: 'Share a current screen or sketch, the decision it needs to support, the target device and input, and what the game should remember after that action. A short recording of the existing flow helps if you have one.',
+  steps: [
+    {title:'Map the player decision',copy:'Choose a specific flow and identify what the player needs to know before acting. Agree the target screen size and input with your team.'},
+    {title:'Design the screen states',copy:'Design the menu, HUD or feedback states in the chosen scope. Label what stays visible, changes, or receives focus when the player acts.'},
+    {title:'Review against the brief',copy:'Check the screens against the agreed player flow in your package’s review rounds. Complete and Connected include a clickable flow for that review.'},
+    {title:'Hand off the Figma files',copy:'Share editable Figma source, interface assets and the state notes your development team needs to implement the flow.'},
+  ],
+  faqs: [
+    {title:'How do you handle different input methods?',copy:'We agree the target device and input before designing. The Connected package includes controller and touch adaptations. If you need keyboard navigation, share your focus order and key conventions when you brief the work.'},
+    {title:'Does Game UI/UX include building the screens in my engine?',copy:'Game UI/UX covers the interface design and handoff. Your development team receives editable Figma source and export assets. Engine implementation and gameplay art can be scoped as separate work.'},
+  ],
+};
 
 function Questions({items,label}:{items:{title:string;copy:string}[];label:string}) {
   return <section className="section catalog-faq"><div><h2><AnimatedWords text="Good questions."/><br/><span className="soft-word"><AnimatedWords text="Clear answers."/></span></h2><p>{label}</p></div><div>{items.map((item,i)=><details key={item.title} open={i===0}><summary>{item.title}<Plus size={22}/></summary><p>{item.copy}</p></details>)}</div><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'FAQPage',mainEntity:items.map(item=>({'@type':'Question',name:item.title,acceptedAnswer:{'@type':'Answer',text:item.copy}}))}).replace(/</g,'\\u003c')}}/></section>;
@@ -46,16 +61,20 @@ export function OfferingDirectory({parent}:{parent?:number}) {
 }
 
 export function OfferingPage({index,ready}:{index:number;ready:boolean}) {
-  const item=offerings[index],family=services[item.parent],Icon=icons[item.parent],story=serviceStories[item.parent],enabled=useSiteMotion();
+  const item=offerings[index],family=services[item.parent],Icon=icons[item.parent],enabled=useSiteMotion();
+  const isGameInterface = item.slug === 'game-ui-ux';
+  const story = isGameInterface ? gameInterfaceStory : serviceStories[item.parent];
   const projectLink=useProjectLink();
   const servicePlans=plansFor(item);
-  const faqs=[{title:`What does ${item.title.toLowerCase()} include?`,copy:`${item.intro} The scope can include ${item.scope.map(s=>s.toLowerCase()).join(', ')}. Each package lists its deliverable limits and review stages.`},{title:'What do you need from us to start?',copy:startingPoints[item.parent]},{title:'How is the project priced?',copy:`${item.title} packages are ${servicePlans.map(plan=>`${plan.name}: ${priceSummary(plan)}`).join('; ')}. Compare the package limits, included deliverables and review rounds on our pricing page. ${servicePlans[0].note}`},...(buyerQuestions[item.slug] ?? []),...story.faqs.slice(1,3)];
+  const focused = servicePlans[0];
+  const faqs=[{title:`What does ${item.title.toLowerCase()} include?`,copy:`${item.intro} The scope can include ${item.scope.map(s=>s.toLowerCase()).join(', ')}. Each package lists its deliverable limits and review stages.`},{title:'What do you need from us to start?',copy:isGameInterface ? gameInterfaceStory.startingPoint : startingPoints[item.parent]},{title:'How is the project priced?',copy:`${item.title} packages are ${servicePlans.map(plan=>`${plan.name}: ${priceSummary(plan)}`).join('; ')}. Compare the package limits, included deliverables and review rounds on our pricing page. ${focused.note}`},...(buyerQuestions[item.slug] ?? []),...(isGameInterface ? gameInterfaceStory.faqs : story.faqs.slice(1,3))];
   return <>
     <section className="section offering-hero"><nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={projectLink("/services/")}>Services</a><span>/</span><a href={projectLink(servicePath(family.id))}>{family.title}</a><span>/</span><span aria-current="page">{item.title}</span></nav><div className="offering-eyebrow"><Icon size={22}/><span>{family.title} / NasyrTech</span></div><h1><AnimatedWords text={item.title} play={ready}/><span className="blue-word">.</span></h1><div className="offering-hero-bottom"><p className="inner-lede">{item.intro}</p><div><PhysicsLink className="pill-button dark" href={projectLink(offeringContact(item))}>Plan this project <ArrowUpRight size={20}/></PhysicsLink><PhysicsLink className="text-link" href={projectLink(pricingPath(family.id,item.slug))}>Explore packages <ArrowUpRight size={19}/></PhysicsLink></div></div><div className="offering-visual"><ScrollArtwork name={serviceArt[item.parent]}/><span>{family.preview}</span></div></section>
     <section className="section offering-scope"><div><span className="catalog-kicker">The deliverables</span><h2><AnimatedWords text="A focused brief."/><br/><span className="soft-word"><AnimatedWords text="A useful outcome."/></span></h2><p>{story.intro}</p></div><div className="offering-scope-grid">{item.scope.map((scope,i)=><m.div key={scope} whileHover={enabled?{y:-5}:undefined} transition={{type:'spring',stiffness:160,damping:21}}><span>0{i+1}<Icon size={26} weight="light"/></span><h3><AnimatedWords text={scope}/></h3></m.div>)}</div></section>
+    {isGameInterface && <GameInterfaceBrief item={item}/>}
     <ServiceProcess story={story}/>
     <section className="section offering-work"><div className="section-intro"><h2><AnimatedWords text="See the thinking."/><br/><span className="soft-word"><AnimatedWords text="Explore the work."/></span></h2><p>Relevant projects from the NasyrTech portfolio.<br/>Each case study brings the approach into focus.</p></div><div className="portfolio-exhibition-grid">{projectsByFamily[item.parent].map(project=><PortfolioCard key={project} index={project}/>)}</div></section>
-    <section className="section offering-package-callout"><Icon size={45} weight="light"/><div><h2><AnimatedWords text="The right scope for you."/></h2><p>Packages from {priceSummary(servicePlans[0])}. Compare the deliverables, production stages and review rounds, then choose your next move.</p></div><PhysicsLink href={projectLink(pricingPath(family.id,item.slug))} className="pill-button">Compare packages <ArrowUpRight size={20}/></PhysicsLink></section>
+    <section className="section offering-package-callout"><Icon size={45} weight="light"/><div><h2><AnimatedWords text="The right scope for you."/></h2>{isGameInterface ? <p>{focused.name} covers {focused.summary.toLowerCase()} for {priceSummary(focused)}, with editable Figma files and export assets. The estimated delivery window is {focused.delivery}.</p> : <p>Packages from {priceSummary(focused)}. Compare the deliverables, production stages and review rounds, then choose your next move.</p>}</div><PhysicsLink href={projectLink(pricingPath(family.id,item.slug))} className="pill-button">Compare packages <ArrowUpRight size={20}/></PhysicsLink></section>
     <ServiceMarketExamples family={family.id} offering={item.slug}/>
     <Questions items={faqs} label={`About ${item.title.toLowerCase()}, the scope and where to start.`}/><OfferingDirectory parent={item.parent}/>
     <section className="section page-invitation"><h2><AnimatedWords text="Your next move."/><br/><span className="soft-word"><AnimatedWords text="Let’s shape it."/></span></h2><PhysicsLink href={projectLink(offeringContact(item))} className="pill-button dark">Start with your brief <ArrowUpRight size={20}/></PhysicsLink></section>

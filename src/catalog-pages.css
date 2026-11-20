@@ -47,3 +47,76 @@
 @media(max-width:500px){.offering-directory-grid{grid-template-columns:1fr;gap:28px}.offering-scope-grid{gap:12px}.offering-scope-grid>div{padding:22px 18px;min-height:175px}.offering-scope-grid h3{font-size:23px}.offering-hero-bottom .pill-button{font-size:13px}.offering-visual{aspect-ratio:1.15}.pricing-hero p{font-size:17px}.pricing-category-tabs button{flex-basis:140px}.pricing-selected-service h3{font-size:28px}.catalog-family-filters button{font-size:11px;padding:10px 13px}.catalog-faq summary{font-size:17px}.pricing-custom h2{font-size:43px}}
 
 .brief-package-selection{border:1px solid var(--line);padding:24px;margin-bottom:28px;background:var(--paper)}.brief-package-selection>span{display:block;font-size:11px;color:var(--accent);margin-bottom:14px;text-transform:uppercase;letter-spacing:.06em}.brief-package-selection strong{font-weight:500;font-size:22px;line-height:1.3}.brief-package-selection p{font-size:13px;margin:10px 0 0;color:var(--muted)}.pricing-category-tabs,.pricing-service-tabs{position:relative}
+
+.game-interface-brief {
+  padding-block: clamp(3rem, 6vw, 6.5rem);
+  background: var(--night, #0b1026);
+  color: #f8f9ff;
+  scroll-margin-top: 2rem;
+}
+.game-brief-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr);
+  gap: clamp(2rem, 7vw, 8rem);
+  align-items: start;
+}
+.game-brief-intro .game-brief-label, .game-brief-example figcaption {
+  margin: 0 0 1rem;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.game-brief-intro .game-brief-label { color: #b2c2ff; }
+.game-brief-intro h2 {
+  max-width: 15ch;
+  margin: 0;
+  color: inherit;
+  font-size: clamp(2.6rem, 4.8vw, 5.1rem);
+  line-height: 1.03;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.game-brief-intro > p:last-of-type, .game-brief-handoff dd {
+  color: #cad1e5;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.game-brief-intro > p:last-of-type { max-width: 45ch; margin: 1.25rem 0 0; }
+.game-brief-links { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.45rem; margin-top: 1.5rem; }
+.game-brief-links a { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.8rem; padding-block: .6rem; line-height: 1.35; }
+.game-brief-links svg { flex: none; }
+.game-brief-links .game-brief-download { border-radius: 2rem; padding-inline: 1.2rem; background: #f3f5ff; color: #15234e; font-weight: 600; }
+.game-brief-download:is(:hover, :focus-visible) { background: #d3dfff; }
+.game-brief-links .game-brief-compare { color: #b5c6ff; text-decoration: underline; text-underline-offset: .22em; }
+.game-brief-compare:is(:hover, :focus-visible) { color: #fff; }
+.game-brief-links a:focus-visible { outline: 3px solid #b5c6ff; outline-offset: 4px; }
+.game-brief-example {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1.25rem, 3.1vw, 3rem);
+  border-top: .28rem solid #93abff;
+  background: #1c3292;
+  color: #fff;
+  border-radius: 0 0 .55rem .55rem;
+}
+.game-brief-example figcaption { color: #d4e0ff; }
+.game-brief-example blockquote { margin: 0; }
+.game-brief-example blockquote p { margin: .68rem 0 0; max-width: 46ch; font-size: 1.0625rem; line-height: 1.55; }
+.game-brief-example blockquote .game-brief-prompt { margin: 0; font-size: clamp(1.85rem, 3vw, 3.2rem); line-height: 1.06; letter-spacing: -.035em; font-weight: 550; }
+.game-brief-choices { margin: 1.4rem 0 0; }
+.game-brief-choices > div { display: grid; grid-template-columns: minmax(6.1rem, .48fr) minmax(0, 1fr); gap: .65rem 1rem; padding-top: .75rem; border-top: 1px solid #667abf; }
+.game-brief-choices > div + div { margin-top: .75rem; }
+.game-brief-choices dt, .game-brief-handoff dt { font-weight: 600; line-height: 1.45; }
+.game-brief-choices dd, .game-brief-handoff dd { margin: 0; }
+.game-brief-choices dd { color: #e8edff; font-size: .975rem; line-height: 1.5; }
+.game-brief-handoff { margin-top: clamp(2rem, 4vw, 4rem); border-top: 1px solid #525b77; padding-top: 1.35rem; }
+.game-brief-handoff h3 { margin: 0; font-size: clamp(1.45rem, 2vw, 2.1rem); font-weight: 550; line-height: 1.2; letter-spacing: -.025em; }
+.game-brief-handoff dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem clamp(2rem, 7vw, 8rem); margin: 1.15rem 0 0; }
+.game-brief-handoff dd { max-width: 55ch; margin-top: .3rem; }
+@media (max-width: 760px) {
+  .game-brief-layout, .game-brief-handoff dl { grid-template-columns: minmax(0, 1fr); }
+  .game-brief-intro h2 { max-width: 17ch; }
+}
+@media (max-width: 420px) {
+  .game-brief-choices > div { grid-template-columns: minmax(0, 1fr); gap: .17rem; }
+}

@@ -95,7 +95,7 @@ function UseCaseStage({story}:{story:ServiceStory}) {
 }
 
 const processIcons=[Lightbulb,PencilRuler,RocketLaunch,TrendUp];
-export function ServiceProcess({story}:{story:ServiceStory}) {
+export function ServiceProcess({story}:{story:Pick<ServiceStory,'steps'>}) {
   const [active,setActive]=useState(0),ref=useRef<HTMLElement>(null),enabled=useSiteMotion();
   const {scrollYProgress}=useScroll({target:ref,offset:['start 80%','end 50%']});
   return <section ref={ref} className="section service-method"><div className="section-intro"><h2><AnimatedWords text="A clear process."/><br/><span className="soft-word"><AnimatedWords text="Room for great ideas."/></span></h2><p>Shared direction. Reviewable stages.<br/>A considered path from idea to delivery.</p></div><div className="method-rail"><m.i style={{scaleX:enabled?scrollYProgress:1}}/></div><div className="method-steps">{story.steps.map((step,i)=>{const Icon=processIcons[i];return <button key={step.title} className={active===i?'is-active':''} aria-pressed={active===i} onClick={()=>setActive(i)}><span className="method-number">0{i+1}<Icon size={30} weight="light" aria-hidden="true"/></span><h3><AnimatedWords text={step.title}/></h3><span className="method-copy" id={`method-step-${i}`}>{step.copy}</span><ArrowRight size={25}/></button>})}</div></section>;
