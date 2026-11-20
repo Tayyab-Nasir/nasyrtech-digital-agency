@@ -95,19 +95,21 @@ function ServicePage({ index, ready }: { index: number; ready: boolean }) {
 }
 
 function CasesPage({ ready }: { ready: boolean }) {
+  const projectLink = useProjectLink();
   return <>
     <PageHeading first="Behind the work." second="Inside the thinking." body="From the first question to a finished experience. Explore websites, apps, games and animation work, alongside our original brand and AI concept studies." ready={ready}/>
-    <section className="section case-index" aria-label="Case studies">{projectOrder().map(index=>{const project=projects[index];return <a key={project.name} href={projectPath(index)} className="case-index-row pixel-target" data-cursor="READ"><div className="case-index-image"><ProjectImage index={index}/><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">{project.status==='completed'?'Explore the case study':'Explore the concept'} <ArrowUpRight size={22}/></span>{project.status!=='completed'&&<span className="concept-label">{projectAttribution(index)}{project.year&&` / ${project.year}`}</span>}</div></a>;})}</section>
+    <section className="section case-index" aria-label="Case studies">{projectOrder().map(index=>{const project=projects[index];return <a key={project.name} href={projectLink(projectPath(index))} className="case-index-row pixel-target" data-cursor="READ"><div className="case-index-image"><ProjectImage index={index}/><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></div><div className="case-index-copy"><h2><AnimatedWords text={project.name}/></h2><p className="case-category">{project.type}</p><p className="case-index-description">{project.description}</p><span className="case-read">{project.status==='completed'?'Explore the case study':'Explore the concept'} <ArrowUpRight size={22}/></span>{project.status!=='completed'&&<span className="concept-label">{projectAttribution(index)}{project.year&&` / ${project.year}`}</span>}</div></a>;})}</section>
     <ProjectInvitation/>
   </>;
 }
 
 function CasePage({ index, ready }: { index:number; ready:boolean }) {
+  const projectLink = useProjectLink();
   const project=projects[index], notes=project.challenge?{challenge:project.challenge,application:project.application,takeaway:project.takeaway}:conceptNotes[index], next=(index+1)%projects.length;
   const completed=project.status==='completed';
   return <>
     <section className="section case-page-hero">
-      <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/case-studies/">Case studies</a><span>/</span><span aria-current="page">{project.name}</span></nav>
+      <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={projectLink("/case-studies/")}>Case studies</a><span>/</span><span aria-current="page">{project.name}</span></nav>
       <div className="case-title-row"><h1><AnimatedWords text={project.name} play={ready}/></h1><p>{project.description}</p></div>
       <div className="case-meta"><span>{project.type}</span><span>{projectAttribution(index)}</span>{project.year&&<span>{project.year}</span>}</div>
       {project.liveUrl&&<div className="case-live-link"><PhysicsLink href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="text-link">Explore the live website <ArrowUpRight size={22}/><span className="sr-only"> (opens in a new tab)</span></PhysicsLink><span>{new URL(project.liveUrl).hostname}</span></div>}
@@ -120,9 +122,9 @@ function CasePage({ index, ready }: { index:number; ready:boolean }) {
     {project.film&&<section className="section completed-project-film" aria-label={`${project.name} website footage`}><MotionFilm film={project.film}/><p className="visual-caption">{project.filmCaption}</p></section>}
     {(index===0||index===2||index===9)&&<section className="case-extra-media" aria-label="Original concept motion showcase"><MotionFilm film={index===0?"product":"studio"}/></section>}
     <section className="section case-takeaway"><Asterisk size={54} weight="bold" aria-hidden="true"/><h2><AnimatedWords text={notes.takeaway!}/></h2></section>
-    <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{(project.related||projectServices[index]).map(i=><a className="directory-row pixel-target" key={services[i].id} href={servicePath(services[i].id)}><h3>{services[i].title}</h3><ArrowUpRight size={24}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>
+    <section className="section case-service-links"><h2><AnimatedWords text="Connect the disciplines."/></h2><div>{(project.related||projectServices[index]).map(i=><a className="directory-row pixel-target" key={services[i].id} href={projectLink(servicePath(services[i].id))}><h3>{services[i].title}</h3><ArrowUpRight size={24}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>
     <ProjectInvitation title="A direction for your brand." second="A place to begin."/>
-    <a className="next-case section pixel-target" href={projectPath(next)}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next project</span><p>{projects[next].description}</p></div><span className="next-case-media"><ProjectImage index={next}/><PixelReveal compact label={projects[next].status==='completed'?'Explore the project.':'Explore the concept.'}/></span><ArrowUpRight size={42}/></a>
+    <a className="next-case section pixel-target" href={projectLink(projectPath(next))}><div><h2><AnimatedWords text={projects[next].name}/></h2><span>Explore the next project</span><p>{projects[next].description}</p></div><span className="next-case-media"><ProjectImage index={next}/><PixelReveal compact label={projects[next].status==='completed'?'Explore the project.':'Explore the concept.'}/></span><ArrowUpRight size={42}/></a>
   </>;
 }
 

@@ -65,6 +65,12 @@
 .service-area-page .market-service-actions { justify-content: space-between; width: 100%; margin-top: auto; }
 .service-area-page .market-service-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .9375rem; }
 .service-area-page .market-service-actions a:hover, .service-area-page .market-figure figcaption a:hover { color: var(--royal-dark, #1532d8); }
+.service-area-page .market-package { width: 100%; font-size: .9375rem; line-height: 1.5; }
+.service-area-page .market-package summary { width: fit-content; max-width: 100%; min-height: 2.75rem; padding-block: .65rem; font-weight: 550; cursor: pointer; }
+.service-area-page .market-package summary::marker { color: var(--royal-dark, #1532d8); }
+.service-area-page .market-package dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .4rem 1rem; margin: 0 0 .5rem; padding: .35rem 0 .35rem .8rem; border-left: 2px solid var(--line); }
+.service-area-page .market-package dt { font-weight: 550; }
+.service-area-page .market-package dd { margin: 0; color: var(--muted); }
 .service-area-page .market-planning { grid-template-columns: 1.15fr .85fr; align-items: start; }
 .service-area-page .market-planning h2 + h3 { margin-top: 1.55rem; max-width: 34ch; }
 .service-area-page .market-checklist { border-left: .2rem solid var(--accent); padding-left: clamp(1.35rem, 2.5vw, 2.7rem); }

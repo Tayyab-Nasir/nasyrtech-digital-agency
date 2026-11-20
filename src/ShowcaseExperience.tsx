@@ -54,10 +54,11 @@ function AnimationPortfolio() {
 }
 
 export function PortfolioCard({index,eager=false}:{index:number;eager?:boolean}) {
+  const projectLink = useProjectLink();
   const enabled=useSiteMotion(), x=useMotionValue(0),y=useMotionValue(0);
   const rx=useSpring(y,{stiffness:150,damping:22}),ry=useSpring(x,{stiffness:150,damping:22});
   const project=projects[index];
-  return <m.a href={projectPath(index)} className="portfolio-piece pixel-target" data-cursor="VIEW" aria-label={`Explore ${project.name} ${project.status==='completed'?'case study':'concept study'}`}
+  return <m.a href={projectLink(projectPath(index))} className="portfolio-piece pixel-target" data-cursor="VIEW" aria-label={`Explore ${project.name} ${project.status==='completed'?'case study':'concept study'}`}
     initial={false} whileInView={enabled?{clipPath:['inset(0 0 12% 0)','inset(0 0 0% 0)']}:undefined} viewport={{once:true,amount:.16}} transition={{duration:.85,ease:[.22,1,.36,1]}}
     onPointerMove={e=>{if(!enabled||e.pointerType!=='mouse')return;const r=e.currentTarget.getBoundingClientRect();x.set(((e.clientX-r.left)/r.width-.5)*7);y.set(-((e.clientY-r.top)/r.height-.5)*5);}} onPointerLeave={()=>{x.set(0);y.set(0);}}>
     <m.div className="portfolio-media" style={{rotateX:enabled?rx:0,rotateY:enabled?ry:0}}><ProjectImage index={index} eager={eager}/><span className="portfolio-view"><ArrowUpRight size={30}/></span><PixelReveal label={project.status==='completed'?'Explore the project.':'Explore the concept.'}/></m.div>
@@ -66,6 +67,7 @@ export function PortfolioCard({index,eager=false}:{index:number;eager?:boolean})
 }
 
 export function ExpandedPortfolio({ready}:{ready:boolean}) {
+  const projectLink = useProjectLink();
   const [filter,setFilter]=useState('All work');
   const visible=projectOrder().filter(i=>filter==='All work'||categoriesForProject(i).includes(filter));
   return <>
@@ -74,7 +76,7 @@ export function ExpandedPortfolio({ready}:{ready:boolean}) {
       <div className="portfolio-exhibition-grid">{visible.map((index,i)=><PortfolioCard key={index} index={index} eager={i<2}/>)}</div>
       <p className="concept-disclosure">Client work across websites, apps, games and animation, alongside original brand and AI concept studies.</p>
     </section>
-    <section className="section page-invitation"><h2><AnimatedWords text="Your next chapter."/><br/><span className="soft-word"><AnimatedWords text="Let’s create it."/></span></h2><PhysicsLink className="pill-button dark" href="/contact/">Plan your project <ArrowUpRight size={20}/></PhysicsLink></section>
+    <section className="section page-invitation"><h2><AnimatedWords text="Your next chapter."/><br/><span className="soft-word"><AnimatedWords text="Let’s create it."/></span></h2><PhysicsLink className="pill-button dark" href={projectLink("/contact/")}>Plan your project <ArrowUpRight size={20}/></PhysicsLink></section>
   </>;
 }
 
@@ -123,7 +125,7 @@ export function ServiceExperience({index,slug}:{index:number;slug?:string}) {
     {related.length>0&&<section className="section specialist-directory"><div><h2><AnimatedWords text="Find your focus."/></h2><p>Explore the services in more detail.</p></div><div>{related.map(item=><a className="specialist-link pixel-target" href={projectLink(specialtyPath(item.slug))} key={item.slug}><h3>{item.title}</h3><ArrowUpRight size={22}/><PixelReveal compact label="Explore this service."/></a>)}</div></section>}
     <UseCaseStage story={story}/><ServiceProcess story={story}/>
     <div className="service-tool-tape" aria-label="Areas and tools considered for the project"><div>{[0,1].map(copy=><div key={copy} aria-hidden={copy===1?true:undefined}>{story.tools.map(tool=><span key={tool}>{tool}<i/></span>)}</div>)}</div></div>
-    <section className="section service-selected-work"><div className="section-intro"><h2><AnimatedWords text="See the possibilities."/></h2><a className="text-link" href="/portfolio/">Explore all work <ArrowUpRight size={20}/></a></div><p className="selected-work-note">Selected project work and original concepts.</p>{index===4&&<AnimationPortfolio/>}<div className="related-project-grid">{(index===2?[12,13]:index===5?[14,15]:index===6?[16,17]:index===1?[10,11]:story.projects.slice(0,2)).map(i=><PortfolioCard key={i} index={i}/>)}</div></section>
+    <section className="section service-selected-work"><div className="section-intro"><h2><AnimatedWords text="See the possibilities."/></h2><a className="text-link" href={projectLink("/portfolio/")}>Explore all work <ArrowUpRight size={20}/></a></div><p className="selected-work-note">Selected project work and original concepts.</p>{index===4&&<AnimationPortfolio/>}<div className="related-project-grid">{(index===2?[12,13]:index===5?[14,15]:index===6?[16,17]:index===1?[10,11]:story.projects.slice(0,2)).map(i=><PortfolioCard key={i} index={i}/>)}</div></section>
     <ServiceMarketExamples family={services[index].id} offering={slug}/>
     <ServiceFaq index={index} slug={slug}/>
   </>;

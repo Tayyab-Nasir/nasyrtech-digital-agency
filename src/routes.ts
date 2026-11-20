@@ -20,6 +20,10 @@ export const projectPath = (index: number) => `/case-studies/${projectSlugs[inde
 export const servicePath = (id: string) => `/services/${id}/`;
 export const contactPath = (id?: string) => id ? `/contact/?service=${encodeURIComponent(id)}#project-brief` : "/contact/";
 
+const marketSearchTitles = new Map([
+  ['toronto', 'Toronto Fintech Explainer Videos & Web Design | NasyrTech'],
+  ['dallas', 'Dallas Showroom Web Design & Product Animation | NasyrTech'],
+]);
 
 export type Page = { path: string; kind: "home" | "about" | "services" | "service" | "specialty" | "offering" | "pricing" | "portfolio" | "cases" | "case" | "contact" | "locations" | "service-areas" | "market" | "privacy" | "terms" | "not-found"; title: string; description: string; index?: number; image?: string; imageAlt?: string; projectStatus?: string; liveUrl?: string };
 export const pages: Page[] = [
@@ -36,7 +40,7 @@ export const pages: Page[] = [
   { path: "/service-areas/", kind: "service-areas", title: "Digital Agency Service Areas & City Guides | NasyrTech", description: "Explore NasyrTech’s web design, workflow automation, marketing and animation services by city, with local project briefs and clear pricing.", image: "/images/markets/service-areas-globe.webp", imageAlt: "NasyrTech service areas on a world globe" },
   ...markets.map((market, index): Page => ({
     kind: 'market', index, path: marketPath(market.slug),
-    title: `${market.city} Web Design, Automation, Marketing & Animation | NasyrTech`,
+    title: marketSearchTitles.get(market.slug) ?? `${market.city} Web Design, Automation, Marketing & Animation | NasyrTech`,
     description: market.description,
     image: marketPhotos[market.slug] ? `/images/markets/${market.slug}-1280.webp` : `/images/markets/${market.slug}-atlas.webp`,
     imageAlt: marketPhotos[market.slug]?.alt ?? `Atlas centered on ${market.city}, ${market.country}`,

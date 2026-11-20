@@ -5,6 +5,9 @@ import { projectLinkFor } from '../../src/project-market-links.ts';
 import { offerings, offeringContact, offeringPath, pricingPath } from '../../src/service-offerings.ts';
 import { services } from '../../src/content.ts';
 import { plansFor } from '../../src/pricing-data.ts';
+import { resolvePage } from '../../src/routes.ts';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
 
 test('a project market follows a named service, pricing selection and exact package through standard links', () => {
   const market = requestedMarket(new URLSearchParams('market=toronto'));
@@ -20,11 +23,62 @@ test('a project market follows a named service, pricing selection and exact pack
 
 test('city context is opt-in, independent of untrusted query values and limited to project destinations', () => {
   const singapore = requestedMarket(new URLSearchParams('market=singapore'));
-  for (const path of ['/service-areas/toronto/#animation', '/locations/#brooklyn', '/contact/#faq', '/privacy/', '/case-studies/', '#services', 'https://www.example.test/']) {
+  for (const path of ['/service-areas/toronto/#animation', '/locations/#brooklyn', '/privacy-policy/', '/terms-and-conditions/', '/about/', '#project-brief', 'https://www.example.test/case-studies/', '//external.test/contact/', 'mailto:contact@example.test']) {
     assert.equal(projectLinkFor(path, singapore), path);
   }
   for (const source of ['', 'market=outside', 'service=toronto', 'market=https%3A%2F%2Fexample.test']) {
     assert.equal(projectLinkFor('/pricing/#packages', requestedMarket(new URLSearchParams(source))), '/pricing/#packages');
   }
   assert.equal(projectLinkFor('/contact/?market=toronto#project-brief', singapore), '/contact/?market=singapore#project-brief');
+});
+
+test('a guide’s case study, portfolio and contact links keep the current city and clean canonical routes', () => {
+  const market = requestedMarket(new URLSearchParams('market=toronto'));
+  const casePath = '/case-studies/' + market.caseSlug + '/';
+  for (const path of [casePath, '/case-studies/', '/portfolio/', '/contact/']) {
+    const link = projectLinkFor(path, market);
+    assert.equal(link, path + '?market=toronto');
+    assert.equal(resolvePage(link).path, path);
+    assert.equal(projectLinkFor(path), path);
+  }
+  const vancouver = requestedMarket(new URLSearchParams('market=vancouver'));
+  assert.equal(projectLinkFor(casePath + '?market=toronto', vancouver), casePath + '?market=vancouver');
+});
+
+test('the footer FAQ and same-document brief retain the selected city and fragment', () => {
+  const toronto = requestedMarket(new URLSearchParams('market=toronto'));
+  const faq = new URL(projectLinkFor('/contact/#faq', toronto), 'https://www.example.test');
+  assert.equal(faq.search, '?market=toronto');
+  assert.equal(faq.hash, '#faq');
+  assert.equal(resolvePage(faq.pathname + faq.search).path, '/contact/');
+  const form = new URL('https://www.example.test/contact/?service=animation-video&package=Complete&market=toronto#project-brief');
+  const packageFaq = new URL(projectLinkFor('/contact/#faq', toronto, form.pathname), form);
+  assert.equal(packageFaq.search, form.search);
+  assert.equal(packageFaq.hash, '#faq');
+  const brief = new URL(projectLinkFor('/contact/#project-brief', toronto, packageFaq.pathname), packageFaq);
+  assert.equal(brief.search, packageFaq.search);
+  assert.equal(brief.hash, '#project-brief');
+});
+
+test('city guides pre-render their featured work and FAQ handoffs, and the contact FAQ links to its own form', async t => {
+  const server = await createServer({
+    configFile: false, plugins: [react()], appType: 'custom',
+    server: { middlewareMode: true, ws: false, watch: null },
+    ssr: { noExternal: ['gsap'] },
+  });
+  t.after(() => server.close());
+  const { render } = await server.ssrLoadModule('/src/entry-server.tsx');
+  const { markets } = await server.ssrLoadModule('/src/market-index.ts');
+  for (const { slug, caseSlug } of markets) {
+    const html = render('/service-areas/' + slug + '/');
+    assert(html.includes('data-cursor="READ" href="/case-studies/' + caseSlug + '/?market=' + slug + '"'), slug);
+    assert(html.includes('href="/contact/?market=' + slug + '#faq"'), slug);
+    assert(html.includes('href="/privacy-policy/"'), slug);
+    assert(html.includes('href="/locations/#toronto"'), slug);
+  }
+  const contact = render('/contact/');
+  assert.match(contact, /<form\b[^>]*id="project-brief"[^>]*tabindex="-1"/i);
+  assert.match(contact, /<section\b[^>]*id="faq"[^>]*tabindex="-1"/i);
+  assert.match(contact, /href="#faq"/);
+  assert.match(contact, /href="#project-brief"[^>]*>Plan your project/);
 });

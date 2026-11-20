@@ -120,7 +120,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
                 </p>
               </div>
               <noscript><p>Enable JavaScript to send your enquiry through this form.</p></noscript>
-              <form id="project-brief"
+              <form id="project-brief" aria-label="Project brief" tabIndex={-1}
                 onSubmit={sendBrief}
                 aria-busy={pending || configStatus === 'checking'}
               >

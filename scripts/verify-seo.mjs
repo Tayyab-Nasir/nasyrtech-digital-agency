@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
+import { runnerImport } from "vite";
 
 const html = await readFile("dist/client/index.html", "utf8");
 const documents = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
@@ -251,12 +252,24 @@ assert.equal(directory.mainEntity.numberOfItems, marketRoutes.length);
 assert.deepEqual(marketItems.map(entry => new URL(entry.item.url).pathname).sort(), marketRoutes.map(route => route.path).sort());
 const directoryBody = serviceAreaPage.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
 const cityDescriptions = new Set();
+const cityTitlePilot = new Map([
+  ['toronto', 'Toronto Fintech Explainer Videos & Web Design | NasyrTech'],
+  ['dallas', 'Dallas Showroom Web Design & Product Animation | NasyrTech'],
+]);
+const { module: { plansFor, priceSummary } } = await runnerImport('/src/pricing-data.ts');
 for (const {path} of marketRoutes) {
   const cityPage = pageHtml.get(path);
   const body = cityPage.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
   const declarations = placeNodes(cityPage);
   const page = declarations.find(item => item['@type'] === 'WebPage');
   const service = page.mainEntity;
+  const slug = path.split('/')[2];
+  const guideTitle = cityTitlePilot.get(slug) ?? `${service.areaServed.name} Web Design, Automation, Marketing & Animation | NasyrTech`;
+  assert.equal(page.name, guideTitle, `${path}: city guide schema title`);
+  const htmlTitle = guideTitle.replaceAll('&', '&amp;');
+  for (const tag of [`<title>${htmlTitle}</title>`, `property="og:title" content="${htmlTitle}"`, `name="twitter:title" content="${htmlTitle}"`]) {
+    assert(cityPage.includes(tag), `${path}: expected guide title in ${tag}`);
+  }
   assert(directoryBody.includes(`href="${path}"`), `${path}: visible, crawlable city link from directory`);
   assert.equal(service['@type'], 'Service');
   assert.equal(service.provider['@id'], base + '/#organization');
@@ -273,15 +286,22 @@ for (const {path} of marketRoutes) {
   const metaDescription = cityPage.match(/<meta\s+name="description"\s+content="([^"]+)"/)?.[1];
   assert.equal(metaDescription, page.description.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'), path);
   assert(!/<meta\b[^>]*\bname="robots"[^>]*\bnoindex/i.test(cityPage), `${path}: indexable city guide`);
-  const links = [...body.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => new URL(match[1].replaceAll('&amp;', '&'), base + path));
-  const slug = path.split('/')[2];
   for (const [id, family] of Object.entries({ website: 'websites-ecommerce', automation: 'ai-automation', marketing: 'marketing-growth', animation: 'animation-video' })) {
-    assert(body.includes(`id="${id}"`), `${path}: ${id} section`);
+    const card = body.match(new RegExp(`<article\\b[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)<\\/article>`))?.[1];
+    assert(card, `${path}: ${id} service card`);
+    const links = [...card.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => new URL(match[1].replaceAll('&amp;', '&'), base + path));
     const brief = links.find(link => link.pathname === '/contact/' && link.searchParams.get('service') === family && link.searchParams.get('market') === slug && link.hash === '#project-brief');
     const offering = brief?.searchParams.get('offering');
     assert(offering && links.some(link => link.pathname === `/services/${offering}/` && link.searchParams.get('market') === slug),
       `${path}: ${id} named detail link keeps the selected city and offering`);
     assert(links.some(link => link.pathname === '/pricing/' && link.searchParams.get('service') === offering && link.searchParams.get('market') === slug), `${path}: ${id} pricing keeps city and offering`);
+    const focused = plansFor({ slug: offering })[0];
+    assert(card.includes(`aria-label="From ${priceSummary(focused)}. Compare `), `${path}: ${offering} starting price and billing`);
+    const details = card.match(/<details\b[^>]*>([\s\S]*?)<\/details>/)?.[1];
+    assert(details?.includes('<summary>What the starting price includes'), `${path}: ${offering} accessible starting-package disclosure`);
+    const terms = [...details.matchAll(/<dt>([^<]+)<\/dt>\s*<dd>([^<]+)<\/dd>/g)].map(([, label, value]) => [label, value.replaceAll('&amp;', '&').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#x27;', "'")]);
+    assert.deepEqual(terms, [['Deliverable', focused.summary], ['Estimated delivery', focused.delivery], ['Reviews', focused.revisions]],
+      `${path}: ${offering} starting terms match the Focused plan`);
   }
   assert(/<h3\b[^>]*>[^<]+\?<\/h3>\s*<p>[^<]+<\/p>/.test(body), `${path}: visible buyer question and answer`);
   assert(/class="market-source" href="https:\/\//.test(body), `${path}: published local context source`);

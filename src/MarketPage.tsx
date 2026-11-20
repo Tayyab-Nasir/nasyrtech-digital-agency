@@ -39,6 +39,14 @@ function ServiceChoice({ market, brief, capability }: {
       </a>
       <a href={withProjectMarket(offeringContact(item), market)} aria-label={'Brief this service for ' + market.city + ' (' + item.title + ')'}>Brief this service</a>
     </div>
+    <details className="market-package">
+      <summary>What the starting price includes<span className="sr-only">{' for ' + item.title}</span></summary>
+      <dl>
+        <dt>Deliverable</dt><dd>{focusedPlan.summary}</dd>
+        <dt>Estimated delivery</dt><dd>{focusedPlan.delivery}</dd>
+        <dt>Reviews</dt><dd>{focusedPlan.revisions}</dd>
+      </dl>
+    </details>
   </article>;
 }
 
@@ -79,7 +87,7 @@ export function MarketPage({ market }: { market: Market }) {
         <a className="market-source" href={brief.source.url}>{brief.source.label}</a>
       </div>
       <figure className="market-work">
-        <a className="pixel-target" data-cursor="READ" href={'/case-studies/' + market.caseSlug + '/'}>
+        <a className="pixel-target" data-cursor="READ" href={withProjectMarket('/case-studies/' + market.caseSlug + '/', market)}>
           <div className="market-project-frame"><ParallaxImage src={project.image} alt={project.alt}/><PixelReveal label="Explore the case study" compact/></div>
           <span className="market-work-caption">{project.name}<small>{project.status === 'concept' ? 'Studio concept' : 'Portfolio project'} / {project.type}</small></span>
         </a>

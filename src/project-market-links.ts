@@ -6,7 +6,7 @@ const identity = (path: string) => path;
 export const ProjectLinkContext = createContext(identity);
 export const useProjectLink = () => useContext(ProjectLinkContext);
 
-const projectRoute = /^\/(?:services|pricing|contact)\//;
+const projectRoute = /^\/(?:services|pricing|portfolio|case-studies|contact)\//;
 const emptyMarket = () => undefined;
 const marketFromQuery = () => requestedMarket(new URLSearchParams(window.location.search));
 const marketChange = 'project-market-change';
@@ -19,8 +19,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function projectLinkFor(path: string, market?: Market) {
-  if (!market || !projectRoute.test(path) || path === '/contact/#faq') return path;
+export function projectLinkFor(path: string, market?: Market, currentPath?: string) {
+  // Both sections share the live form. A fragment jump keeps its draft,
+  // selected package and city in the same document.
+  if (currentPath === '/contact/' && path.startsWith('/contact/#')) return path.slice(currentPath.length);
+  if (!market || !projectRoute.test(path)) return path;
   return withProjectMarket(path, market);
 }
 
@@ -37,9 +40,9 @@ export function removeRequestedMarket() {
 
 export function usePageProjectLink(page: Page) {
   const selected = useRequestedMarket();
-  // A guide always starts a project in its own city. Catalog pages can only
-  // continue a city explicitly carried by their URL, including after Back.
+  // A guide starts in its own city. Other project pages continue the city in
+  // their own URL so changing guides, Back and removing the city stay local.
   const guideMarket = page.kind === 'market' ? markets[page.index!] : undefined;
   const market = projectRoute.test(page.path) ? selected : guideMarket;
-  return useCallback((path: string) => projectLinkFor(path, market), [market]);
+  return useCallback((path: string) => projectLinkFor(path, market, page.path), [market, page.path]);
 }
