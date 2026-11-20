@@ -1,4 +1,4 @@
-import { ArrowUp, ArrowUpRight, ArrowCounterClockwise, Pause, Play, LinkedinLogo, FacebookLogo, InstagramLogo } from "@phosphor-icons/react";
+import { ArrowUp, ArrowUpRight, ArrowCounterClockwise, Pause, Play, LinkedinLogo, FacebookLogo, InstagramLogo, ThreadsLogo, YoutubeLogo } from "@phosphor-icons/react";
 import { BrandLogo } from "./BrandLogo";
 import { AnimatedWords, RollingLink, useSiteMotion } from "./MotionExperience";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
@@ -7,7 +7,13 @@ import AmbientFilm from './AmbientFilm';
 import { studioContact, studioLocations } from '../shared/studio-locations';
 import { socialProfiles } from './social-links';
 
-const socialIcons = { LinkedIn: LinkedinLogo, Facebook: FacebookLogo, Instagram: InstagramLogo };
+const socialIcons = {
+  LinkedIn: LinkedinLogo,
+  Facebook: FacebookLogo,
+  Instagram: InstagramLogo,
+  Threads: ThreadsLogo,
+  YouTube: YoutubeLogo,
+};
 
 export default function StudioFooter({onReplay,onPrivacy,onToggleMotion}:{onReplay:()=>void;onPrivacy:()=>void;onToggleMotion:()=>void}) {
   const enabled=useSiteMotion();
