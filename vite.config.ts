@@ -10,6 +10,7 @@ export default defineConfig({
         '/api/assistant/*','/api/site-count','/privacy','/privacy/','/assistant-inbox','/assistant-inbox/*',
         '/services/explainer-videos-toronto','/services/explainer-videos-toronto/',
         '/first-workflow','/first-workflow/*',
+        '/game-brief','/game-brief/',
       ], not_found_handling:'404-page'},
       d1_databases:[{binding:'DB',database_name:'nasyrtech-assistant',database_id:'00000000-0000-4000-8000-000000000000',migrations_dir:'drizzle'}],
     },

@@ -18,6 +18,12 @@ export default {
     if (path === '/privacy' || path === '/privacy/') {
       return Response.redirect(url.origin + '/privacy-policy/', 308);
     }
+    if (path === '/game-brief' || path === '/game-brief/') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return new Response(null, {status: 405, headers: {Allow: 'GET, HEAD'}});
+      }
+      return new Response(null, {status: 308, headers: {Location: `/services/game-ui-ux/${url.search}#game-interface-brief`}});
+    }
     if (path === '/api/site-count') return recordSiteCount(request, env.DB);
     const worksheetPath = path.match(/^\/first-workflow(?:\/([a-z]+))?\/?$/);
     const worksheetSource = worksheetPath && campaignSources.find(source => source === worksheetPath[1] || (source === 'instagram' && worksheetPath[1] === 'ig'));

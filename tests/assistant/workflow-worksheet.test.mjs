@@ -54,3 +54,17 @@ test('the printed campaign URL carries its source to the existing worksheet for 
   }
   assert.equal((await worker.fetch(new Request('https://test.invalid/first-workflow/unknown'),env,{})).status,404);
 });
+
+test('the printed game brief address opens the worked example and preserves the selected market', async () => {
+  const env = {ASSETS: {fetch: async () => new Response(null, {status: 404})}};
+  for (const path of ['/game-brief','/game-brief/']) {
+    for (const method of ['GET','HEAD']) {
+      const response = await worker.fetch(new Request('https://test.invalid'+path+'?market=toronto', {method}),env,{});
+      assert.equal(response.status,308);
+      assert.equal(response.headers.get('Location'),'/services/game-ui-ux/?market=toronto#game-interface-brief');
+    }
+  }
+  const unsupported = await worker.fetch(new Request('https://test.invalid/game-brief', {method:'POST'}),env,{});
+  assert.equal(unsupported.status,405);
+  assert.equal(unsupported.headers.get('Allow'),'GET, HEAD');
+});
