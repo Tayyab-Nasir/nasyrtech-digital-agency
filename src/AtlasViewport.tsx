@@ -196,7 +196,7 @@ export function AtlasViewport<Id extends string>({mode,selected,onSelect,onGlobe
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}
     onPointerLeave={e=>{if(!gesture.current?.dragging)up(e);}}>
     {mode==='globe'?<img className="atlas-poster" src="/images/locations/globe-poster.webp"
-      srcSet="/images/locations/globe-poster-320.webp 320w, /images/locations/globe-poster-480.webp 480w, /images/locations/globe-poster-720.webp 720w, /images/locations/globe-poster.webp 960w"
+      srcSet="/images/locations/globe-poster-320.webp 320w, /images/locations/globe-poster-480.webp 480w, /images/locations/globe-poster-512.webp 512w, /images/locations/globe-poster-720.webp 720w, /images/locations/globe-poster.webp 960w"
       sizes="(max-width: 750px) clamp(245px, 61vw, 358px), clamp(313px, 28vw, 480px)"
       width="960" height="960" alt="" draggable={false} fetchPriority="high"/>:<div className="atlas-flat-land" ref={flatLand} aria-hidden="true"/>}
     <div className="atlas-canvas-layer" ref={layer} aria-hidden="true"/>

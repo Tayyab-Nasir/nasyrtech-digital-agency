@@ -122,10 +122,10 @@ try {
     const routeAssets = `${page.kind==='home'?'':innerStyles.map(name=>`<link rel="stylesheet" href="/assets/${name}" />`).join('')}<link rel="modulepreload" href="/assets/${page.kind==='home'?pageScripts.home:pageScripts.inner}" />${latinFont?`<link rel="preload" as="font" href="/assets/${latinFont}" type="font/woff2" crossorigin />`:''}`;
     result=result.replace('</head>',`${routeAssets}</head>`);
     if (market || page.kind === 'service-areas') {
-      // React emits the responsive hero preload with its rendered body. Let the
-      // browser discover the same resource before the application bundles.
+      // Resolve the responsive image against the mobile viewport before the
+      // preload scanner chooses a candidate for the hero.
       const heroPreload = result.match(/<link rel="preload" as="image" [^>]*fetchPriority="high"[^>]*>/i)?.[0];
-      if (heroPreload) result = result.replace(heroPreload, '').replace('<head>', '<head>' + heroPreload);
+      if (heroPreload) result = result.replace(heroPreload, '').replace(/<meta name="viewport"[^>]*>/, viewport => viewport + heroPreload);
     }
     const out = page.kind === "not-found" ? "dist/client/404.html" : page.path === "/" ? "dist/client/index.html" : `dist/client${page.path}index.html`;
     await mkdir(dirname(out), { recursive: true });

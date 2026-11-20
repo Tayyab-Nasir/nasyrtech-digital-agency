@@ -9,14 +9,19 @@ import { marketCountries, marketPath, markets } from './market-index';
 import './locations.css';
 import './service-areas.css';
 
-export function MarketHeroImage({ slug, alt }: { slug: string; alt: string }) {
+export function MarketHeroImage({ slug, alt, atlas = false }: { slug: string; alt: string; atlas?: boolean }) {
   const base = '/images/markets/' + slug;
+  const width = atlas ? 1200 : 1280;
+  const source = atlas ? `${base}-atlas.webp` : `${base}-1280.webp`;
+  const candidates = atlas
+    ? `${base}-atlas-800.webp 800w, ${source} 1200w`
+    : [640, 800, 1280].map(size => `${base}-${size}.webp ${size}w`).join(', ');
   return <img
     className="market-hero-photo"
-    src={base + '-1280.webp'}
-    srcSet={[640, 800, 1280].map(width => `${base}-${width}.webp ${width}w`).join(', ')}
+    src={source}
+    srcSet={candidates}
     sizes="(max-width: 760px) 92vw, 54vw"
-    width={1280} height={800} fetchPriority="high" alt={alt}
+    width={width} height={width * 5 / 8} fetchPriority="high" alt={alt}
   />;
 }
 

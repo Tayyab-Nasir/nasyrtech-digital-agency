@@ -245,6 +245,12 @@ const contactPage = pageHtml.get('/contact/');
 const addresses = placeNodes(locationPage).find(item => item['@type'] === 'CollectionPage').mainEntity.itemListElement.map(entry => entry.item);
 assert.deepEqual(addresses.map(place => place.address.addressLocality), ['Toronto','Sheridan','Brooklyn','Dubai']);
 const serviceAreaPage = pageHtml.get('/service-areas/');
+function verifyMobileHeroPreload(document, path) {
+  const viewport = document.indexOf('<meta name="viewport"');
+  const preload = document.search(/<link rel="preload" as="image" [^>]*fetchPriority="high"[^>]*>/i);
+  assert(viewport >= 0 && preload > viewport && preload < document.indexOf('</head>'), `${path}: viewport must precede the responsive hero preload`);
+}
+verifyMobileHeroPreload(serviceAreaPage, '/service-areas/');
 const directory = placeNodes(serviceAreaPage).find(item => item['@type'] === 'CollectionPage');
 assert.equal(directory.mainEntity['@type'], 'ItemList');
 const marketItems = directory.mainEntity.itemListElement;
@@ -259,6 +265,7 @@ const cityTitlePilot = new Map([
 const { module: { plansFor, priceSummary } } = await runnerImport('/src/pricing-data.ts');
 for (const {path} of marketRoutes) {
   const cityPage = pageHtml.get(path);
+  verifyMobileHeroPreload(cityPage, path);
   const body = cityPage.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
   const declarations = placeNodes(cityPage);
   const page = declarations.find(item => item['@type'] === 'WebPage');
@@ -310,6 +317,11 @@ for (const {path} of marketRoutes) {
   assert(/class="market-source" href="https:\/\//.test(body), `${path}: published local context source`);
   const image = new URL(cityPage.match(/property="og:image" content="([^"]+)"/)[1]).pathname;
   assert([`/images/markets/${slug}-1280.webp`, `/images/markets/${slug}-atlas.webp`].includes(image), path);
+  if (image.endsWith('-atlas.webp')) {
+    const mobileImage = `/images/markets/${slug}-atlas-800.webp`;
+    assert(body.includes(`${mobileImage} 800w`) && body.includes(`${image} 1200w`), `${path}: responsive atlas image`);
+    await access(`dist/client${mobileImage}`);
+  }
   assert(cityPage.includes(`property="og:image" content="${base}${image}"`) && cityPage.includes(`name="twitter:image" content="${base}${image}"`), `${path}: social previews`);
   await access(`dist/client${image}`);
 }
@@ -349,6 +361,8 @@ for (const place of addresses) {
 assert(locationPage.includes('aria-label="Choose a studio location"'));
 await access('dist/client/images/locations/world-land.svg');
 await access('dist/client/images/locations/globe-poster.webp');
+await access('dist/client/images/locations/globe-poster-512.webp');
+assert(locationPage.includes('globe-poster-512.webp 512w') && serviceAreaPage.includes('globe-poster-512.webp 512w'));
 await access('dist/client/images/nasyrtech-locations.png');
 assert.equal(sitemap.split('<loc>'+base+'/locations/</loc>').length, 2);
 assert(locationPage.includes('property="og:image" content="'+base+'/images/nasyrtech-locations.png"'));

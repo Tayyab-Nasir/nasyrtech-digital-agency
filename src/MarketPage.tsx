@@ -77,8 +77,7 @@ export function MarketPage({ market }: { market: Market }) {
           <MarketHeroImage slug={market.slug} alt={photo.alt}/>
           <figcaption>Cropped photo by <a href={photo.source}>{photo.author}</a> (<a href={photo.licenseUrl}>{photo.license}</a>)</figcaption>
         </> : <>
-          <img className="market-hero-photo" src={'/images/markets/' + market.slug + '-atlas.webp'} width="1200" height="750"
-            fetchPriority="high" alt={'Atlas centered on ' + market.city + ', ' + market.country}/>
+          <MarketHeroImage slug={market.slug} atlas alt={'Atlas centered on ' + market.city + ', ' + market.country}/>
           <figcaption>{market.city} city coordinates · {coordinateLabel(point)} · <a href={'https://www.geonames.org/' + point.geoname + '/'}>GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</figcaption>
         </>}
       </figure></div>

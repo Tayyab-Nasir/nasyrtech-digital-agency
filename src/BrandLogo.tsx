@@ -2,8 +2,8 @@ import { useId, useRef } from "react";
 import { useInView } from "framer-motion";
 import { useSiteMotion } from "./MotionExperience";
 
-// The supplied PNG already has native alpha. Preserve its exact geometry;
-// the filter changes only ink color for light and dark brand placements.
+// The logo mask keeps the original alpha exactly. These filters supply the
+// ink color, so the SVG placements do not need the source image's RGB data.
 export function BrandLogo({ symbolOnly = false, tone = "original", animated = false, className = "" }: {
   symbolOnly?: boolean; tone?: "original" | "blue" | "white"; animated?: boolean; className?: string;
 }) {
@@ -16,7 +16,7 @@ export function BrandLogo({ symbolOnly = false, tone = "original", animated = fa
       <defs><filter id={`${id}-${symbol}`} colorInterpolationFilters="sRGB">
         <feFlood floodColor={tone === "white" ? "#ffffff" : tone === "blue" || symbol ? "#2447ff" : "#ffffff"} /><feComposite in2="SourceAlpha" operator="in" />
       </filter></defs>
-      <image href="/images/nasyrtech-logo-ui.webp" width="1536" height="1024" filter={`url(#${id}-${symbol})`} />
+      <image href="/images/nasyrtech-logo-mask.webp" width="1536" height="1024" filter={`url(#${id}-${symbol})`} />
     </svg>
   );
   return <span ref={ref} className={`brand-logo ${symbolOnly ? "brand-symbol-only" : ""} ${className}`} data-animated={animated && enabled && visible} aria-label="NasyrTech" role="img">
