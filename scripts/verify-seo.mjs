@@ -67,6 +67,8 @@ for (const route of routes) {
   const footer = document.slice(document.indexOf('<footer'));
   assert(footer.includes('href="/privacy-policy/"') && footer.includes('href="/terms-and-conditions/"'), route.path + ': legal pages in footer');
   assert(!document.includes('We do not use analytics on this site.'), route.path + ': current analytics notice');
+  assert(!document.includes('Allow anonymous usage counts?'), `${route.path}: retired analytics prompt absent`);
+  assert.equal(document.includes('class="counts-settings"'), route.path === '/privacy-policy/', `${route.path}: analytics controls only on the privacy policy`);
   const footerEnquiry = document.match(/<a[^>]*class="lucky-brand"[^>]*href="([^"]+)"/)?.[1];
   const cityContext = route.kind === 'market' ? '?market=' + route.path.split('/')[2] : '';
   assert.equal(footerEnquiry, '/contact/' + cityContext, `${route.path}: footer enquiry context`);

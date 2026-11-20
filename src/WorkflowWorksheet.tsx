@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnalyticsInvite, useSiteCounts } from './SiteAnalytics';
+import { useSiteCounts } from './SiteAnalytics';
 import { ArrowUpRight, DownloadSimple, Plus } from '@phosphor-icons/react';
 import { campaignName, workflowCampaignSource } from '../shared/workflow-campaign';
 import { AnimatedWords } from './MotionExperience';
@@ -84,7 +84,6 @@ export function WorkflowWorksheet() {
   return <section ref={worksheet} className="section workflow-worksheet" id="time-savings" aria-labelledby="worksheet-title">
     <div className="worksheet-heading"><h2 id="worksheet-title"><AnimatedWords text="What should you automate first?"/></h2>
       <p>Compare the time your team spends on up to three workflows. Allow for the people who review routine cases and fix exceptions.</p></div>
-    <AnalyticsInvite/>
     <div className="worksheet-board">
       <div className="worksheet-editor">
         <div className="worksheet-picker" role="group" aria-label="Choose a workflow to edit">

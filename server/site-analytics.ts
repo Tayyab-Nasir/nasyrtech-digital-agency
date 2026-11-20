@@ -19,8 +19,10 @@ export async function recordSiteCount(request: Request, db: D1Database): Promise
     const payload = await bodyJSON(request, 384);
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return reply(400);
     const { consent, event, page, channel } = payload as Record<string, unknown>;
-    if (consent !== true) return reply(204);
-    if (Object.keys(payload).length !== 4 ||
+    // Older open tabs may still send the former opt-in field.
+    const legacy = Object.hasOwn(payload, 'consent');
+    if (legacy && consent !== true) return reply(204);
+    if (Object.keys(payload).length !== (legacy ? 4 : 3) ||
         typeof event !== 'string' || !events.has(event) ||
         typeof page !== 'string' || !publicPages.has(page) ||
         typeof channel !== 'string' || !channels.has(channel)) return reply(400);

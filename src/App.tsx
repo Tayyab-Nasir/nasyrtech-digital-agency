@@ -8,8 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RollingLink, initialMotion, MotionExperience, ReadingProgress, rememberMotion } from "./MotionExperience";
 import { BrandLogo } from "./BrandLogo";
 import BrandIntro, { shouldShowIntro } from './BrandIntro';
-import { AnalyticsInvite, SiteAnalytics } from './SiteAnalytics';
-import { countablePage, worksheetPath } from '../shared/site-analytics';
+import { SiteAnalytics } from './SiteAnalytics';
 import StudioFooter from "./StudioFooter";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 import { navigation, origin, resolvePage } from "./routes";
@@ -91,7 +90,6 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
       <main id="main">
         <PageContent page={page} ready={!intro} intro={intro} motion={motion} toggleMotion={toggleMotion}/>
       </main>
-      {countablePage(page.path) && page.path !== worksheetPath && <AnalyticsInvite/>}
       <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} />
       <AssistantLauncher ready={!intro}/>
       <dialog id="site-menu" className="menu-dialog" ref={menu} aria-label="Navigation">

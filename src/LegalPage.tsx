@@ -36,9 +36,9 @@ const privacySections: LegalSection[] = [
     id: 'analytics',
     title: 'Optional site analytics',
     content: <>
-      <p>Our own server counts page opens and worksheet actions only if you choose <strong>Allow counts</strong>. You can use the website, download the worksheet and send a project enquiry with counting off. You can change your choice here at any time. This tab remembers your choice. Global Privacy Control and Do Not Track keep counting off.</p>
+      <p>Anonymous usage counts are on by default. Choose <strong>Turn counts off</strong> below to stop counting in this browser. Your choice is saved in this browser and applies across its tabs. Global Privacy Control and Do Not Track turn counting off automatically. You can use the website, download the worksheet and send a project enquiry with counting off.</p>
       <AnalyticsChoices/>
-      <p>When you opt in, we count public page opens. On the workflow worksheet we also count when it comes into view, when you request a download and when you choose <strong>Use in my project brief</strong>. We use these totals to improve our service pages and the worksheet. Each action counts at most once per page load. Both legal pages and error pages are excluded.</p>
+      <p>While counting is on, our own server counts public page opens. On the workflow worksheet we also count when it comes into view, when you request a download and when you choose <strong>Use in my project brief</strong>. We use these totals to improve our service pages and the worksheet. Each action counts at most once per page load. Both legal pages and error pages are excluded.</p>
       <p>Each total is grouped by UTC date, page path, action and recognised campaign link source, such as LinkedIn. Other visits are grouped as untagged. These totals exclude names, IP addresses, visitor IDs, referring addresses, full URLs, form details and worksheet answers. This counting uses no analytics cookies or third-party pixels.</p>
       <p>When our server accepts a count, it clears daily totals older than the latest 90 UTC dates. We may retain grouped summaries in our reports. Google Search Console and Bing Webmaster Tools separately report search impressions and clicks. Social platforms report engagement on our profiles.</p>
     </>,
@@ -88,7 +88,7 @@ const privacySections: LegalSection[] = [
     title: 'Your rights and choices',
     content: <>
       <p>Depending on where you live and the laws that apply, you may be able to request access to, correction or deletion of your personal information, object to or restrict certain uses, request a copy, or withdraw consent. These rights may be subject to legal exceptions. You may also have the right to complain to your local data protection authority.</p>
-      <p>To make a request, email <a href={`mailto:${studioContact.email}`}>{studioContact.email}</a>. We may need to verify your identity and understand your request before responding. You can also remove an assistant request during the same chat session using the available controls. To change usage counting for this tab, visit <a href="#analytics">Optional site analytics</a>.</p>
+      <p>To make a request, email <a href={`mailto:${studioContact.email}`}>{studioContact.email}</a>. We may need to verify your identity and understand your request before responding. You can also remove an assistant request during the same chat session using the available controls. To change usage counting in this browser, visit <a href="#analytics">Optional site analytics</a>.</p>
     </>,
   },
   {

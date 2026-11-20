@@ -71,7 +71,7 @@ try{
   }
   // Exercise the public counter with real D1 before the independent lead and booking checks.
   const countUrl = 'https://nasyrtech.test/api/site-count';
-  const sample = {consent: true, event: 'worksheet_open', page: '/services/workflow-automation/', channel: 'linkedin'};
+  const sample = {event: 'worksheet_open', page: '/services/workflow-automation/', channel: 'linkedin'};
   const count = (fields, headers = {}) => mf.dispatchFetch(countUrl, {
     method: 'POST', headers: {Origin: 'https://nasyrtech.test', 'Content-Type': 'application/json', ...headers},
     body: JSON.stringify({...sample, ...fields}),
@@ -89,7 +89,7 @@ try{
   ]) assert.equal((await count(fields, headers)).status, status);
   assert.deepEqual((await dailyRows()).results, []);
   await db.prepare("INSERT INTO site_daily_counts VALUES (date('now', '-90 days'), '/', 'page_open', 'untagged', 1)").run();
-  for (const fields of [{}, {}, {event: 'worksheet_download'}, {event: 'worksheet_brief_start'},
+  for (const fields of [{}, {consent: true}, {event: 'worksheet_download'}, {event: 'worksheet_brief_start'},
     {event: 'page_open', page: '/service-areas/toronto/', channel: 'untagged'}]) assert.equal((await count(fields)).status, 204);
   const counted = (await dailyRows()).results;
   assert.deepEqual(counted.map(row => [row.event, row.total]), [
@@ -98,7 +98,7 @@ try{
   assert(counted.every(row => row.day === new Date().toISOString().slice(0, 10)));
   assert.deepEqual((await db.prepare('PRAGMA table_info(site_daily_counts)').all()).results.map(row => row.name),
     ['day', 'page', 'event', 'channel', 'total']);
-  console.log('PASS: opt-in daily totals increment atomically and omit private input, blocked requests and expired dates.');
+  console.log('PASS: daily totals increment atomically and omit private input, blocked requests and expired dates.');
 
   const config=await mf.dispatchFetch('https://nasyrtech.test/api/assistant/config');
   assert.equal(config.status,200);

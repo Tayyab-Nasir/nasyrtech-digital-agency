@@ -3,7 +3,7 @@ import { countablePage, worksheetPath, type AnalyticsEvent } from '../shared/sit
 import { workflowCampaignSource } from '../shared/workflow-campaign';
 import './site-analytics.css';
 
-type Choice = 'loading' | 'undecided' | 'on' | 'off' | 'blocked';
+type Choice = 'loading' | 'on' | 'off' | 'blocked' | 'unavailable';
 type Settings = {choice: Choice; choose: (enabled: boolean) => void; count: (event: AnalyticsEvent) => void};
 const Preferences = createContext<Settings>({choice: 'loading', choose: () => {}, count: () => {}});
 const preferenceKey = 'nasyrtech-optional-counts';
@@ -13,13 +13,16 @@ function privacySignal() {
   return browser.globalPrivacyControl === true || browser.doNotTrack === '1';
 }
 
-function tabChoice(): Choice {
+function browserChoice(): Choice {
   if (privacySignal()) return 'blocked';
   try {
-    const value = sessionStorage.getItem(preferenceKey);
+    const value = localStorage.getItem(preferenceKey);
     if (value === 'on' || value === 'off') return value;
-  } catch { /* The page can still offer the choice when storage is unavailable. */ }
-  return 'undecided';
+    if (sessionStorage.getItem(preferenceKey) !== 'off') return 'on';
+    // Carry forward a visitor's opt-out from the previous per-tab setting.
+    localStorage.setItem(preferenceKey, 'off');
+    return 'off';
+  } catch { return 'unavailable'; }
 }
 
 export function SiteAnalytics({page, children}: {page: string; children: ReactNode}) {
@@ -28,20 +31,26 @@ export function SiteAnalytics({page, children}: {page: string; children: ReactNo
   const sent = useRef({page, events: new Set<AnalyticsEvent>()});
   useEffect(() => {
     const restore = () => {
-      current.current = tabChoice();
+      current.current = browserChoice();
       setChoice(current.current);
     };
     restore();
     window.addEventListener('pageshow', restore);
-    return () => window.removeEventListener('pageshow', restore);
+    window.addEventListener('storage', restore);
+    return () => {
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('storage', restore);
+    };
   }, []);
 
   const choose = useCallback((enabled: boolean) => {
-    const value = privacySignal() ? 'blocked' : enabled ? 'on' : 'off';
+    let value: Choice = privacySignal() ? 'blocked' : enabled ? 'on' : 'off';
+    if (value !== 'blocked') {
+      try { localStorage.setItem(preferenceKey, value); }
+      catch { value = 'unavailable'; }
+    }
     current.current = value;
     setChoice(value);
-    try { sessionStorage.setItem(preferenceKey, value === 'on' ? 'on' : 'off'); }
-    catch { /* In this case the choice applies to the current document only. */ }
   }, []);
 
   const count = useCallback((event: AnalyticsEvent) => {
@@ -56,7 +65,7 @@ export function SiteAnalytics({page, children}: {page: string; children: ReactNo
     void fetch('/api/site-count', {
       method: 'POST', mode: 'same-origin', credentials: 'omit', referrerPolicy: 'no-referrer',
       cache: 'no-store', redirect: 'error', keepalive: true, headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({consent: true, event, page, channel: channel ?? 'untagged'}),
+      body: JSON.stringify({event, page, channel: channel ?? 'untagged'}),
     }).catch(() => { /* Measurement never blocks the visit, download or enquiry. */ });
   }, [page]);
 
@@ -73,29 +82,20 @@ export function SiteAnalytics({page, children}: {page: string; children: ReactNo
 
 export const useSiteCounts = () => useContext(Preferences);
 
-export function AnalyticsInvite() {
-  const {choice, choose} = useSiteCounts();
-  if (choice !== 'undecided') return null;
-  return <aside className="counts-invite" aria-label="Optional analytics">
-    <div><strong>Allow anonymous usage counts?</strong>
-      <p>Help us see which pages and worksheet tools people use. <a href="/privacy-policy/#analytics">Privacy details</a></p></div>
-    <div className="counts-actions">
-      <button type="button" onClick={() => choose(true)}>Allow counts</button>
-      <button type="button" onClick={() => choose(false)}>Keep off</button>
-    </div>
-  </aside>;
-}
-
 export function AnalyticsChoices() {
   const {choice, choose} = useSiteCounts();
-  const blocked = choice === 'blocked';
-  const status = blocked ? 'Off. Your browser sends a privacy signal, which we respect.' :
-    choice === 'on' ? 'On for this tab.' : 'Off for this tab.';
+  const status: Record<Choice, string> = {
+    loading: 'Checking your preference.',
+    on: 'On for this browser.',
+    off: 'Off for this browser.',
+    blocked: 'Off because your browser sends a privacy signal.',
+    unavailable: 'Off because your browser prevents us from saving an analytics preference.',
+  };
   return <div className="counts-settings">
-    <p role="status"><strong>Optional analytics</strong> {status}</p>
-    {!blocked && <div className="counts-actions" role="group" aria-label="Analytics preference for this tab">
-      <button type="button" disabled={choice === 'loading'} aria-pressed={choice === 'on'} onClick={() => choose(true)}>Allow counts</button>
-      <button type="button" disabled={choice === 'loading'} aria-pressed={choice !== 'on'} onClick={() => choose(false)}>Keep off</button>
+    <p role="status"><strong>Usage counts</strong> {status[choice]}</p>
+    {choice !== 'blocked' && choice !== 'unavailable' && <div className="counts-actions" role="group" aria-label="Analytics preference for this browser">
+      <button type="button" disabled={choice === 'loading'} aria-pressed={choice === 'on'} onClick={() => choose(true)}>Turn counts on</button>
+      <button type="button" disabled={choice === 'loading'} aria-pressed={choice === 'off'} onClick={() => choose(false)}>Turn counts off</button>
     </div>}
     <noscript>Optional analytics stay off while JavaScript is unavailable.</noscript>
   </div>;
