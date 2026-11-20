@@ -27,6 +27,7 @@ function ServiceChoice({ market, brief, capability }: {
   const { key, title, Icon } = capability;
   const useCase = brief.services[key];
   const item = offerings.find(offering => offering.slug === useCase.slug)!;
+  const related = useCase.relatedSlug && offerings.find(offering => offering.slug === useCase.relatedSlug);
   const focusedPlan = plansFor(item)[0];
   return <article className="market-service" id={key} aria-labelledby={key + '-heading'}>
     <Icon size={30} weight="regular" aria-hidden="true"/>
@@ -50,6 +51,7 @@ function ServiceChoice({ market, brief, capability }: {
         <dt>Reviews</dt><dd>{focusedPlan.revisions}</dd>
       </dl>
     </details>
+    {related && <a className="market-offering-link" href={withProjectMarket(offeringPath(related), market)}>{related.title}</a>}
   </article>;
 }
 

@@ -9,7 +9,7 @@ import { offerings } from './service-offerings';
 const offerFamilies = new Map(offerings.map(item => [item.slug, services[item.parent].id]));
 const examples = markets.flatMap(market =>
   Object.entries(marketBriefs[market.slug].services).map(([section, service]) => ({
-    market, section, offering: service.slug, family: offerFamilies.get(service.slug),
+    market, section, offering: service.slug, relatedOffering: service.relatedSlug, family: offerFamilies.get(service.slug),
   })),
 );
 
@@ -24,7 +24,9 @@ function CityBriefLinks({ items }: { items: CityExample[] }) {
 
 export function ServiceMarketExamples({ family, offering }: { family: string; offering?: string }) {
   const selected = useRequestedMarket();
-  const matches = examples.filter(example => offering ? example.offering === offering : example.family === family);
+  const matches = examples.filter(example => offering
+    ? example.offering === offering || example.relatedOffering === offering
+    : example.family === family);
   const cities = new Map<string, CityExample>();
   for (const example of matches) {
     if (!cities.has(example.market.slug)) cities.set(example.market.slug, example);

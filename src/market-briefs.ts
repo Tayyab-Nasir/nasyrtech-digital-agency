@@ -8,7 +8,7 @@ export type MarketBrief = {
   context: string;
   scenario: string;
   source: { label: string; url: string };
-  services: Record<ServiceKey, { slug: string; text: string }>;
+  services: Record<ServiceKey, { slug: string; text: string; relatedSlug?: string }>;
   checklist: [string, string, string];
   question: string;
   answer: string;
@@ -29,6 +29,7 @@ export const marketBriefs: Record<string, MarketBrief> = {
       website: {
         slug: 'landing-page-design',
         text: "Show one everyday task, with sample figures and a clear route to request a walkthrough.",
+        relatedSlug: 'website-design',
       },
       automation: {
         slug: 'business-process-automation',
@@ -573,6 +574,7 @@ export const marketBriefs: Record<string, MarketBrief> = {
       website: {
         slug: 'wordpress-webflow',
         text: 'Publish a programme with session times, venue details and a clear route from each workshop to registration.',
+        relatedSlug: 'website-design',
       },
       automation: {
         slug: 'data-synchronization',
