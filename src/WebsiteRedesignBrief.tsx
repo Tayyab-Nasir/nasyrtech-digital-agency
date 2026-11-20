@@ -14,8 +14,8 @@ export function WebsiteRedesignBrief({ item }: { item: Offering }) {
         <h2 id="redesign-brief-title"><AnimatedWords text="Website redesign brief"/></h2>
         <p>Agree what visitors need to do, which pages and URLs to keep, and who will check the new site before it goes live.</p>
         <div className="redesign-brief-downloads">
-          <a href="/downloads/website-redesign-brief.txt" download><DownloadSimple size={18} aria-hidden="true"/>Download the brief (.txt)</a>
-          <a href="/downloads/website-redesign-url-map.csv" download><DownloadSimple size={18} aria-hidden="true"/>Download the URL map (.csv)</a>
+          <a href="/downloads/website-redesign-brief.txt" download="website-redesign-brief.txt"><DownloadSimple size={18} aria-hidden="true"/>Download the brief (.txt)</a>
+          <a href="/downloads/website-redesign-url-map.csv" download="website-redesign-url-map.csv"><DownloadSimple size={18} aria-hidden="true"/>Download the URL map (.csv)</a>
         </div>
       </header>
 
