@@ -71,6 +71,13 @@
       "when": 1795133948815,
       "tag": "0009_lead_campaign_source",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795137326296,
+      "tag": "0010_site_daily_counts",
+      "breakpoints": true
     }
   ]
 }

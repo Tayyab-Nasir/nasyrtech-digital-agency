@@ -127,6 +127,8 @@ try {
   }
   // Use the date of a material page edit. A rebuild alone does not change it.
   const contentUpdates = new Map([
+    ['/privacy-policy/', '2026-11-20'],
+    ['/terms-and-conditions/', '2026-11-20'],
     ['/services/workflow-automation/', '2026-11-20'],
     ['/services/ai-automation/', '2026-11-20'],
   ]);

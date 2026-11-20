@@ -1,3 +1,4 @@
+import LegalPage from './LegalPage';
 import { PixelReveal } from './PixelReveal';
 import { ScrollArtwork, ArtImage, projectArt, artSrcSet } from './VisualMedia';
 import { PenNib, Code, DeviceMobile, Megaphone, FilmStrip, GameController, Circuitry } from '@phosphor-icons/react';
@@ -26,9 +27,9 @@ import LocationsPage, { ContactLocations } from './LocationsPage';
 import ServiceAreasPage from './ServiceAreasPage';
 import { MarketPage } from './MarketPage';
 import { markets } from './market-index';
+import { useProjectLink } from './project-market-links';
 import { cityNames } from '../shared/studio-locations';
 import InteractiveBrand from './InteractiveBrand';
-import LegalPage from './LegalPage';
 
 function PageHeading({ first, second, body, ready }: { first: string; second: string; body: string; ready: boolean }) {
   return <section className="inner-hero section">
@@ -48,9 +49,10 @@ function ImageStage({ src, alt, logo = false, eager = false, srcSet, position, p
 }
 
 function ProjectInvitation({ serviceId, title = "Your next big idea.", second = "Let’s make it happen." }: { serviceId?: string; title?: string; second?: string }) {
+  const projectLink=useProjectLink();
   return <section className="section page-invitation">
     <h2><AnimatedWords text={title}/><br/><span className="soft-word"><AnimatedWords text={second}/></span></h2>
-    <PhysicsLink href={contactPath(serviceId)} className="pill-button dark">Plan your project <ArrowUpRight size={20}/></PhysicsLink>
+    <PhysicsLink href={projectLink(contactPath(serviceId))} className="pill-button dark">Plan your project <ArrowUpRight size={20}/></PhysicsLink>
   </section>;
 }
 
@@ -75,19 +77,20 @@ function ServicesPage({ ready }: { ready: boolean }) {
 
 const disciplineIcons=[PenNib,Code,DeviceMobile,Megaphone,FilmStrip,GameController,Circuitry];
 function ServicePage({ index, ready }: { index: number; ready: boolean }) {
+  const projectLink=useProjectLink();
   const service = services[index], DisciplineIcon=disciplineIcons[index];
   const next = services[(index + 1) % services.length];
   return <>
     <section className="section service-page-hero">
-      <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/services/">Services</a><span>/</span><span aria-current="page">{service.title}</span></nav>
+      <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href={projectLink("/services/")}>Services</a><span>/</span><span aria-current="page">{service.title}</span></nav>
       <h1><AnimatedWords text={service.title} play={ready}/><span className="blue-word">.</span></h1>
-      <div className="service-hero-grid"><p className="inner-lede">{service.description}</p><PhysicsLink href={contactPath(service.id)} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div>
+      <div className="service-hero-grid"><p className="inner-lede">{service.description}</p><PhysicsLink href={projectLink(contactPath(service.id))} className="pill-button dark">Plan a project <ArrowUpRight size={20}/></PhysicsLink></div>
       <div className="service-page-photo"><ImageStage src={`/images/services/${service.image}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${service.image}-${w}.webp ${w}w`).join(", ")} alt={service.alt} position={service.position} eager/></div>
     </section>
-    <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><DisciplineIcon size={30} weight="light" aria-hidden="true"/><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}><a href={offeringLink(service.id,item)}>{item}<ArrowUpRight size={14}/></a></li>)}</ul></div>)}</div></section>
+    <section className="section service-scope"><div><h2><AnimatedWords text="What we"/><br/><span className="soft-word"><AnimatedWords text="can create."/></span></h2><p>{service.preview}</p></div><div className="scope-groups">{service.groups.map(group=><div className="scope-group" key={group.title}><DisciplineIcon size={30} weight="light" aria-hidden="true"/><h3><AnimatedWords text={group.title}/></h3><ul>{group.items.map(item=><li key={item}><a href={projectLink(offeringLink(service.id,item))}>{item}<ArrowUpRight size={14}/></a></li>)}</ul></div>)}</div></section>
     <ServiceExperience index={index}/>
     <ProjectInvitation serviceId={service.id}/>
-    <section className="section related-direction"><a href={servicePath(next.id)}><h2><AnimatedWords text={next.title}/></h2><ArrowUpRight size={40}/></a><a className="text-link" href="/services/">View all services <ArrowUpRight size={18}/></a></section>
+    <section className="section related-direction"><a href={projectLink(servicePath(next.id))}><h2><AnimatedWords text={next.title}/></h2><ArrowUpRight size={40}/></a><a className="text-link" href={projectLink("/services/")}>View all services <ArrowUpRight size={18}/></a></section>
   </>;
 }
 
@@ -135,6 +138,7 @@ function AboutPage({ ready }: { ready:boolean }) {
 }
 
 export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
+  const projectLink=useProjectLink();
   if(page.kind==='privacy'||page.kind==='terms')return <LegalPage kind={page.kind} ready={ready}/>;
   if(page.kind==='locations')return <LocationsPage/>;
   if(page.kind==='service-areas')return <ServiceAreasPage/>;
@@ -148,7 +152,7 @@ export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
   if(page.kind==="cases")return <CasesPage ready={ready}/>;
   if(page.kind==="case")return <CasePage index={page.index!} ready={ready}/>;
   if(page.kind==="about")return <AboutPage ready={ready}/>;
-  if(page.kind==="contact")return <><ContactSection standalone ready={ready}/><ContactLocations/><section className="section contact-art"><ScrollArtwork name="studio"/></section><section className="section contact-next"><h2><AnimatedWords text="A clear place to start."/></h2><div><p>Choose the services you need, describe your idea and send your enquiry. Our team can review your details and help you decide what comes next.</p><p>Looking for a conversation? The studio assistant can also collect a meeting request for our team.</p><a className="text-link" href="/services/">Not sure where to begin? Explore our services <ArrowUpRight size={20}/></a></div></section><FAQSection/></>;
+  if(page.kind==="contact")return <><ContactSection standalone ready={ready}/><ContactLocations/><section className="section contact-art"><ScrollArtwork name="studio"/></section><section className="section contact-next"><h2><AnimatedWords text="A clear place to start."/></h2><div><p>Choose the services you need, describe your idea and send your enquiry. Our team can review your details and help you decide what comes next.</p><p>Looking for a conversation? The studio assistant can also collect a meeting request for our team.</p><a className="text-link" href={projectLink("/services/")}>Not sure where to begin? Explore our services <ArrowUpRight size={20}/></a></div></section><FAQSection/></>;
   return <><PageHeading first="A different direction." second="This page isn’t here." body="The page may have moved, or the address may be incomplete. The studio, services and portfolio are ready to explore." ready={ready}/><div className="section not-found-actions"><PhysicsLink href="/" className="pill-button dark"><ArrowLeft size={19}/>Back to the homepage</PhysicsLink><PhysicsLink href="/services/" className="pill-button">Explore services <ArrowUpRight size={19}/></PhysicsLink></div></>;
 }
 

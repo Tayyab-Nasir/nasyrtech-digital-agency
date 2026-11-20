@@ -31,7 +31,7 @@ function ServiceChoice({ market, brief, capability }: {
     <Icon size={30} weight="regular" aria-hidden="true"/>
     <h3 id={key + '-heading'}>{title}</h3>
     <p>{useCase.text}</p>
-    <a className="market-offering-link" href={offeringPath(item)}>{item.title}</a>
+    <a className="market-offering-link" href={withProjectMarket(offeringPath(item), market)}>{item.title}</a>
     <div className="market-service-actions">
       <a href={withProjectMarket(pricingPath(services[item.parent].id, item.slug), market)}
         aria-label={'From ' + priceSummary(focusedPlan) + '. Compare ' + item.title + ' packages'}>

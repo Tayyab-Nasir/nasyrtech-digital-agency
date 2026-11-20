@@ -7,7 +7,7 @@ export default defineConfig({
     viteEnvironment:{name:'server'}, inspectorPort:false,
     config:{name:'nasyrtech', main:'./worker/index.ts', compatibility_date:'2026-05-15', compatibility_flags:['nodejs_compat'],
       assets:{binding:'ASSETS', run_worker_first:[
-        '/api/assistant/*','/assistant-inbox','/assistant-inbox/*',
+        '/api/assistant/*','/api/site-count','/privacy','/privacy/','/assistant-inbox','/assistant-inbox/*',
         '/services/explainer-videos-toronto','/services/explainer-videos-toronto/',
         '/first-workflow','/first-workflow/*',
       ], not_found_handling:'404-page'},

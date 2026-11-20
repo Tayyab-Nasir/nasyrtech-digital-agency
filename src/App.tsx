@@ -1,3 +1,4 @@
+import { ProjectLinkContext, usePageProjectLink } from './project-market-links';
 import { decodeFragment } from './navigation-state';
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from 'react';
@@ -7,6 +8,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RollingLink, initialMotion, MotionExperience, ReadingProgress, rememberMotion } from "./MotionExperience";
 import { BrandLogo } from "./BrandLogo";
 import BrandIntro, { shouldShowIntro } from './BrandIntro';
+import { AnalyticsInvite, SiteAnalytics } from './SiteAnalytics';
+import { countablePage, worksheetPath } from '../shared/site-analytics';
 import StudioFooter from "./StudioFooter";
 import { PhysicsLink, PhysicsButton } from "./PhysicsControl";
 import { navigation, origin, resolvePage } from "./routes";
@@ -18,6 +21,7 @@ gsap.registerPlugin(ScrollTrigger);
 export type PageContentProps = { page: Page; ready: boolean; intro: boolean; motion: boolean; toggleMotion: () => void };
 export default function App({ path = typeof window === "undefined" ? "/" : window.location.pathname, content: PageContent }: { path?: string; content: ComponentType<PageContentProps> }) {
   const page = resolvePage(path);
+  const projectLink = usePageProjectLink(page);
   const isHome = page.kind === "home";
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
@@ -73,27 +77,28 @@ export default function App({ path = typeof window === "undefined" ? "/" : windo
     return () => { observer?.disconnect(); context.revert(); };
   }, [motion, intro, isHome]);
 
-  return <MotionExperience enabled={motion} suspended={intro}>
+  return <SiteAnalytics page={page.path}><ProjectLinkContext.Provider value={projectLink}><MotionExperience enabled={motion} suspended={intro}>
     {intro && <BrandIntro onComplete={() => setIntro(false)} />}
     <div ref={root} className={isHome ? undefined : "inner-shell"} data-motion={motion ? "on" : "off"} inert={intro} aria-hidden={intro || undefined}>
       <ReadingProgress />
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header" id="top">
         <a className="wordmark" href="/" aria-label="NasyrTech home"><BrandLogo tone={isHome ? "original" : "blue"} animated /></a>
-        <nav aria-label="Main navigation">{navigation.map(item => <RollingLink key={item.href} className="text-link" href={item.href} aria-current={page.path.startsWith(item.href) ? "page" : undefined}>{item.label}</RollingLink>)}</nav>
-        <PhysicsLink className="nav-cta" href="/contact/"><span className="accent-dot" /> Let's talk <ArrowUpRight size={18} /></PhysicsLink>
+        <nav aria-label="Main navigation">{navigation.map(item => <RollingLink key={item.href} className="text-link" href={projectLink(item.href)} aria-current={page.path.startsWith(item.href) ? "page" : undefined}>{item.label}</RollingLink>)}</nav>
+        <PhysicsLink className="nav-cta" href={projectLink("/contact/")}><span className="accent-dot" /> Let's talk <ArrowUpRight size={18} /></PhysicsLink>
         <PhysicsButton className="menu-trigger icon-button" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="site-menu" onClick={() => menu.current?.showModal()}><List size={23} /></PhysicsButton>
       </header>
       <main id="main">
         <PageContent page={page} ready={!intro} intro={intro} motion={motion} toggleMotion={toggleMotion}/>
       </main>
+      {countablePage(page.path) && page.path !== worksheetPath && <AnalyticsInvite/>}
       <StudioFooter onReplay={() => setIntro(true)} onToggleMotion={toggleMotion} />
       <AssistantLauncher ready={!intro}/>
       <dialog id="site-menu" className="menu-dialog" ref={menu} aria-label="Navigation">
         <div className="menu-header"><a className="wordmark" href="/" aria-label="NasyrTech home"><BrandLogo tone="blue" animated /></a><PhysicsButton className="icon-button" autoFocus onClick={() => menu.current?.close()} aria-label="Close navigation"><X size={28} /></PhysicsButton></div>
-        <nav aria-label="All pages">{[{label:"Home",href:"/"},...navigation,{label:"Locations",href:"/locations/"},{label:"Contact us",href:"/contact/"}].map(item => <RollingLink key={item.href} href={item.href} aria-current={page.path === item.href ? "page" : undefined} onClick={() => menu.current?.close()}>{item.label}</RollingLink>)}</nav>
+        <nav aria-label="All pages">{[{label:"Home",href:"/"},...navigation,{label:"Locations",href:"/locations/"},{label:"Contact us",href:"/contact/"}].map(item => <RollingLink key={item.href} href={projectLink(item.href)} aria-current={page.path === item.href ? "page" : undefined} onClick={() => menu.current?.close()}>{item.label}</RollingLink>)}</nav>
         <p>Ideas made extraordinary.</p>
       </dialog>
     </div>
-  </MotionExperience>;
+  </MotionExperience></ProjectLinkContext.Provider></SiteAnalytics>;
 }

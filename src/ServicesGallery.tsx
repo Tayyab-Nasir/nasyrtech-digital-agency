@@ -6,10 +6,12 @@ import { services } from "./content";
 import { AnimatedWords, useSiteMotion, useSiteScroll } from "./MotionExperience";
 import { PhysicsLink } from "./PhysicsControl";
 import { servicePath, contactPath } from "./routes";
+import { useProjectLink } from './project-market-links';
 import { offeringLink, pricingPath } from './service-offerings';
 import gsap from 'gsap';
 
 export default function ServicesGallery({ heading = true }: { heading?: boolean }) {
+  const projectLink = useProjectLink();
   const [active,setActive] = useState(0);
   const [mounted,setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -78,7 +80,7 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
             <span className="rail-number">0{index+1}</span><span className="rail-title">{service.title}</span><Plus size={22}/>
           </button>
           <div className="service-panel-body" id={`service-detail-${index}`} inert={!selected} aria-hidden={!selected}>
-            <a className="service-media-clip pixel-target" href={servicePath(service.id)} aria-label={`Explore ${service.title}`}>
+            <a className="service-media-clip pixel-target" href={projectLink(servicePath(service.id))} aria-label={`Explore ${service.title}`}>
             <img src={`/images/services/${file}-1440.webp`} srcSet={[720,1440,2560,3840].map(w=>`/images/services/${file}-${w}.webp ${w}w`).join(", ")} sizes="(max-width: 760px) 92vw, (max-width: 1150px) calc(92vw - 434px), (max-width: 1700px) calc(92vw - 532px), 1080px" alt={alt} style={{objectPosition:position}} width="3840" height="2160" loading="lazy" decoding="async"/>
             <div className="service-photo-caption"><span>{service.preview}</span><ArrowUpRight size={26}/></div><PixelReveal label="Explore the possibilities."/>
             </a>
@@ -88,7 +90,7 @@ export default function ServicesGallery({ heading = true }: { heading?: boolean 
     </div>
     <div ref={copy} className="service-copy-collection" aria-live="polite" aria-atomic="false">{services.map((service,index)=><div key={service.id} id={`service-copy-${service.id}`} className="service-gallery-detail" hidden={mounted && active !== index} role="region" aria-labelledby={`service-heading-${service.id}`}>
       <div><h3 id={`service-heading-${service.id}`}><AnimatedWords text={service.title}/></h3><p>{service.description}</p></div>
-      <div className="service-detail-right"><div className="service-deliverables">{service.groups.map(group=><div key={group.title}><h4>{group.title}</h4><ul>{group.items.map(item=><li key={item}><a href={offeringLink(service.id,item)}>{item}<ArrowUpRight size={12}/></a></li>)}</ul></div>)}</div><div className="service-page-actions"><PhysicsLink href={servicePath(service.id)} aria-label={`Explore ${service.title.toLowerCase()}`} className="text-link">Explore service <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={pricingPath(service.id)} className="text-link">Compare packages <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={contactPath(service.id)} className="text-link">Plan a project <ArrowUpRight size={18}/></PhysicsLink></div></div>
+      <div className="service-detail-right"><div className="service-deliverables">{service.groups.map(group=><div key={group.title}><h4>{group.title}</h4><ul>{group.items.map(item=><li key={item}><a href={projectLink(offeringLink(service.id,item))}>{item}<ArrowUpRight size={12}/></a></li>)}</ul></div>)}</div><div className="service-page-actions"><PhysicsLink href={projectLink(servicePath(service.id))} aria-label={`Explore ${service.title.toLowerCase()}`} className="text-link">Explore service <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={projectLink(pricingPath(service.id))} className="text-link">Compare packages <ArrowUpRight size={18}/></PhysicsLink><PhysicsLink href={projectLink(contactPath(service.id))} className="text-link">Plan a project <ArrowUpRight size={18}/></PhysicsLink></div></div>
     </div>)}</div>
     </div></div>
   </section>;

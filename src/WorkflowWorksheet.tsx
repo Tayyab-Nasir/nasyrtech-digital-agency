@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnalyticsInvite, useSiteCounts } from './SiteAnalytics';
 import { ArrowUpRight, DownloadSimple, Plus } from '@phosphor-icons/react';
 import { campaignName, workflowCampaignSource } from '../shared/workflow-campaign';
 import { AnimatedWords } from './MotionExperience';
@@ -10,6 +11,8 @@ import './workflow-worksheet.css';
 const contact = offeringContact(offerings.find(item => item.slug === 'workflow-automation')!);
 
 export function WorkflowWorksheet() {
+  const worksheet = useRef<HTMLElement>(null);
+  const {choice, count} = useSiteCounts();
   const [tasks, setTasks] = useState<Workflow[]>(examples);
   const [active, setActive] = useState(1);
   const [draftId, setDraftId] = useState('');
@@ -37,6 +40,25 @@ export function WorkflowWorksheet() {
     setContactHref(target.pathname + target.search + target.hash);
   }, []);
 
+  useEffect(() => {
+    const section = worksheet.current;
+    if (choice !== 'on' || !section) return;
+    function countWhenVisible() {
+      const rect = section!.getBoundingClientRect();
+      if (rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0) count('worksheet_open');
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) countWhenVisible();
+    });
+    observer.observe(section);
+    countWhenVisible();
+    document.addEventListener('visibilitychange', countWhenVisible);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', countWhenVisible);
+    };
+  }, [choice, count]);
+
   function update(changes: Partial<Workflow>) {
     setTasks(items => items.map(item => item.id === active ? { ...item, ...changes } : item));
   }
@@ -55,12 +77,14 @@ export function WorkflowWorksheet() {
     const link = document.createElement('a');
     link.href = url; link.download = 'nasyrtech-workflow-worksheet.txt';
     document.body.append(link); link.click(); link.remove();
+    count('worksheet_download');
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  return <section className="section workflow-worksheet" id="time-savings" aria-labelledby="worksheet-title">
+  return <section ref={worksheet} className="section workflow-worksheet" id="time-savings" aria-labelledby="worksheet-title">
     <div className="worksheet-heading"><h2 id="worksheet-title"><AnimatedWords text="What should you automate first?"/></h2>
       <p>Compare the time your team spends on up to three workflows. Allow for the people who review routine cases and fix exceptions.</p></div>
+    <AnalyticsInvite/>
     <div className="worksheet-board">
       <div className="worksheet-editor">
         <div className="worksheet-picker" role="group" aria-label="Choose a workflow to edit">
@@ -95,7 +119,7 @@ export function WorkflowWorksheet() {
         <p className="worksheet-recommendation">{pilot ? <>Pilot <strong>{label(pilot.task)}</strong> first. It has the largest estimated time saving among workflows with a rule and an owner.</>
           : 'Choose a pilot once a workflow saves time, has a repeatable rule and has an owner for exceptions.'}</p>
         <div className="worksheet-actions"><button type="button" onClick={download}><DownloadSimple size={18} aria-hidden="true"/>Download worksheet</button>
-          <a href={contactHref} onClick={() => { if (draftId) keepWorksheetForContact(draftId, 'First workflow worksheet\n' + worksheetNote(tasks)); }}>Use in my project brief <ArrowUpRight size={18} aria-hidden="true"/></a></div>
+          <a href={contactHref} onClick={() => { if (draftId) keepWorksheetForContact(draftId, 'First workflow worksheet\n' + worksheetNote(tasks)); count('worksheet_brief_start'); }}>Use in my project brief <ArrowUpRight size={18} aria-hidden="true"/></a></div>
       </div>
     </div>
     <details className="worksheet-method"><summary>How the estimate works</summary>

@@ -9,7 +9,7 @@ import { planNames, requestedPlan, priceSummary } from './pricing-data';
 import type { Offering } from './service-offerings';
 import type { LeadInput } from '../shared/assistant';
 import { studioContact } from '../shared/studio-locations';
-import { requestedMarket, type Market } from './market-index';
+import { removeRequestedMarket, useRequestedMarket } from './project-market-links';
 import { loadContactConfig, submitContactRequest } from './contact-request';
 import { campaignName, workflowCampaignSource, type CampaignSource } from '../shared/workflow-campaign';
 import { requestedWorksheet } from './workflow-worksheet';
@@ -25,13 +25,12 @@ export default function ContactSection({ standalone = false, ready = true }: { s
   const attempt = useRef<{key:string; signature:string} | null>(null);
   const [packageRequest,setPackageRequest]=useState<{item:Offering;plan:ReturnType<typeof requestedPlan>}|null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
-  const [market, setMarket] = useState<Market>();
+  const market = useRequestedMarket();
   const [campaign, setCampaign] = useState<CampaignSource>();
   const [includeCampaign, setIncludeCampaign] = useState(true);
   const messageField = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const query = new URLSearchParams(window.location.search), item = offerings.find(o => o.slug === query.get('offering'));
-    setMarket(requestedMarket(query));
     if (item?.slug === 'workflow-automation') {
       setCampaign(workflowCampaignSource(query));
       const worksheet = requestedWorksheet(query);
@@ -127,7 +126,7 @@ export default function ContactSection({ standalone = false, ready = true }: { s
               >
                 {market && <div className="brief-market">
                   <span>Project market <strong>{market.city}, {market.country}</strong></span>
-                  <button type="button" onClick={() => setMarket(undefined)} aria-label="Remove project market">Remove</button>
+                  <button type="button" onClick={removeRequestedMarket} aria-label="Remove project market">Remove</button>
                 </div>}
                 {packageRequest&&selectedServices.includes(services[packageRequest.item.parent].title)&&<div className="brief-package-selection" role="status"><span>Your selected service</span><strong>{packageRequest.item.title}</strong>{packageRequest.plan?<><p>{packageRequest.plan.name} / {priceSummary(packageRequest.plan)}</p><p>{packageRequest.plan.summary}</p><small>No payment is taken. This package will be included in your enquiry.</small></>:<p>Choose a package on our pricing page or describe your project below.</p>}</div>}
                 <div className="field-grid">

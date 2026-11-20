@@ -1,6 +1,18 @@
 import { sql } from 'drizzle-orm';
-import { sqliteTable, text, integer, check, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, check, index, primaryKey, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { campaignSources } from '../shared/workflow-campaign';
+import { analyticsChannels, analyticsEvents } from '../shared/site-analytics';
+
+export const siteDailyCounts = sqliteTable('site_daily_counts', {
+  day: text('day').notNull(),
+  page: text('page').notNull(),
+  event: text('event', {enum: analyticsEvents}).notNull(),
+  channel: text('channel', {enum: analyticsChannels}).notNull(),
+  total: integer('total').notNull(),
+}, table => [
+  primaryKey({columns: [table.day, table.page, table.event, table.channel]}),
+  check('site_daily_counts_positive', sql`${table.total} > 0`),
+]);
 
 export const assistantSessions = sqliteTable('assistant_sessions', {
   tokenHash: text('token_hash').primaryKey(),
