@@ -71,6 +71,31 @@
 .service-area-page .market-package dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .4rem 1rem; margin: 0 0 .5rem; padding: .35rem 0 .35rem .8rem; border-left: 2px solid var(--line); }
 .service-area-page .market-package dt { font-weight: 550; }
 .service-area-page .market-package dd { margin: 0; color: var(--muted); }
+.service-area-page .market-film-jump, .market-film-actions .location-inline { display: inline-flex; align-items: center; min-height: 2.75rem; line-height: 1.4; }
+.service-area-page .market-film {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .85fr); grid-template-rows: auto 1fr;
+  grid-template-areas: "intro media" "review media"; gap: clamp(1.3rem, 2.8vw, 3rem) clamp(2rem, 7vw, 8rem);
+  align-items: start; background: #f2f5ff; border-top: 1px solid var(--line);
+  padding-block: clamp(2.75rem, 5.5vw, 5.75rem); scroll-margin-top: 2rem;
+}
+.market-film-intro { grid-area: intro; }
+.market-film-intro h2 { font-size: clamp(2.5rem, 4.1vw, 4.8rem); line-height: 1.04; letter-spacing: -.045em; text-wrap: balance; }
+.market-film-intro p, .market-film-review p { max-width: 48ch; color: var(--muted); font-size: 1.0625rem; line-height: 1.65; margin: .9rem 0 0; }
+.market-film-intro strong { color: var(--ink); font-weight: 600; }
+.market-film-review { grid-area: review; }
+.market-film-review h3 { font-size: clamp(1.45rem, 2.1vw, 2.25rem); font-weight: 550; line-height: 1.17; letter-spacing: -.035em; }
+.market-film-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: 1.25rem; }
+.service-area-page .market-film-actions .market-button { gap: .55rem; white-space: normal; }
+.market-film-actions svg, .market-film-play svg { flex: none; }
+.market-film-figure { grid-area: media; width: min(100%, 25rem); min-width: 0; justify-self: center; margin: 0; }
+.market-film-play, .market-film-figure video { display: block; overflow: hidden; border-radius: .6rem; background: #172138; color: white; }
+.market-film-play img, .market-film-figure video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 9; object-fit: contain; }
+.market-film-play > span { display: flex; align-items: center; gap: .55rem; min-height: 2.85rem; padding: .75rem 1rem; font-size: .94rem; font-weight: 550; line-height: 1.35; }
+.market-film-play small { margin-left: auto; color: #d8e4ff; font-size: .8rem; white-space: nowrap; }
+.market-film-play:hover, .market-film-play:focus-visible { background: var(--royal-dark, #1532d8); }
+.market-film-figure figcaption, .market-film-figure > p { margin: .6rem 0 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.market-film-figure :is(figcaption, p) a { color: var(--royal-dark, #1532d8); text-decoration: underline; text-underline-offset: .18em; }
+.market-film :is(a, video):focus-visible { outline: 3px solid var(--royal-dark, #1532d8); outline-offset: 3px; }
 .service-area-page .market-planning { grid-template-columns: 1.15fr .85fr; align-items: start; }
 .service-area-page .market-planning h2 + h3 { margin-top: 1.55rem; max-width: 34ch; }
 .service-area-page .market-checklist { border-left: .2rem solid var(--accent); padding-left: clamp(1.35rem, 2.5vw, 2.7rem); }
@@ -85,6 +110,7 @@
 #project-brief .brief-market strong { color: var(--ink); font-weight: 550; }
 #project-brief .brief-market button { min-height: 2.75rem; color: var(--royal-dark, #1532d8); }
 @media (max-width: 760px) {
+  .service-area-page .market-film { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "intro" "media" "review"; }
   .service-area-page .market-hero, .service-area-page .city-directory, .service-area-page .market-example, .service-area-page .market-services .market-service-grid, .service-area-page .market-planning { grid-template-columns: 1fr; }
   .service-area-page .market-hero { gap: 1.5rem; }
   .service-area-page .market-heading h1 { font-size: clamp(2.8rem, 9.3vw, 4.4rem); line-height: 1.04; }

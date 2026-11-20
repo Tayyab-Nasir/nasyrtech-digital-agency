@@ -10,6 +10,8 @@ The expanded directory has 41 city guides across 16 countries. Nine additions co
 
 The Toronto and Dallas guides use two buyer-specific search titles. Toronto names fintech explainer videos and web design. Dallas names showroom web design and product animation. The other 39 guides retain the launch title pattern. At the 28-day review, check when each search engine last crawled the two pages, which queries produced impressions, and how many search clicks and qualified enquiries each city received. Search engines select the displayed title, and a change in visits alone cannot establish the effect of the wording. [Google’s title link guidance](https://developers.google.com/search/docs/appearance/title-link)
 
+Toronto also has a four-second studio example and an editable production brief. The film uses fictional amounts to show a CAD 35 difference between a ledger and a deposit. Count the film and download as additional changes to the Toronto page when interpreting the November search-title comparison. [Watch the example](https://www.nasyrtech.com/service-areas/toronto/#reconciliation-example)
+
 WebFX pairs an office address with directions and a services link. Thrive lists city contacts and links to local marketing pages. NasyrTech keeps its four published addresses easy to find and gives remote buyers something they can use immediately. A Dallas lighting supplier, for example, gets a sample-request workflow and three inputs to prepare before asking for an estimate. [WebFX locations](https://www.webfx.com/locations/) · [Thrive locations](https://thriveagency.com/locations/)
 
 ## Postlaunch drafts (unpublished)

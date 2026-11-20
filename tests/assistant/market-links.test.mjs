@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { requestedMarket } from '../../src/market-index.ts';
 import { projectLinkFor } from '../../src/project-market-links.ts';
@@ -75,10 +76,28 @@ test('city guides pre-render their featured work and FAQ handoffs, and the conta
     assert(html.includes('href="/contact/?market=' + slug + '#faq"'), slug);
     assert(html.includes('href="/privacy-policy/"'), slug);
     assert(html.includes('href="/locations/#toronto"'), slug);
+    assert.equal(html.includes('id="reconciliation-example"'), slug === 'toronto', slug);
+    if (slug === 'toronto') {
+      const animationCard = html.match(/<article[^>]*id="animation"[\s\S]*?<\/article>/)?.[0];
+      assert(animationCard?.includes('href="#reconciliation-example"'));
+      assert(html.includes('href="/videos/toronto-reconciliation.mp4"'));
+      assert.doesNotMatch(html, /<(?:video|source|link)\b[^>]*(?:src|href)="\/videos\/toronto-reconciliation\.mp4"/i);
+      assert.match(html, /href="\/downloads\/toronto-reconciliation-production-brief\.txt"[^>]*\bdownload\b/);
+      assert(html.includes('CAD 1,250') && html.includes('CAD 1,215') && html.includes('CAD 35'));
+    }
   }
   const contact = render('/contact/');
   assert.match(contact, /<form\b[^>]*id="project-brief"[^>]*tabindex="-1"/i);
   assert.match(contact, /<section\b[^>]*id="faq"[^>]*tabindex="-1"/i);
   assert.match(contact, /href="#faq"/);
   assert.match(contact, /href="#project-brief"[^>]*>Plan your project/);
+});
+
+test('the editable Toronto brief preserves the selected animation service in its buyer links', async () => {
+  const brief = await readFile(new URL('../../public/downloads/toronto-reconciliation-production-brief.txt', import.meta.url), 'utf8');
+  const market = requestedMarket(new URLSearchParams('market=toronto'));
+  const item = offerings.find(offer => offer.slug === 'animated-explainer-videos');
+  const selections = [offeringPath(item), pricingPath(services[item.parent].id, item.slug), offeringContact(item)];
+  for (const path of selections) assert(brief.includes('https://www.nasyrtech.com' + projectLinkFor(path, market)));
+  assert(brief.includes('https://www.nasyrtech.com/service-areas/toronto/#reconciliation-example'));
 });

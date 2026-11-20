@@ -76,7 +76,7 @@ for (const route of routes) {
   for (const match of document.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
     const url = new URL(match[1].replaceAll("&amp;", "&"), base + route.path);
     if (url.origin !== base) continue;
-    if (/\.(mp4|vtt|webp|png|pdf)$/.test(url.pathname)) {
+    if (/\.(mp4|vtt|webp|png|pdf|txt)$/.test(url.pathname)) {
       await access(`dist/client${url.pathname}`);
       checkedLinks++;
       continue;

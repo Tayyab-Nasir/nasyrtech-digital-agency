@@ -7,6 +7,7 @@ import { PixelReveal } from './PixelReveal';
 import { coordinateLabel } from './location-cartography';
 import { marketCoordinates } from './market-geography';
 import { MarketHeroImage } from './ServiceAreasPage';
+import { TorontoReconciliation } from './TorontoReconciliation';
 import { marketBriefs, type MarketBrief } from './market-briefs';
 import { type Market, withProjectMarket } from './market-index';
 import { marketPhotos } from './market-photos';
@@ -32,6 +33,8 @@ function ServiceChoice({ market, brief, capability }: {
     <h3 id={key + '-heading'}>{title}</h3>
     <p>{useCase.text}</p>
     <a className="market-offering-link" href={withProjectMarket(offeringPath(item), market)}>{item.title}</a>
+    {market.slug === 'toronto' && key === 'animation' &&
+      <a className="market-film-jump location-inline" href="#reconciliation-example">Watch the four-second reconciliation example</a>}
     <div className="market-service-actions">
       <a href={withProjectMarket(pricingPath(services[item.parent].id, item.slug), market)}
         aria-label={'From ' + priceSummary(focusedPlan) + '. Compare ' + item.title + ' packages'}>
@@ -57,6 +60,7 @@ export function MarketPage({ market }: { market: Market }) {
   const project = projects.find(entry => entry.slug === market.caseSlug)!;
   const studio = studioLocations.find(location => location.id === (market.slug === 'new-york' ? 'brooklyn' : market.slug));
   const enquiry = withProjectMarket('/contact/#project-brief', market);
+  const animation = market.slug === 'toronto' && offerings.find(item => item.slug === brief.services.animation.slug);
 
   return <div className="service-area-page">
     <section className="section market-intro city-intro">
@@ -99,6 +103,7 @@ export function MarketPage({ market }: { market: Market }) {
       <div className="market-service-grid">{capabilities.map(capability =>
         <ServiceChoice key={capability.key} capability={capability} market={market} brief={brief}/>)}</div>
     </section>
+    {animation && <TorontoReconciliation enquiry={withProjectMarket(offeringContact(animation), market)}/>}
     <section className="section market-planning" aria-labelledby="planning-title">
       <div><h2 id="planning-title"><AnimatedWords text="Before you brief us"/></h2><h3>{brief.question}</h3><p>{brief.answer}</p></div>
       <div className="market-checklist"><h3>What to send</h3><ul>{brief.checklist.map(item => <li key={item}>{item}</li>)}</ul>
