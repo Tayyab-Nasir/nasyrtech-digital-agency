@@ -97,6 +97,8 @@
 .nt-lead-form .nt-checkbox{flex-direction:row;align-items:flex-start;gap:9px;line-height:1.5;font-size:11px}
 .nt-checkbox>input{appearance:auto;flex:none;width:15px;height:15px;margin:1px 0 0;accent-color:#2447ff}
 .nt-lead-form .nt-consent{font-size:12px;line-height:1.45}
+.nt-privacy-link{margin:0;font-size:11px;color:#6f7890;line-height:1.5}
+.nt-privacy-link a{color:#2447ff;text-decoration:underline;text-underline-offset:2px}
 .nt-lead-form .nt-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .nt-lead-form small{font-size:9px;color:#7b8090}
 .nt-primary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;background:#2447ff;color:white;font-size:12px;border-radius:4px;min-height:45px;width:100%}

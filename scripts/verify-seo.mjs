@@ -28,13 +28,19 @@ console.log("SEO output verified: one H1/canonical, 7 readable service sections,
 
 const routes = JSON.parse(await readFile("dist/client/route-manifest.json", "utf8"));
 const marketRoutes = routes.filter(route => route.kind === 'market');
-assert.equal(routes.length - marketRoutes.length, 125, "Keep the existing site and both directories.");
+assert.equal(routes.length - marketRoutes.length, 127, "Keep the existing site and both legal pages.");
 assert.equal(marketRoutes.length, 41);
 for (const slug of ['toronto', 'vancouver', 'new-york', 'sheridan', 'san-francisco', 'los-angeles', 'austin', 'washington-dc', 'chicago', 'boston', 'seattle', 'dallas', 'houston', 'denver', 'miami', 'dubai', 'london', 'sydney']) {
   assert(marketRoutes.some(route => route.path === `/service-areas/${slug}/`), `Missing city guide: ${slug}`);
 }
 const torontoPath = '/services/explainer-videos-toronto/';
 const pageHtml = new Map(await Promise.all(routes.map(async route => [route.path, await readFile(route.path === "/" ? "dist/client/index.html" : `dist/client${route.path}index.html`, "utf8")])));
+for (const path of ['/privacy-policy/', '/terms-and-conditions/']) {
+  const legalPage = pageHtml.get(path);
+  assert(legalPage && legalPage.includes('class="legal-content"'), `${path}: readable legal content`);
+  assert(legalPage.includes('href="mailto:contact@nasyrtech.com"'), `${path}: legal contact`);
+  assert(html.includes(`href="${path}"`), `${path}: linked from the homepage`);
+}
 assert(!pageHtml.has(torontoPath), 'Removed Toronto explainer page must not be in the route manifest.');
 await assert.rejects(access(`dist/client${torontoPath}index.html`), { code: 'ENOENT' });
 const servicesIndex = pageHtml.get('/services/');

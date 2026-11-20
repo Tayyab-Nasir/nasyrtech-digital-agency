@@ -28,6 +28,7 @@ import { MarketPage } from './MarketPage';
 import { markets } from './market-index';
 import { cityNames } from '../shared/studio-locations';
 import InteractiveBrand from './InteractiveBrand';
+import LegalPage from './LegalPage';
 
 function PageHeading({ first, second, body, ready }: { first: string; second: string; body: string; ready: boolean }) {
   return <section className="inner-hero section">
@@ -134,6 +135,7 @@ function AboutPage({ ready }: { ready:boolean }) {
 }
 
 export default function InnerPages({page,ready}:{page:Page;ready:boolean}) {
+  if(page.kind==='privacy'||page.kind==='terms')return <LegalPage kind={page.kind} ready={ready}/>;
   if(page.kind==='locations')return <LocationsPage/>;
   if(page.kind==='service-areas')return <ServiceAreasPage/>;
   if(page.kind==='market')return <MarketPage market={markets[page.index!]}/>;

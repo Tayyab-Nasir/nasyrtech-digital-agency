@@ -15,7 +15,7 @@ const socialIcons = {
   YouTube: YoutubeLogo,
 };
 
-export default function StudioFooter({onReplay,onPrivacy,onToggleMotion}:{onReplay:()=>void;onPrivacy:()=>void;onToggleMotion:()=>void}) {
+export default function StudioFooter({onReplay,onToggleMotion}:{onReplay:()=>void;onToggleMotion:()=>void}) {
   const enabled=useSiteMotion();
   return <footer className="studio-footer" id="footer">
     <div className="footer-panels">
@@ -27,7 +27,7 @@ export default function StudioFooter({onReplay,onPrivacy,onToggleMotion}:{onRepl
       <div className="footer-navigation-card">
         <PhysicsLink className="lucky-brand" href="/contact/" aria-label="Contact NasyrTech"><span className="handwritten">Let’s connect.</span><span className="brand-cube"><BrandLogo symbolOnly tone="white"/></span></PhysicsLink>
         <div className="footer-link-columns"><nav aria-label="Explore NasyrTech"><h3 className="handwritten">Explore</h3>{[["The studio","/about/"],["Portfolio","/portfolio/"],["Case studies","/case-studies/"],["Services","/services/"],["Pricing","/pricing/"],["Locations","/locations/"],["Service areas","/service-areas/"],["Our process","/about/#process"],["FAQs","/contact/#faq"]].map(([label,id])=><RollingLink key={id} href={id}>{label}</RollingLink>)}</nav>
-        <nav aria-label="Studio actions"><h3 className="handwritten">Make a connection</h3><RollingLink href="/contact/">Start a project</RollingLink><a href={`mailto:${studioContact.email}`}>{studioContact.email}</a><a href={`tel:${studioContact.telephone}`}>{studioContact.phone}</a><PhysicsButton onClick={onReplay}><ArrowCounterClockwise size={16}/>Replay intro</PhysicsButton><PhysicsButton onClick={onToggleMotion}>{enabled?<Pause size={16}/>:<Play size={16}/>} {enabled?"Pause motion":"Enable motion"}</PhysicsButton><PhysicsButton onClick={onPrivacy}>Your privacy</PhysicsButton><a href="#top">Back to top <ArrowUp size={16}/></a></nav></div>
+        <nav aria-label="Studio actions"><h3 className="handwritten">Make a connection</h3><RollingLink href="/contact/">Start a project</RollingLink><a href={`mailto:${studioContact.email}`}>{studioContact.email}</a><a href={`tel:${studioContact.telephone}`}>{studioContact.phone}</a><PhysicsButton onClick={onReplay}><ArrowCounterClockwise size={16}/>Replay intro</PhysicsButton><PhysicsButton onClick={onToggleMotion}>{enabled?<Pause size={16}/>:<Play size={16}/>} {enabled?"Pause motion":"Enable motion"}</PhysicsButton><RollingLink href="/privacy-policy/">Privacy Policy</RollingLink><RollingLink href="/terms-and-conditions/">Terms and Conditions</RollingLink><a href="#top">Back to top <ArrowUp size={16}/></a></nav></div>
         <nav className="footer-locations" aria-label="Studio addresses">{studioLocations.map(location => <a key={location.id} href={`/locations/#${location.id}`}>{location.city}</a>)}</nav>
         <nav className="footer-socials" aria-label="NasyrTech social profiles">
           {socialProfiles.map(({name,url})=>{const Icon=socialIcons[name];return <PhysicsLink key={name} className="social-icon" href={url} target="_blank" rel="noopener noreferrer" aria-label={`NasyrTech on ${name} (opens in a new tab)`} title={`NasyrTech on ${name}`}><Icon size={22} aria-hidden="true"/></PhysicsLink>;})}
