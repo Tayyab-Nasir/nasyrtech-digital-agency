@@ -377,7 +377,7 @@ export const services = [
     "id": "ai-automation",
     "title": "AI & automation",
     "preview": "Less repetitive work. More room to grow.",
-    "description": "Build custom AI solutions around the way your business works. We design chatbots, AI voice agents and connected workflows to support customer conversations, organize information and automate repeatable tasks across operations and e-commerce.",
+    "description": "Connect enquiries, inventory and reporting with custom workflows, AI chatbots and voice agents. Use the free worksheet to choose your first automation.",
     "image": "ai-automation",
     "alt": "Close-up of a computer circuit board with microchips and electronic components lit in blue and amber.",
     "position": "52% 48%",

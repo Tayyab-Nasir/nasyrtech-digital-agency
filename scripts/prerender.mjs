@@ -125,7 +125,19 @@ try {
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, result);
   }
-  const sitemap = entries => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map(page=>`  <url><loc>${origin+page.path}</loc></url>`).join("\n")}\n</urlset>\n`;
+  // Use the date of a material page edit. A rebuild alone does not change it.
+  const contentUpdates = new Map([
+    ['/services/workflow-automation/', '2026-11-20'],
+    ['/services/ai-automation/', '2026-11-20'],
+  ]);
+  const sitemap = entries => {
+    const urls = entries.map(({path}) => {
+      const date = contentUpdates.get(path);
+      const lastmod = date ? `<lastmod>${date}</lastmod>` : '';
+      return `  <url><loc>${origin + path}</loc>${lastmod}</url>`;
+    });
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+  };
   await writeFile("dist/client/sitemap.xml", sitemap(pages));
   await writeFile("dist/client/service-areas-sitemap.xml", sitemap(pages.filter(page => page.kind === 'service-areas' || page.kind === 'market')));
   await writeFile("dist/client/services-sitemap.xml", sitemap(pages.filter(page => page.path.startsWith('/services/'))));
